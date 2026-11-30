@@ -1769,3 +1769,69 @@ IaC da Positronic Bean Labs. Contato: `bill.kopp.dev@gmail.com`; website:
   foi acessado ou copiado; A-009/R-01 permanecem. Não promover/publicar estes
   core images até a triagem apropriada. Fechar a issue somente após o V-PILOT
   obter ID real, getters e relatório.
+
+### 8.12 Teto de memória do broker e dos contêineres MCP (2026-11-30)
+
+**Decisão do owner (Bill Kopp, 2026-11-30):** elevar o limite do gateway para
+2 GiB com reserva de 500 MB e fechar `memory.max = max` nos contêineres MCP.
+Executado por Positronic neste checkout.
+
+**Diagnóstico que originou a decisão.** A inspeção read-only do daemon mostrou
+que o único limite de memória do stack era o literal `memory: 1G` em
+`docker-compose.yml`, aplicado pelo daemon via cgroup v2 (`memory.max =
+1073741824`, `memory.low = 268435456`, `memory.swap.max = 1073741824`,
+`memory.peak = 317120512`, `oom_kill 0`). Nenhuma imagem declara limite: uma
+imagem não pode limitar o contêiner criado a partir dela. Os 9 contêineres MCP
+— gerenciados pelo broker e mais os de runtime Positronic — rodavam com
+`memory.max = max`, ou seja, herdavam a RAM inteira do host; o broker, que é o
+único componente com o socket Docker em `rw`, também era ilimitado. O
+`pblabs-mcp-app.schema.0.2.json` já declarava `resources.memory_mb`/`cpus`, mas
+nenhum código Python consumia o bloco e o `_spawn` não emitia `--memory`.
+
+**Implementação:**
+
+- `nanobot/mcp_docker/resource_policy.py` (novo): teto do broker, lido de
+  `PERCIVAL_MCP_MEMORY_LIMIT_MB` (default 1024 MiB). `SpawnResourcePolicy.effective`
+  resolve o limite efetivo; um perfil declarado só pode **reduzir** o teto —
+  pedir mais memória ou mais CPUs que o host tem é rejeitado, porque metadado
+  de catálogo não concede privilégio. `docker_args` emite `--memory` e
+  `--memory-swap` com o mesmo valor, o que desabilita swap no contêiner: um MCP
+  que excede o teto morre sozinho, sem empurrar o host para swap.
+- `nanobot/mcp_docker/contracts.py`: novo `SpawnResources`. `DockerHostConfig`
+  **não** foi alterado — a forma serializada do schema 1 permanece a mesma.
+- `nanobot/mcp_docker/catalog.py`: o bloco `resources` do manifest passa a ser
+  lido para `CatalogApp.resource_limits`. O schema não foi tocado: seu hash é
+  fixado pelo snapshot do catálogo no repositório `pblabs-mcp-index`.
+- `nanobot/mcp_docker/broker.py`: `_spawn` aplica os flags e **exige** que o
+  daemon os honre (`HostConfig.Memory`/`MemorySwap`/`NanoCpus`), falhando
+  fechado; `_start_stopped` recusa retomar contêiner sem limite, que é o caso
+  dos contêineres criados antes do teto; o perfil declarado é reidratado a
+  partir do `HostConfig` do próprio contêiner, que é o registro do que foi
+  aplicado.
+- `nanobot/mcp_docker/service.py`: o perfil declarado chega ao broker na ação
+  `install` e **não** é persistido; `tools.mcpDocker` schema 1 mantém a forma
+  histórica.
+- `docker-compose.yml`: gateway `memory: 2G`, reserva `500M`.
+  `docker-compose.mcp-broker.yml`: broker `memory: 512M`, reserva `128M`, e
+  `PERCIVAL_MCP_MEMORY_LIMIT_MB` com default explícito.
+
+**Evidência (neste checkout):** `pytest tests/mcp_docker/` — 139 passed.
+`ruff check .` passou. `basedpyright nanobot` — baseline do tree limpo e tree
+alterado ambos em 1564 erros, sem qualquer erro novo ou removido (os 1564 são
+dependências opcionais de canal ausentes neste ambiente; o módulo
+`nanobot/mcp_docker/` fecha em 0 erros). Testes novos: teto aplicado no spawn e
+recusa de contêiner sem limite; perfil declarado reduz o teto e um perfil
+maior é rejeitado; forma do schema 1 preservada com o perfil em trânsito;
+manifesto com e sem `resources`.
+
+**Estado e limites desta execução:** é alteração de produto no caminho de
+spawn do broker, sujeita ao gate do Stage-2; não é mudança de runtime. Nenhuma
+imagem foi construída, publicada ou promovida, e nenhum contêiner foi
+recriado — os MCPs em execução seguem sem limite até um `update-image`/
+`restart` explícito, e o `_start_stopped` passa a recusar contêiner legado
+sem limite, o que força a recriação sob a política atual. Nenhum manifesto
+publicado declara `resources` hoje; o caminho existe e está testado, mas o
+efeito imediato do teto vem do valor de deployment do broker. A decisão do
+owner sobre reativar os contêineres em execução, sobre a nota de memória do
+WebUI e sobre o `memory.high` (não exposto por Compose nem por `docker
+update`) permanece em aberto.

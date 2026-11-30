@@ -21,12 +21,14 @@ from nanobot.mcp_docker.catalog import (
     load_catalog_snapshot,
     resolve_app_profile,
 )
+from nanobot.mcp_docker.contracts import SpawnResources
 from nanobot.mcp_docker.service import DockerMcpService, DomainError
 from nanobot.webui.settings_services import WebUISettingsConfig
 
 
 def _write_snapshot(
     root: Path, monkeypatch: pytest.MonkeyPatch, *, file_secret: bool = False,
+    resources: dict[str, object] | None = None,
 ) -> tuple[Path, str, dict[str, str]]:
     app = {
         "schema_version": "0.2",
@@ -59,6 +61,8 @@ def _write_snapshot(
         },
         "review": {"status": "approved", "approved_release": "1.2.3"},
     }
+    if resources is not None:
+        app["resources"] = resources
     server = {
         "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
         "name": app["mcp_name"],
@@ -153,6 +157,30 @@ def test_load_catalog_snapshot_validates_0_2_profile_and_pinned_digests(
     assert host.app_mounts[0].source == "/srv/example-data"
     assert host.app_mounts[0].target == "/data"
     assert host.app_mounts[0].read_only is False
+
+
+def test_manifest_resource_profile_is_parsed_when_declared(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A manifest may declare the resource ceiling for its own app."""
+    root, catalog_hash, _entry = _write_snapshot(
+        tmp_path, monkeypatch, resources={"memory_mb": 256, "cpus": 1.5})
+
+    app = load_catalog_snapshot(root, catalog_hash)[0]
+
+    assert app.resource_limits is not None
+    assert app.resource_limits.memory_mb == 256
+    assert app.resource_limits.cpus == 1.5
+
+
+def test_manifest_without_resource_profile_declares_no_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root, catalog_hash, _entry = _write_snapshot(tmp_path, monkeypatch)
+
+    app = load_catalog_snapshot(root, catalog_hash)[0]
+
+    assert app.resource_limits is None
 
 
 def test_catalog_secret_file_mapping_uses_read_only_host_reference_without_secret_value(
@@ -376,6 +404,81 @@ def test_manager_catalog_install_acquires_under_policy_and_exports_without_priva
     assert str(tmp_path / "private-data") not in export_text
     assert "/data" in export_text
     assert (path.parent / "mcp-docker" / "capabilities.lock").is_file()
+
+
+def test_manager_catalog_install_forwards_the_manifest_resource_profile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The declared profile reaches the broker, which owns the ceiling."""
+    repo_digest = "docker.io/pbeanlabs/example-mcp@sha256:" + "a" * 64
+    app = CatalogApp(
+        app_id="pblabs.example",
+        mcp_name="io.github.p-bean-labs/example-mcp",
+        version="1.2.3",
+        source_class="official",
+        repository_digest=repo_digest,
+        platform="linux/amd64",
+        needs_network=True,
+        required_secrets=("API_KEY",),
+        environment_variables=(CatalogEnvironmentVariable("API_KEY", True, True),),
+        secret_files=(),
+        mounts=(CatalogMount("/data", "data", "read-write", True),),
+        manifest_sha256="b" * 64,
+        server_json_sha256="c" * 64,
+        snapshot_sha256="d" * 64,
+        resource_limits=SpawnResources(memory_mb=256),
+    )
+
+    class Broker:
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str, dict]] = []
+
+        def action(self, operation: str, server_id: str, data: dict) -> dict:
+            self.calls.append((operation, server_id, data))
+            if operation == "health":
+                return {
+                    "ready": True,
+                    "minimumMountsSupported": True,
+                    "appMountsSupported": True,
+                    "catalogAcquisitionSupported": True,
+                }
+            if operation == "acquire":
+                return {"repositoryDigest": repo_digest, "imageId": "sha256:" + "e" * 64,
+                        "platform": "linux/amd64"}
+            if operation == "status":
+                return {"registered": True}
+            return {"running": True, "tools": ["example"]}
+
+    index_root = tmp_path / "index"
+    index_root.mkdir()
+    monkeypatch.setattr(catalog_module, "SERVER_SCHEMA_SHA256", "f" * 64)
+    monkeypatch.setattr("nanobot.mcp_docker.service.load_catalog_snapshot", lambda *_args: (app,))
+    path = tmp_path / "config.json"
+    config = load_config(path)
+    section = config.tools.mcp_docker
+    section.schema_version = 2
+    section.installation_id = "12345678-1234-4234-8234-123456789abc"
+    section.trusted_catalogs["pblabs"] = TrustedCatalogConfig(
+        catalog_id="pblabs", root=str(index_root), snapshot_sha256="d" * 64,
+        registered_at="2026-10-30T12:00:00Z",
+    )
+    save_config(config, path)
+    broker = Broker()
+    service = DockerMcpService(WebUISettingsConfig(path), broker)
+
+    service.install_catalog_app(
+        catalog_id="pblabs",
+        app_id="pblabs.example",
+        server_id="example",
+        expected_revision=0,
+        expected_confirmation="example/pblabs.example@1.2.3",
+        mount_sources={"/data": str(tmp_path / "private-data")},
+        environment={"API_KEY": DockerEnvValue(kind="secret", value="fixture-secret-value")},
+        host_mounts=[],
+    )
+
+    install_call = next(call for call in broker.calls if call[0] == "install")
+    assert install_call[2]["resources"] == {"memory_mb": 256, "cpus": None}
 
 
 def test_manager_catalog_install_projects_secret_file_reference_without_literal_value(

@@ -18,6 +18,9 @@ from nanobot.events import AgentEvent, EventSink
 from nanobot.mcp_docker import broker
 from nanobot.providers.base import ToolCallRequest
 
+# The broker's default ceiling for a spawned MCP container.
+MCP_MEMORY_LIMIT_BYTES = 1024 * 1024 * 1024
+
 
 def test_docker_client_29_can_target_engine27_but_engine29_is_fixture_only() -> None:
     assert broker._supported_docker_versions("29.2.0|27.5.1", allow_engine29=False)
@@ -472,7 +475,9 @@ def test_minimum_access_spawn_checks_effective_binds(monkeypatch: pytest.MonkeyP
     calls: list[tuple[str, ...]] = []
     monkeypatch.setattr(broker, "docker", lambda *args: calls.append(args))
     monkeypatch.setattr(broker, "_running", lambda _server: True)
-    inspected = {"HostConfig": {"NetworkMode": "none", "Init": True}, "Mounts": []}
+    inspected = {"HostConfig": {"NetworkMode": "none", "Init": True,
+                                "Memory": MCP_MEMORY_LIMIT_BYTES,
+                                "MemorySwap": MCP_MEMORY_LIMIT_BYTES}, "Mounts": []}
     monkeypatch.setattr(broker, "_inspect", lambda _server: inspected)
     server = broker.ManagedServer("weather", broker.DockerImageSource(
         type="local-image", reference="sha256:" + "a" * 64), broker.DockerHostConfig(mounts=[]))
@@ -537,7 +542,8 @@ def test_reconcile_starts_owned_stopped_container_without_replacing_it(monkeypat
                        "Env": ["TEST=value"]},
             "HostConfig": {"NetworkMode": "none", "Mounts": None, "Tmpfs": None,
                            "CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges"],
-                           "Init": True},
+                           "Init": True, "Memory": MCP_MEMORY_LIMIT_BYTES,
+                           "MemorySwap": MCP_MEMORY_LIMIT_BYTES},
         }
 
     monkeypatch.setattr(broker, "ready", lambda: NoBinds())
@@ -570,7 +576,8 @@ def test_reconcile_rejects_stopped_container_with_configuration_drift(
                    "Env": ["TEST=value"]},
         "HostConfig": {"NetworkMode": "none", "Mounts": [], "Tmpfs": {},
                        "CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges"],
-                       "Init": True},
+                       "Init": True, "Memory": MCP_MEMORY_LIMIT_BYTES,
+                       "MemorySwap": MCP_MEMORY_LIMIT_BYTES},
     }
     if drift == "image":
         container["Image"] = "sha256:" + "b" * 64
@@ -624,6 +631,8 @@ def test_reconcile_stopped_container_verifies_bind_and_cover_plan(monkeypatch: p
                               "percival.mcp-docker.managed-by": "percival-broker"}, "Env": []},
         "HostConfig": {"NetworkMode": "none", "CapDrop": ["ALL"],
                        "SecurityOpt": ["no-new-privileges"], "Init": True,
+                       "Memory": MCP_MEMORY_LIMIT_BYTES,
+                       "MemorySwap": MCP_MEMORY_LIMIT_BYTES,
                        "Mounts": [{"Type": "bind", "Source": "/srv/data", "Target": "/host/srv/data",
                                    "BindOptions": {"NonRecursive": True}}],
                        "Tmpfs": {"/host/srv/data/private": cover.split(":", 1)[1]}},
@@ -874,7 +883,9 @@ def test_spawn_uses_configured_network(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(broker, "image_reference", lambda _source: "sha256:" + "a" * 64)
     monkeypatch.setattr(broker, "_running", lambda _server: True)
     monkeypatch.setattr(broker, "_inspect", lambda _server: {
-        "HostConfig": {"NetworkMode": "bridge", "Tmpfs": {}, "Init": True},
+        "HostConfig": {"NetworkMode": "bridge", "Tmpfs": {}, "Init": True,
+                       "Memory": MCP_MEMORY_LIMIT_BYTES,
+                       "MemorySwap": MCP_MEMORY_LIMIT_BYTES},
         "Mounts": [],
     })
 
@@ -914,6 +925,119 @@ def test_spawn_uses_configured_network(monkeypatch: pytest.MonkeyPatch) -> None:
                          if value.startswith("percival.mcp-docker.instance-id="))
     assert uuid.UUID(next_instance).version == 4
     assert next_instance != instance_id
+
+
+def test_spawn_applies_the_memory_ceiling_to_every_mcp_container(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An MCP container must never be created without a memory bound.
+
+    Without a ceiling the container inherits the host's whole memory, so a
+    leak in one server can trigger the host OOM killer and take the gateway,
+    the broker and the machine down together.
+    """
+    invoked: list[list[str]] = []
+
+    class _EmptyPolicy:
+        def docker_args(self, _mounts: list[str] | None, _app_mounts: list | None = None) -> list[str]:
+            return []
+
+    monkeypatch.setattr(broker, "ready", lambda: _EmptyPolicy())
+    monkeypatch.setattr(broker, "image_reference", lambda _source: "sha256:" + "a" * 64)
+    monkeypatch.setattr(broker, "docker", lambda *args: invoked.append(list(args)) or "")
+    monkeypatch.setattr(broker, "_running", lambda _server: True)
+    inspected = {"HostConfig": {"NetworkMode": "none", "Init": True,
+                                "Memory": MCP_MEMORY_LIMIT_BYTES,
+                                "MemorySwap": MCP_MEMORY_LIMIT_BYTES},
+                 "Mounts": []}
+    monkeypatch.setattr(broker, "_inspect", lambda _server: inspected)
+
+    source = broker.DockerImageSource.model_validate({
+        "type": "local-image", "reference": "sha256:" + "a" * 64,
+    })
+    host = broker.DockerHostConfig(mounts=[])
+    broker._spawn(broker.ManagedServer("weather", source, host))
+
+    run_args = invoked[0]
+    assert f"--memory={MCP_MEMORY_LIMIT_BYTES}" in run_args
+    # Swap is capped at the memory limit, so an over-limit server is killed on
+    # its own instead of pushing the host into swap pressure.
+    assert f"--memory-swap={MCP_MEMORY_LIMIT_BYTES}" in run_args
+
+    # A daemon that ignored the ceiling must not be accepted.
+    inspected["HostConfig"]["Memory"] = 0
+    with pytest.raises(broker.BrokerError, match="resource limit mismatch"):
+        broker._spawn(broker.ManagedServer("weather", source, host))
+
+
+def test_declared_profile_narrows_the_ceiling_and_cannot_raise_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A manifest may lower the limit for its own app; it may never raise it."""
+    invoked: list[list[str]] = []
+
+    class _EmptyPolicy:
+        def docker_args(self, _mounts: list[str] | None, _app_mounts: list | None = None) -> list[str]:
+            return []
+
+    monkeypatch.setattr(broker, "ready", lambda: _EmptyPolicy())
+    monkeypatch.setattr(broker, "image_reference", lambda _source: "sha256:" + "a" * 64)
+    monkeypatch.setattr(broker, "docker", lambda *args: invoked.append(list(args)) or "")
+    monkeypatch.setattr(broker, "_running", lambda _server: True)
+    monkeypatch.setattr(broker, "_inspect", lambda _server: {
+        "HostConfig": {"NetworkMode": "none", "Init": True,
+                       "Memory": 256 * 1024 * 1024,
+                       "MemorySwap": 256 * 1024 * 1024},
+        "Mounts": [],
+    })
+
+    source = broker.DockerImageSource.model_validate({
+        "type": "local-image", "reference": "sha256:" + "a" * 64,
+    })
+    host = broker.DockerHostConfig(mounts=[])
+    broker._spawn(broker.ManagedServer(
+        "weather", source, host, broker.SpawnResources(memory_mb=256)))
+
+    assert f"--memory={256 * 1024 * 1024}" in invoked[0]
+
+    with pytest.raises(broker.BrokerError, match="rejected by broker policy"):
+        broker._spawn(broker.ManagedServer(
+            "weather", source, host, broker.SpawnResources(memory_mb=4096)))
+
+
+def test_stopped_container_without_a_bound_is_not_resumed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A container created before the ceiling must not be resumed unbounded."""
+    image = "sha256:" + "a" * 64
+    calls: list[tuple[str, ...]] = []
+
+    class _EmptyPolicy:
+        def docker_args(self, _mounts: list[str] | None, _app_mounts: list | None = None) -> list[str]:
+            return []
+
+    container = {
+        "Image": image, "State": {"Running": False},
+        "Config": {"Labels": {"percival.mcp-docker.server-id": "weather",
+                              "percival.mcp-docker.owner": "percival",
+                              "percival.mcp-docker.managed-by": "percival-broker"}, "Env": []},
+        "HostConfig": {"NetworkMode": "none", "CapDrop": ["ALL"],
+                       "SecurityOpt": ["no-new-privileges"], "Init": True,
+                       "Mounts": None, "Tmpfs": None},
+    }
+
+    monkeypatch.setattr(broker, "_STORE", {})
+    monkeypatch.setattr(broker, "ready", lambda: _EmptyPolicy())
+    monkeypatch.setattr(broker, "_inspect", lambda _server: container)
+    monkeypatch.setattr(broker, "docker", lambda *args: calls.append(args) or image)
+    monkeypatch.setattr(broker, "_discover", lambda _server: ["forecast"])
+
+    with pytest.raises(broker.BrokerError, match="resource limit mismatch"):
+        broker.action("reconcile", "weather", {
+            "source": {"type": "local-image", "reference": image},
+            "configuration": {"mounts": []}, "active": True, "tools_disabled": [],
+        })
+    assert not any(args[0] == "start" for args in calls)
 
 
 def test_spawn_rejects_network_policy_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:

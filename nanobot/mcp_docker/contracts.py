@@ -74,6 +74,26 @@ class DockerAppMount(Base):
         return self
 
 
+class SpawnResources(Base):
+    """Resource ceiling declared by a catalog manifest for one MCP container.
+
+    The broker owns the maximum a spawned server may use. A manifest may only
+    narrow that ceiling, never raise it.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    memory_mb: int = Field(ge=1)
+    cpus: float | None = None
+
+    @field_validator("cpus")
+    @classmethod
+    def check_cpus(cls, value: float | None) -> float | None:
+        if value is not None and (value <= 0 or value != value):
+            raise ValueError("declared CPU limit must be a positive number")
+        return value
+
+
 class TrustedCatalogConfig(Base):
     model_config = ConfigDict(extra="forbid")
 

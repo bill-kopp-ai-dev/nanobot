@@ -40,6 +40,33 @@ URLs.
   manager config commit. If CAS loses after acquisition, the immutable image may
   remain cached but no server is installed.
 
+## Resource ceiling
+
+- The broker is the only component that creates MCP containers, so it owns the
+  maximum a spawned server may use. Every container it creates gets an explicit
+  `--memory` bound, and `--memory-swap` is capped at the same value, which
+  disables swap for that container: an MCP that exceeds its ceiling is killed
+  on its own instead of pushing the host into swap pressure. Without a bound a
+  container inherits the host's whole memory, and a leak in one server can
+  trigger the host OOM killer and take the gateway, the broker and the machine
+  down together.
+- The ceiling is deployment policy owned by the operator, provisioned to the
+  broker as `PERCIVAL_MCP_MEMORY_LIMIT_MB` (default 1024 MiB). It is not
+  catalog metadata and not gateway configuration.
+- `pblabs.app.yaml` schema 0.2 may declare a `resources` block for its own app.
+  A declared profile may only **narrow** the broker ceiling; a manifest that
+  asks for more memory, or for more CPUs than the host has, is rejected and the
+  install fails closed. Catalog metadata never widens a container's allowance.
+- The declared profile travels to the broker in the install action and is not
+  persisted: `tools.mcpDocker` schema 1 keeps its historical serialized shape,
+  and the profile is not a configuration field. The broker records the limits it
+  actually applied in the container's own host configuration, and rehydrates
+  them from there, so a rehydrated server keeps its bounds.
+- After every spawn the broker verifies that the daemon honored the requested
+  limits and fails closed otherwise. A container created before the ceiling
+  existed has no bound and is not resumed; it must be recreated by an explicit
+  reconfigure or image update, which applies the current policy.
+
 ## App profiles and private state
 
 - `pblabs.app.yaml` schema 0.2 is validated in the gateway. It declares requirements,

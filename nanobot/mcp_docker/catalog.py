@@ -16,6 +16,7 @@ from typing import Any, Literal, cast
 
 import yaml
 from jsonschema import Draft7Validator, Draft202012Validator
+from pydantic import ValidationError
 
 from nanobot.mcp_docker.contracts import (
     ENV_NAME,
@@ -23,6 +24,7 @@ from nanobot.mcp_docker.contracts import (
     DockerAppMount,
     DockerEnvValue,
     DockerHostConfig,
+    SpawnResources,
 )
 
 APP_SCHEMA = Path(__file__).with_name("pblabs-mcp-app.schema.0.2.json")
@@ -76,6 +78,7 @@ class CatalogApp:
     manifest_sha256: str
     server_json_sha256: str
     snapshot_sha256: str
+    resource_limits: SpawnResources | None = None
 
 
 def _read_relative(root: Path, relative: object, expected_hash: object, label: str) -> bytes:
@@ -286,6 +289,14 @@ def load_catalog_snapshot(root_path: Path, expected_snapshot_sha256: str) -> tup
                 if item.name in file_handled_names else item
                 for item in environment_variables
             ]
+        raw_resources = app.get("resources")
+        resource_limits: SpawnResources | None = None
+        if raw_resources is not None:
+            try:
+                resource_limits = SpawnResources.model_validate(
+                    _object(raw_resources, "app resources"))
+            except (ValidationError, ValueError) as exc:
+                raise CatalogError("catalog app resource declaration is invalid") from exc
         result.append(CatalogApp(
             app_id=app_id,
             mcp_name=mcp_name,
@@ -301,6 +312,7 @@ def load_catalog_snapshot(root_path: Path, expected_snapshot_sha256: str) -> tup
             manifest_sha256=cast(str, entry["manifest_sha256"]),
             server_json_sha256=cast(str, entry["server_json_sha256"]),
             snapshot_sha256=expected_snapshot_sha256,
+            resource_limits=resource_limits,
         ))
     return tuple(result)
 

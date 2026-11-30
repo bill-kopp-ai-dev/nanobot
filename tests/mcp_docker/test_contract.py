@@ -88,6 +88,43 @@ def test_config_schema_rejects_unsupported_image_version_and_missing_configurati
     assert "trustedCatalogs" not in serialized["tools"]["mcpDocker"]
 
 
+def test_resource_profile_reaches_the_broker_without_entering_the_schema_v1_config(
+    tmp_path: Path,
+) -> None:
+    """The manifest profile is forwarded to the broker, never persisted locally.
+
+    MCP config schema 1 keeps its historical serialized shape: the resource
+    profile travels to the broker for it to validate against its own policy,
+    and the local configuration stays exactly as it was.
+    """
+    path = tmp_path / "config.json"
+    broker = FakeBroker()
+    domain = DockerMcpService(WebUISettingsConfig(path), broker)
+    domain.act("install", payload(
+        "alpha", 0,
+        source={"type": "local-image", "reference": IMAGE},
+        configuration={"mounts": []},
+        resources={"memory_mb": 256},
+    ))
+
+    install_call = next(call for call in broker.calls if call[0] == "install")
+    assert install_call[2]["resources"] == {"memory_mb": 256, "cpus": None}
+
+    serialized = json.loads(path.read_text())
+    configuration = serialized["tools"]["mcpDocker"]["configurations"]["alpha"]
+    assert "resources" not in configuration
+    assert "memoryMb" not in configuration
+    assert serialized["tools"]["mcpDocker"]["schemaVersion"] == 1
+
+    with pytest.raises(DomainError):
+        domain.act("install", payload(
+            "beta", 1,
+            source={"type": "local-image", "reference": IMAGE},
+            configuration={"mounts": []},
+            resources={"memory_mb": 0},
+        ))
+
+
 def test_secret_roundtrip_reference_and_rollback(tmp_path: Path) -> None:
     path = tmp_path / "config.json"
     broker = FakeBroker()
@@ -543,6 +580,8 @@ async def test_managed_retry_recovers_existing_stopped_container_after_broker_re
                                   "percival.mcp-docker.managed-by": "percival-broker"}, "Env": []},
             "HostConfig": {"NetworkMode": "none", "CapDrop": ["ALL"],
                            "SecurityOpt": ["no-new-privileges"], "Init": True,
+                           "Memory": 1024 * 1024 * 1024,
+                           "MemorySwap": 1024 * 1024 * 1024,
                            "Mounts": None, "Tmpfs": None},
         }
 

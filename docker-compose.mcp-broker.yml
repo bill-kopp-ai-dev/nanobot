@@ -90,3 +90,12 @@ services:
       PERCIVAL_HOST_INVENTORY: /host-inventory
       PERCIVAL_BROKER_TOKEN_FILE: /run/secrets/percival-broker-token
       PERCIVAL_GATEWAY_CONTAINER_NAME: ${PERCIVAL_GATEWAY_CONTAINER_NAME:?Set Compose gateway container name}
+      # Ceiling for every MCP container this broker creates. A catalog
+      # manifest may narrow it; it can never raise it.
+      PERCIVAL_MCP_MEMORY_LIMIT_MB: ${PERCIVAL_MCP_MEMORY_LIMIT_MB:-1024}
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M

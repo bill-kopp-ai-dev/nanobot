@@ -35,6 +35,7 @@ from nanobot.config.schema import Config
 from nanobot.mcp_docker.broker import BrokerError
 from nanobot.mcp_docker.catalog import CatalogError, load_catalog_snapshot, resolve_app_profile
 from nanobot.mcp_docker.client import BrokerRejectedError, BrokerUnavailableError
+from nanobot.mcp_docker.contracts import SpawnResources
 from nanobot.webui.settings_services import WebUISettingsConfig
 
 
@@ -607,6 +608,10 @@ class DockerMcpService:
             "source": {"type": "pinned-image", "reference": app.repository_digest},
             "configuration": host.model_dump(mode="json"),
             "app_release": app_reference.model_dump(mode="json"),
+            # The manifest may narrow the broker's resource ceiling. It is
+            # forwarded for the broker to validate against its own policy.
+            **({"resources": app.resource_limits.model_dump(mode="json")}
+               if app.resource_limits is not None else {}),
         })
         result["appId"] = app.app_id
         result["appVersion"] = app.version
@@ -960,7 +965,7 @@ class DockerMcpService:
 
     def act(self, action: str, payload: dict[str, Any]) -> dict[str, Any]:
         allowed: dict[str, set[str]] = {
-            "install": {"source", "configuration", "app_release", "expected_confirmation"},
+            "install": {"source", "configuration", "app_release", "resources", "expected_confirmation"},
             "configure": {"configuration", "expected_confirmation"},
             "disable-tool": {"tool"}, "enable-tool": {"tool"},
             "activate": set(), "deactivate": set(),
@@ -1026,6 +1031,9 @@ class DockerMcpService:
                 host = self._host(payload["configuration"], section.configurations.get(server_id)) if action in {"install", "configure"} else None
                 raw_app_release = payload.get("app_release")
                 app_release = ManagedAppReference.model_validate(raw_app_release) if raw_app_release is not None else None
+                raw_resources = payload.get("resources")
+                resource_limits = (SpawnResources.model_validate(raw_resources)
+                                   if raw_resources is not None else None)
             except (ValidationError, KeyError, ValueError) as exc:
                 raise DomainError(400, "invalid image or host configuration") from exc
             if action == "install" and app_release is not None:
@@ -1095,6 +1103,7 @@ class DockerMcpService:
                 broker_payload = {
                     **({"source": source.model_dump(mode="json")} if source else {}),
                     **({"configuration": host.broker_payload()} if host else {}),
+                    **({"resources": resource_limits.model_dump(mode="json")} if resource_limits else {}),
                     **({"tool": tool} if action in {"disable-tool", "enable-tool"} else {}),
                     **({"expected_confirmation": server_id} if action == "exclude" else {}),
                 }

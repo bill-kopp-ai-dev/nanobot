@@ -27,8 +27,18 @@ from typing import Any, cast
 from pydantic import ValidationError
 
 from nanobot.mcp_docker.acquisition_policy import AcquisitionPolicyError, load_acquisition_policy
-from nanobot.mcp_docker.contracts import SERVER_ID, DockerHostConfig, DockerImageSource
+from nanobot.mcp_docker.contracts import (
+    SERVER_ID,
+    DockerHostConfig,
+    DockerImageSource,
+    SpawnResources,
+)
 from nanobot.mcp_docker.mount_policy import MountPolicy
+from nanobot.mcp_docker.resource_policy import (
+    ResourcePolicyError,
+    SpawnResourcePolicy,
+    load_spawn_resource_policy,
+)
 
 DOCKER = "/usr/bin/docker"
 PROTOCOL = "2025-03-26"
@@ -282,8 +292,64 @@ def _resolved_env(host: DockerHostConfig) -> dict[str, str]:
     return result
 
 
+def _resource_policy() -> SpawnResourcePolicy:
+    """Read the broker-owned ceiling every spawned MCP container must respect."""
+    try:
+        return load_spawn_resource_policy()
+    except ResourcePolicyError as exc:
+        raise BrokerError("broker resource policy is invalid", 503) from exc
+
+
+def _host_cpus() -> int:
+    raw = docker("info", "--format", "{{.NCPU}}")
+    try:
+        cpus = int(raw)
+    except ValueError as exc:
+        raise BrokerError("Docker host CPU count unavailable", 503) from exc
+    if cpus < 1:
+        raise BrokerError("Docker host CPU count is invalid", 503)
+    return cpus
+
+
+def _resolved_limits(server: ManagedServer, policy: SpawnResourcePolicy) -> SpawnResources:
+    """Resolve the limits a spawned MCP container may use.
+
+    The broker ceiling always applies. A manifest-declared profile may only
+    narrow it, so catalog metadata never widens a container's allowance.
+    """
+    declared = server.resource_limits
+    host_cpus = _host_cpus() if declared is not None and declared.cpus is not None else 0
+    try:
+        return policy.effective(declared, host_cpus=host_cpus)
+    except ResourcePolicyError as exc:
+        raise BrokerError("MCP resource profile rejected by broker policy", 400) from exc
+
+
+def _container_limits(container: dict[str, Any] | None) -> SpawnResources | None:
+    """Read the limits a container was actually created with.
+
+    The container's own host configuration is the record of the policy it was
+    created under. A container without a memory bound predates the ceiling and
+    reports no limits, so the next spawn recreates it under the current one.
+    """
+    if container is None:
+        return None
+    host_config = container.get("HostConfig")
+    if not isinstance(host_config, dict):
+        return None
+    values = cast(dict[str, object], host_config)
+    memory = values.get("Memory")
+    if not isinstance(memory, int) or memory < 1:
+        return None
+    nano_cpus = values.get("NanoCpus")
+    cpus = nano_cpus / 1_000_000_000 if isinstance(nano_cpus, int) and nano_cpus > 0 else None
+    return SpawnResources(memory_mb=memory // (1024 * 1024), cpus=cpus)
+
+
 def _spawn(server: ManagedServer) -> None:
     policy = ready()  # re-read host mounts/data-root before every new container
+    resource_policy = _resource_policy()
+    limits = _resolved_limits(server, resource_policy)
     reference = image_reference(server.source)
     instance_id = str(uuid.uuid4())
     args = ["run", "-d", "-i", "--pull=never", "--init", "--name", _name(server.server_id),
@@ -293,6 +359,7 @@ def _spawn(server: ManagedServer) -> None:
             "--label", f"percival.mcp-docker.instance-id={instance_id}",
             f"--network={server.host.network}", "--cap-drop=ALL",
             "--security-opt=no-new-privileges",
+            *resource_policy.docker_args(limits),
             *policy.docker_args(server.host.mounts, server.host.app_mounts)]
     for key, value in _resolved_env(server.host).items():
         args += ["-e", f"{key}={value}"]
@@ -310,6 +377,15 @@ def _spawn(server: ManagedServer) -> None:
         raise BrokerError("container network policy mismatch")
     if not isinstance(host_config, dict) or cast(dict[str, object], host_config).get("Init") is not True:
         raise BrokerError("container init policy mismatch")
+    # Verify the daemon honored the resource ceiling, so a container can never
+    # run wider than the policy the broker asked for.
+    memory_bytes = limits.memory_mb * 1024 * 1024
+    host_values = cast(dict[str, object], host_config)
+    if (host_values.get("Memory") != memory_bytes or
+        host_values.get("MemorySwap") != memory_bytes):
+        raise BrokerError("container resource limit mismatch")
+    if limits.cpus is not None and host_values.get("NanoCpus") != int(limits.cpus * 1_000_000_000):
+        raise BrokerError("container resource limit mismatch")
     if server.host.mounts == []:
         actual_mounts = container.get("Mounts")
         if not isinstance(actual_mounts, list) or any(
@@ -335,6 +411,7 @@ def _start_stopped(server: ManagedServer, container: dict[str, Any]) -> None:
     image, bind, cover or env requires an explicit, reviewed reconfiguration.
     """
     policy = ready()
+    resource_policy = _resource_policy()
     reference = image_reference(server.source)
     image_id = docker("image", "inspect", "--format", "{{.Id}}", reference)
     raw_config: object = container.get("Config")
@@ -357,6 +434,13 @@ def _start_stopped(server: ManagedServer, container: dict[str, Any]) -> None:
         "no-new-privileges" not in cast(list[object], raw_security_options) or
         host_config.get("Privileged") is True):
         raise BrokerError("stopped MCP container configuration mismatch")
+
+    # A container created without a bound predates the resource ceiling and
+    # must not be resumed unbounded. Refusing here sends it through an
+    # explicit reconfigure or image update, which recreates it under policy.
+    recorded_limits = _container_limits(container)
+    if recorded_limits is None or recorded_limits.memory_mb > resource_policy.memory_limit_mb:
+        raise BrokerError("stopped MCP container resource limit mismatch")
 
     plan = policy.docker_args(server.host.mounts, server.host.app_mounts)
     expected_mounts = sorted(plan[index + 1] for index, arg in enumerate(plan[:-1]) if arg == "--mount")
@@ -691,10 +775,12 @@ def _observe_uncached(server_id: str, data: dict[str, Any]) -> dict[str, Any]:
 
 
 class ManagedServer:
-    def __init__(self, server_id: str, source: DockerImageSource, host: DockerHostConfig) -> None:
+    def __init__(self, server_id: str, source: DockerImageSource, host: DockerHostConfig,
+                 resource_limits: SpawnResources | None = None) -> None:
         self.server_id = server_id
         self.source = source
         self.host = host
+        self.resource_limits = resource_limits
         self.active = True
         self.disabled: set[str] = set()
         self.tools: list[str] = []
@@ -767,7 +853,7 @@ def action(op: str, server_id: str, data: dict[str, Any]) -> dict[str, Any]:
         if set(data) != {"reference", "platform"}:
             raise BrokerError("unsupported catalog acquisition fields", 400)
         return _acquire(data.get("reference"), data.get("platform"))
-    fields = {"install": {"source", "configuration"}, "configure": {"configuration"},
+    fields = {"install": {"source", "configuration", "resources"}, "configure": {"configuration"},
               "update-image": {"source"}, "disable-tool": {"tool"}, "enable-tool": {"tool"},
               "reconcile": {"source", "configuration", "active", "tools_disabled"},
               "recover": {"source", "configuration", "active", "tools_disabled", "running"},
@@ -785,12 +871,19 @@ def action(op: str, server_id: str, data: dict[str, Any]) -> dict[str, Any]:
             try:
                 source = DockerImageSource.model_validate(data["source"])
                 host = DockerHostConfig.model_validate(data["configuration"])
+                raw_resources = data.get("resources")
+                resource_limits = (
+                    SpawnResources.model_validate(raw_resources)
+                    if raw_resources is not None else None)
             except (KeyError, ValidationError) as exc:
                 raise BrokerError("invalid image or configuration", 400) from exc
-            server = ManagedServer(server_id, source, host)
+            server = ManagedServer(server_id, source, host, resource_limits)
             _STORE[server_id] = server
         elif op == "hydrate":
             hydrated = _managed_server_from_state(server_id, data)
+            # The container's own host configuration records the policy it was
+            # created under, so a rehydrated server keeps its resource bounds.
+            hydrated.resource_limits = _container_limits(_inspect(server_id))
             if server is None:
                 server = hydrated
                 _STORE[server_id] = server

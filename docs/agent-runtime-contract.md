@@ -31,6 +31,16 @@ and only the broker has Docker socket/CLI access. Initial support is **one Perci
 instance per Docker daemon**, because MCP names are `percival-mcp-<server_id>`.
 Compose project names do not namespace those MCP names. Test daemons are separate.
 
+### Memory bounds
+
+The gateway container runs with a 2 GiB memory limit and a 500 MiB reservation; the
+broker runs with a 512 MiB limit and a 128 MiB reservation. Both are declared in the
+Compose recipes (`docker-compose.yml`, `docker-compose.mcp-broker.yml`) and enforced
+by the daemon's cgroup — the images themselves declare no limit, because an image
+cannot bound the container created from it. Every MCP container the broker creates
+carries its own memory bound under the broker's ceiling; see
+[the manager contract](./mcp-manager-contract.md#resource-ceiling).
+
 ### Single writer
 
 `nanobot-api` is an opt-in profile so plain `compose up` does not start it beside
