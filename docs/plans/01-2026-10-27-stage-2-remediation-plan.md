@@ -2181,15 +2181,15 @@ e 28 de §8.3:
 
 | Item | Estado verificado |
 |---|---|
-| W-05 | sem números de latência e contagem de discoveries no tracker; o critério de 20 s da issue segue sem evidência |
-| W-09 | o caminho de CI ainda relaxa o gate de Engine: `scripts/percival-f2-docker-smoke.sh:52,70,78` passa `PERCIVAL_DISPOSABLE_ENGINE29=1` ao gateway e ao broker, enquanto o job verifica 27.5.1 (`ci.yml:487-489`) |
-| W-10 | o filtro de paths do CI casa `scripts/percival-f2-*` para `docker_required`/`mcp_broker_required`, mas o harness de A-002 (`scripts/percival-i2-runtime-smoke.py`) cai apenas em `scripts/*`, que marca só `python_required` |
+| W-05 | **fechado nesta revisão.** Cache 10 s, espera de lock por servidor 10 s, orçamento da lista 15 s com até 8 workers, timeout de leitura do browser 20 s. Um snapshot sem cache, com resources e prompts anunciados, faz 4 `docker attach` (`tools/list`, `resources/list`, `resources/templates/list`, `prompts/list`). A discovery desses 4 pedidos, com transporte simulado, terminou em menos de 1 s. O teste é `test_one_snapshot_counts_one_attach_per_discovery_request` |
+| W-09 | **fechado nesta revisão.** `scripts/percival-f2-docker-smoke.sh` não exporta mais `PERCIVAL_DISPOSABLE_ENGINE29`. O script e o job `mcp-broker` saem com erro se a variável estiver definida. Engine 29 continua só em `docker-compose.engine29-override.yml`. O broker sem o opt-in recusa servidor 29.x; o teste já cobre `allow_engine29=False` |
+| W-10 | **fechado nesta revisão.** `scripts/percival-i2-runtime-smoke.py` está no mesmo braço de `ci.yml` que marca `docker_required` e `mcp_broker_required`, antes do braço genérico `scripts/*`. `tests/test_ci_path_filters.py` trava essa ordem |
 | W-12 | a CI só gera SBOM (`ci.yml:379-390`); não há step de Trivy |
 | W-13 | 6 commits locais não enviados (o §8.13 ainda diz 4) |
-| W-19 | `docs/mcp-docker-acquisition-policy.example.json` está `100644` no Git e `0600` em disco; a mensagem do loader cita `0444`, mas falta o passo de provisionamento no runbook e o teste |
-| W-20 | `generatedAt` implementado; **sem teste** cobrindo o critério |
-| W-22 | nenhum teste do Percival consome `tests/mcp_docker/fixtures/a011/consumer.py` |
-| W-23 | o ensaio A-012 continua manual; `results.json` não é versionado e não há script executável |
+| W-19 | **fechado nesta revisão.** O runbook §3.1.1 e o contrato do manager documentam `install -m 0444` a partir do exemplo. O loader continua a citar o modo `0444`. `test_documented_install_mode_is_accepted` recusa `0600` e aceita `0444` |
+| W-20 | **fechado nesta revisão.** `generatedAt` em UTC é coberto por `test_inventory_records_generated_at_in_utc` (`2026-11-30T18:00:00+00:00`) |
+| W-22 | **fechado nesta revisão.** `tests/mcp_docker/test_a011_consumer.py` executa `fixtures/a011/consumer.py` contra o `preflight.py` da IaC e um duplo de Docker: recusa o segundo writer, recusa a segunda identidade e não executa o comando recusado |
+| W-23 | o ensaio A-012 continua manual; `results.json` não é versionado e não há script executável. Não foi fechado nesta revisão: o ensaio pede DinD privilegiado com gateway e broker, e não houve execução descartável |
 | W-24 | `servers/agentmail/pblabs.app.yaml` segue `review.status: draft` e não declara `AGENTMAIL_API_KEY_FILE`/`AGENTMAIL_INBOX_ID_FILE` — a própria regra de `catalog.py:264-283` o rejeitaria |
 | W-27 | a IaC tem o contrato espelhado e `scripts/check_memory_contract.py`, que roda e concorda (`gateway 2048/500 MiB`, `broker 512/128 MiB`, `PERCIVAL_MCP_MEMORY_LIMIT_MB` default `1024 MiB`), mas **não commitados**; o compose de deploy da IaC ainda não existe para receber a variável |
 
@@ -2203,5 +2203,5 @@ o código foi commitado localmente e **não foi enviado**.
 **Ordem de retomada sugerida.** (1) ~~registrar D-2 e D-3 em §8.3~~ — **feito**,
 itens 27 e 28; (2) ~~corrigir os gates quebrados~~ — **feito**: import `time`
 removido, contrato do `json_response` corrigido e a asserção de
-`test_loop_session_policy.py` reconciliada com D-2; (3) fechar **W-05**, **W-09** e
-**W-10**; (4) push (D-5) e, só então, reavaliar o gate remoto.
+`test_loop_session_policy.py` reconciliada com D-2; (3) ~~fechar **W-05**, **W-09** e **W-10**~~ — **feito** nesta revisão, com
+W-19, W-20 e W-22; **W-23** segue aberto; (4) push (D-5) e, só então, reavaliar o gate remoto.

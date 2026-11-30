@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# Disposable gateway + socket-owning broker smoke; local Engine 29 is opt-in
-# and never counts as Engine 27 compatibility or deployment evidence.
+# Disposable gateway + socket-owning broker smoke on the Engine 27.x gate.
+# Engine 29 is not an override of this path. A local disposable 29.x daemon
+# uses docker-compose.engine29-override.yml and never this CI smoke.
 set -euo pipefail
+
+if [[ -n "${PERCIVAL_DISPOSABLE_ENGINE29:-}" ]]; then
+  echo "refusing F2 smoke: PERCIVAL_DISPOSABLE_ENGINE29 is set; Engine 27.x is the gate" >&2
+  exit 1
+fi
 
 ROOT="$(git rev-parse --show-toplevel)"
 DOCKER_ROOT="$(docker info --format '{{.DockerRootDir}}')"
@@ -48,8 +54,7 @@ trap cleanup EXIT
 docker rm -f "$BROKER" "$GATEWAY" >/dev/null 2>&1 || true
 docker rm -f percival-mcp-f2weather percival-mcp-f2osm >/dev/null 2>&1 || true
 
-# Force the 29.x exception only on this local isolated harness.
-PERCIVAL_DISPOSABLE_ENGINE29=1 docker run -d --name "$GATEWAY" \
+docker run -d --name "$GATEWAY" \
   --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
   --security-opt=no-new-privileges \
   --mount "type=bind,src=$STATE,dst=/home/nanobot/.nanobot" \
@@ -67,7 +72,7 @@ done
 docker exec --user 1000:1000 "$GATEWAY" python -c 'import secrets; from pathlib import Path; p=Path("/home/nanobot/.nanobot/mcp-docker/broker-token"); p.write_text(secrets.token_hex(32)); p.chmod(0o640)'
 docker exec --user 1000:1000 "$GATEWAY" python -c 'import os,stat; from pathlib import Path; s=Path("/home/nanobot/.nanobot/mcp-docker/broker-token").stat(); group=int(os.environ.get("PERCIVAL_BROKER_TOKEN_GID","65532")); mode=stat.S_IMODE(s.st_mode); print("token uid={} gid={} mode={:04o} expected_gid={} allowed={}".format(s.st_uid,s.st_gid,mode,group,s.st_uid in {os.getuid(),0} and not mode & 0o027 and (not mode & 0o040 or s.st_gid == group)))'
 
-BROKER_ID="$(PERCIVAL_DISPOSABLE_ENGINE29=1 docker run -d --name "$BROKER" \
+BROKER_ID="$(docker run -d --name "$BROKER" \
   --network "container:$GATEWAY" --cap-drop=ALL --security-opt=no-new-privileges \
   --user 65532:65532 --group-add "$SOCKET_GID" --group-add "$TOKEN_GID" \
   --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,mode=0700 \
@@ -75,7 +80,6 @@ BROKER_ID="$(PERCIVAL_DISPOSABLE_ENGINE29=1 docker run -d --name "$BROKER" \
   --mount type=bind,src=/,dst=/host-inventory,readonly \
   --mount type=bind,src=/proc/1/mountinfo,dst=/run/host-mountinfo,readonly \
   --mount "type=bind,src=$TOKEN_FILE,dst=/run/secrets/percival-broker-token,readonly" \
-  -e PERCIVAL_DISPOSABLE_ENGINE29=1 \
   -e PERCIVAL_GATEWAY_CONTAINER_NAME="$GATEWAY" \
   -e PERCIVAL_BROKER_TOKEN_FILE=/run/secrets/percival-broker-token \
   -e PERCIVAL_HOST_MOUNTINFO=/run/host-mountinfo \

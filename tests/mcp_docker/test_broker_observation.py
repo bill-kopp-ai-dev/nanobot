@@ -165,5 +165,43 @@ def test_the_next_call_to_the_same_server_still_works_after_a_stale_observation(
 
 def test_observation_budgets_stay_inside_the_browser_read_budget() -> None:
     """The list budget must leave room under the WebUI's 20 s read timeout."""
+    assert broker._OBSERVATION_CACHE_TTL_S == 10.0
+    assert broker._OBSERVATION_LOCK_TIMEOUT_S == 10.0
+    assert service._OBSERVATION_TOTAL_BUDGET_S == 15.0
+    assert service._OBSERVATION_MAX_WORKERS == 8
     assert broker._OBSERVATION_LOCK_TIMEOUT_S < service._OBSERVATION_TOTAL_BUDGET_S
     assert service._OBSERVATION_TOTAL_BUDGET_S <= 20.0
+
+
+def test_one_snapshot_counts_one_attach_per_discovery_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An uncached snapshot attaches once per discovery request; a cache hit attaches none."""
+    attaches: list[str] = []
+
+    def exchange(server_id: str, request: dict) -> tuple[dict, dict] | dict:
+        attaches.append(request["method"])
+        if request["method"] == "tools/list":
+            body = {"result": {"tools": [{"name": "notes_read"}]}}
+            handshake = {"result": {"capabilities": {"resources": {}, "prompts": {}}}}
+            return (handshake, body) if request["id"] == 2 else body
+        return {"result": {request["method"].split("/")[0]: []}}
+
+    monkeypatch.setattr(broker, "_exchange_with_handshake", exchange)
+    monkeypatch.setattr(broker, "_exchange", lambda server_id, request: exchange(server_id, request))
+    server = broker.ManagedServer(
+        "notes",
+        DockerImageSource(type="local-image", reference="sha256:" + "a" * 64),
+        DockerHostConfig(mounts=[], network="none"),
+    )
+    broker._STORE["notes"] = server
+    try:
+        started = time.perf_counter()
+        names = broker._discover("notes")
+        elapsed_s = time.perf_counter() - started
+    finally:
+        broker._STORE.pop("notes", None)
+
+    assert names == ["notes_read"]
+    assert attaches == [
+        "tools/list", "resources/list", "resources/templates/list", "prompts/list",
+    ]
+    assert elapsed_s < 1.0

@@ -533,7 +533,8 @@ os resultados e os limites, como nas seções E1–E27.
 | Movido | W-11 | Tarefa passa a morar no [guia do owner §1.4](02-2026-10-29-stage-2-owner-actions-guide.md); permanece listado aqui para a trilha. |
 | Concluídos por decisão do owner | W-21, W-07 | **D-2** (default `log_content=False`) e **D-3** (colisão residual como erro JSON-RPC em HTTP 200) foram decididas em 2026-11-30 e registradas nos itens 27 e 28 do tracker §8.3. A implementação está no código e os gates locais passam. |
 | Implementados, aguardando verificação remota | W-01, W-02, W-03, W-04, W-06, W-08, W-14, W-15, W-16, W-17, W-18 | O código existe no checkout, medido item a item, com `ruff check .` e `basedpyright` no baseline e a suíte Python igual ao HEAD limpo. Falta o gate remoto (Lote 3) e a evidência de W-05. Inventário e evidência: [tracker §8.14](01-2026-10-27-stage-2-remediation-plan.md). |
-| Planejados | W-05, W-09, W-10, W-12, W-13, W-19, W-20, W-22, W-23, W-24, W-27 | W-05/W-09/W-10 são os que fecham o gate remoto e o critério de 20 s da issue; W-12/W-13 dependem de D-4/D-5, W-27 depende de D-6, W-24 depende de D-7. |
+| Implementados localmente nesta revisão | W-05, W-09, W-10, W-19, W-20, W-22 | Números de observação no tracker §8.14; o smoke F2 e o job recusam `PERCIVAL_DISPOSABLE_ENGINE29`; o harness I2 entra no filtro de broker; policy `0444`, `generatedAt` e a fixture `a011` têm teste. O gate remoto ainda depende do push (D-5). |
+| Planejados | W-12, W-13, W-23, W-24, W-27 | W-12/W-13 dependem de D-4/D-5, W-27 depende de D-6, W-24 depende de D-7. W-23 continua o ensaio manual de A-012. |
 | Bloqueados por decisão | D-1, D-4…D-8 | D-2 e D-3 saíram da lista; ver §6. |
 
 A issue da WebUI **continua aberta**: W-01…W-04 estão implementados e os gates

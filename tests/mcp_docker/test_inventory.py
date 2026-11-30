@@ -1,11 +1,26 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from nanobot.mcp_docker import inventory
+
+
+def test_inventory_records_generated_at_in_utc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 11, 30, 18, 0, tzinfo=UTC)
+
+    monkeypatch.setattr(inventory, "datetime", Frozen)
+    monkeypatch.setattr(inventory, "_docker", lambda args, docker_bin="docker": "")
+    result = inventory.collect_inventory(home=tmp_path, projects_root=tmp_path)
+    assert result["generatedAt"] == "2026-11-30T18:00:00+00:00"
 
 
 def test_docker_inspect_templates_never_request_environment_values() -> None:

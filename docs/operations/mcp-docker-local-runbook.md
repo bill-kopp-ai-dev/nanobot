@@ -60,6 +60,23 @@ This output is a planning record, not an authorization. For an HTTP-profile
 operation, record bind/auth/probe separately and validate with an isolated HTTP
 fixture; never infer MCP readiness from health alone.
 
+### 3.1.1 Provision the broker acquisition policy
+
+The loader accepts the policy only as a regular file with no write bits. The
+tracked example `docs/mcp-docker-acquisition-policy.example.json` is a template
+(`100644` in Git). Copy it and set mode `0444` before the broker reads it:
+
+```bash
+install -m 0444 docs/mcp-docker-acquisition-policy.example.json \
+  /run/secrets/percival-mcp-acquisition-policy.json
+```
+
+Fill `allowed_repositories` with exact `docker.io/<namespace>/<name>` values
+only after those identities are published. A writable file, including a
+checkout left at `0600`, fails closed. The loader message names mode `0444`.
+The Compose catalog overlay bind-mounts that path read-only; the mode and the
+mount are both required.
+
 ### 3.2 Build de uma imagem
 
 - Esta seção descreve builds **do owner Percival**. Para imagens Positronic, use a subseção 3.3.1; não cruze scripts, registries ou políticas entre owners.

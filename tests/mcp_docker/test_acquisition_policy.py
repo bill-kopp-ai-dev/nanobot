@@ -32,6 +32,20 @@ def test_broker_policy_is_independent_and_authorizes_only_exact_digest_and_platf
         policy.authorize(ref, "linux/arm64")
 
 
+def test_documented_install_mode_is_accepted(tmp_path: Path) -> None:
+    """The runbook command is copy plus chmod 0444; a 0600 checkout is refused."""
+    source = Path("docs/mcp-docker-acquisition-policy.example.json")
+    provisioned = tmp_path / "percival-mcp-acquisition-policy.json"
+    provisioned.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    provisioned.chmod(0o600)
+    with pytest.raises(AcquisitionPolicyError, match="0444"):
+        load_acquisition_policy(str(provisioned))
+    provisioned.chmod(0o444)
+    policy = load_acquisition_policy(str(provisioned))
+    assert policy.allowed_platforms == frozenset({"linux/amd64"})
+    assert policy.allowed_repositories == frozenset()
+
+
 def test_broker_policy_fails_closed_if_missing_writable_or_malformed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -40,7 +54,7 @@ def test_broker_policy_fails_closed_if_missing_writable_or_malformed(
         load_acquisition_policy()
     writable = tmp_path / "writable.json"
     writable.write_text("{}")
-    with pytest.raises(AcquisitionPolicyError, match="non-writable"):
+    with pytest.raises(AcquisitionPolicyError, match="0444"):
         load_acquisition_policy(str(writable))
     malformed = _policy(tmp_path / "malformed.json")
     malformed.chmod(0o644)

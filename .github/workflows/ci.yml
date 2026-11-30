@@ -93,7 +93,7 @@ jobs:
                   docker_required=true
                   mcp_broker_required=true
                   ;;
-                Dockerfile.mcp-broker|docker-compose.mcp-broker.yml|docker-compose.mcp-catalog.yml|nanobot/mcp_docker/*|nanobot/agent/tools/mcp.py|nanobot/config/mcp_docker.py|nanobot/config/schema.py|nanobot/config/loader.py|nanobot/webui/settings_routes.py|nanobot/webui/ws_http.py|tests/mcp_docker/*|scripts/percival-f2-*)
+                Dockerfile.mcp-broker|docker-compose.mcp-broker.yml|docker-compose.mcp-catalog.yml|nanobot/mcp_docker/*|nanobot/agent/tools/mcp.py|nanobot/config/mcp_docker.py|nanobot/config/schema.py|nanobot/config/loader.py|nanobot/webui/settings_routes.py|nanobot/webui/ws_http.py|tests/mcp_docker/*|scripts/percival-f2-*|scripts/percival-i2-runtime-smoke.py)
                   python_required=true
                   docker_required=true
                   mcp_broker_required=true
@@ -485,6 +485,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify Docker Engine 27.5.1
         run: |
+          if [[ -n "${PERCIVAL_DISPOSABLE_ENGINE29:-}" ]]; then
+            echo "refusing broker smoke: PERCIVAL_DISPOSABLE_ENGINE29 is set" >&2
+            exit 1
+          fi
           docker version
           test "$(docker version --format '{{.Server.Version}}')" = "27.5.1"
       - name: Discover daemon socket group

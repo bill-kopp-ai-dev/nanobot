@@ -129,11 +129,14 @@ Python em **4 failed, 7488 passed** — as mesmas 4 falhas ambientais do HEAD li
 (`nanobot/web/dist/assets` é `root:root`) — e 26 testes WebUI em
 `mcp-containers.test.tsx`.
 
-A issue **continua aberta**, por um motivo: **W-05 não tem números** de latência
-e contagem de discoveries registrados, então o critério de 20 s segue sem
-evidência. O comportamento de **D-3** — 409 residual como erro JSON-RPC em HTTP
-200 — está decidido e registrado no tracker §8.3, e o gate remoto ainda precisa
-do push e de W-09/W-10.
+**W-05 está registrado** no tracker §8.14: cache 10 s, lock por servidor 10 s,
+lista 15 s (até 8 servidores em paralelo) e leitura do browser 20 s. Um snapshot
+sem cache, com resources e prompts anunciados, faz 4 `docker attach`. A
+discovery simulada desses 4 pedidos terminou em menos de 1 s, abaixo do
+timeout de 20 s. A issue continua aberta até o gate remoto: o push é D-5, e
+W-09/W-10 já estão no checkout, ainda sem run remoto. O comportamento de
+**D-3** — 409 residual como erro JSON-RPC em HTTP 200 — está decidido e
+registrado no tracker §8.3.
 
 ## Critérios de resolução
 

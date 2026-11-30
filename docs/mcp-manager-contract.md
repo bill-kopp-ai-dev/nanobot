@@ -28,8 +28,19 @@ URLs.
   exact allowed Docker Hub repositories and supported platforms; absence, malformed
   content, writable file mode, tags, unlisted repositories or unsupported platforms
   fail closed. Provisioned files must have no write bits (for example `0444`) as
-  well as a read-only bind. The example policy is empty by default; populate exact
+  well as a read-only bind. The example in the repository is a template, mode
+  `100644` in Git, and the loader rejects it until an operator copies it and
+  removes the write bits. The example policy is empty by default; populate exact
   repository names only after their published identity is established.
+
+  ```bash
+  install -m 0444 docs/mcp-docker-acquisition-policy.example.json \
+    /run/secrets/percival-mcp-acquisition-policy.json
+  ```
+
+  `install -m 0444` copies the template and sets the mode the loader accepts.
+  A checkout of the example, including one left at `0600` on disk, is not a
+  provisioned policy.
 - Only the new broker `acquire` operation performs a pull. It accepts a repo digest
   and platform, executes `docker pull --platform ...` only when that exact digest is
   not already present, then verifies the local RepoDigest, image ID and platform.
