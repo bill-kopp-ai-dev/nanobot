@@ -451,11 +451,11 @@ Lote 5 (W-22..W-24)  ─┘
 
 ## 6. Decisões pendentes do owner
 
-Nenhuma destas decisões é tomada por este plano. Cada uma bloqueia itens
-identificados. **D-2 e D-3 foram decididas pelo owner em 2026-11-30** e estão
-registradas nos itens 27 e 28 do §8.3 do
-[tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md); elas saem desta
-tabela e fecham W-21 e W-07.
+Nenhuma destas decisões é tomada por este plano. O registro único está no
+[tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) §8.3.
+**D-2 e D-3** estão nos itens 27 e 28. **D-1 e D-4…D-8** foram respondidas em
+2026-11-30 e estão nos itens 29–34. O tracker 01 foi concluído. D-4 não escolhe
+severidade agora: W-12 espera este plano e o guia do owner serem executados.
 
 | ID | Decisão | Itens bloqueados | Consequência de não decidir |
 |---|---|---|---|

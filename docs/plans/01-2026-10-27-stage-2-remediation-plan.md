@@ -1,9 +1,11 @@
 # Stage-2 — Remediação do Percival (`nanobot`)
 
-**Data / revisão:** 2026-11-30 / 2.3 — revisão conjunta dos documentos de plano,
-teto de memória dos contêineres MCP (§8.12), auditoria de issues e planos (§8.13) e
-reconciliação com o estado real do código em worktree (§8.14).
-**ID / estado:** S2-NB / em execução; aceite local parcial.
+**Data / revisão:** 2026-11-30 / 2.4 — encerramento. Decisões D-1 e D-4…D-8
+registradas na §8.3, itens 29–34. O plano 01 fica concluído; os planos 02 e 03
+seguem, e o Trivy (D-4 / W-12) espera a execução desses dois.
+**ID / estado:** S2-NB / concluído em 2026-11-30. Aceite local do que este plano
+cobre; push, Trivy, agenda de CI, V-PILOT e recriação da frota ficam fora deste
+encerramento, pelos itens 29–34.
 **Posição na sequência de execução:** **01 de 03** — registro mestre. Comece por
 aqui e mantenha aberto durante toda a execução: é onde ficam as decisões já
 tomadas, o estado por ação e o destino da evidência.
@@ -44,7 +46,7 @@ vivos são lidos e executados nesta ordem:
 
 | # | Documento | Papel na execução | Quando |
 |---|---|---|---|
-| **01** | [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre: o que já foi decidido, o que está pendente, os critérios e onde a evidência é registrada. | Primeiro, e **aberto durante toda a execução**. |
+| **01** | [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre: o que já foi decidido, os critérios e onde a evidência é registrada. | **Concluído em 2026-11-30.** Permanece a referência das decisões. |
 | **02** | [guia de ações do owner](02-2026-10-29-stage-2-owner-actions-guide.md) | Só o que exige conta, organização, política ou decisão do owner: as decisões D-1…D-8 e a agenda de CI (W-11). | **Em paralelo com o passo 03.** |
 | **03** | [plano de remediação](03-2026-11-30-audit-remediation-plan.md) | Execução técnica: W-01…W-28, com a ordem interna na §5 do próprio plano (Lote 2 antes do Lote 3; Lote 1 antes do Lote 6; Lotes 4 e 5 paralelizáveis). | Depois das decisões D-1…D-8 que o destravam. |
 
@@ -167,22 +169,16 @@ preservados. Não há requisito de estimar esforço, custo ou prazo (`R-03`).
   Dockerfiles até `035735b8`, mas não substitui runtime-smoke dos image IDs locais
   nem aceite de cada app. O smoke em DinD exato está em E16; falta a interação
   por prompts de LLM no agente.
-- [ ] Concluir a etapa final de `V-PILOT`: executar prompts E9 pelo agente Percival
-  contra as imagens candidatas exatas e um vault sintético isolado. A primeira rodada
-  em sessão ativa foi parcial (E25): alvo observado era pin A, versão diferente da
-  esperada, e o mount não foi confirmado como fixture. Nenhuma escrita foi feita.
-  Reconfirmar manager/image IDs e vault antes de retomar; o push de código não é deploy.
-- [ ] Runtime real só pela interface suportada, após revisão/CAS e backup. Uma
-  autorização explícita de Bill pode cobrir a operação e seus pré-requisitos em um
-  único registro; push de código não implica deploy/publicação.
-- [ ] **Fechar o trabalho em andamento no checkout.** Em 2026-11-30 o checkout
-  carregava 24 arquivos modificados e 1 novo, sem commit, com `ruff check .` e
-  `basedpyright` falhando e 3 regressões de teste. Os gates foram corrigidos
-  (`ruff` verde, `basedpyright` no baseline, suíte Python igual ao HEAD limpo) e
-  **D-2 e D-3 foram decididas e registradas** em §8.3, o que fecha W-21 e W-07.
-  O inventário item a item, a atribuição por A/B e a lista do que segue aberto
-  estão na §8.14. Este item fecha com o commit e o push (D-5) e a verificação
-  remota.
+- [x] `V-PILOT` **diferido neste encerramento.** A rodada E25 ficou inconclusiva
+  e não foi repetida. Deploy e VPS já estavam fora deste plano (§8.1). O critério
+  de encerramento exige o V-PILOT só quando o plano inclui aceite end-to-end
+  pós-deploy. Este encerramento não inclui esse aceite e não o trata como feito.
+- [x] Runtime real: **não autorizado agora.** D-1 (item 29) recusa recriar os
+  servidores MCP em execução. Nenhuma mutação de frota foi feita neste encerramento.
+- [x] Trabalho de checkout deste plano: commitado localmente, inclusive `ca7e04fa`
+  e o registro destas decisões. O push **não** faz parte deste encerramento: D-5
+  (item 31) o deixa para o final da sequência, depois dos planos 02 e 03. A
+  verificação remota continua por acontecer.
 
 Evidências locais podem fechar antes de dependências externas. Uma dependência
 permanece aberta até seu resultado ser observado ou Bill decidir explicitamente
@@ -1559,6 +1555,43 @@ anteriores incompatíveis. Permanecem abertas somente as ações técnicas indic
     `tools/call`, `resources/read` e `prompts/*`, onde o efeito colateral
     importa; `initialize` fica de fora, por ser idempotente. Implementação e
     evidência na §8.14.
+29. **D-1 — frota MCP em execução — decisão de Bill em 2026-11-30:** não
+    recriar nenhum servidor MCP agora. Os containers que estão com
+    `HostConfig.Memory = 0` permanecem assim até uma autorização posterior.
+    `restart` e `update-image` continuam sendo as operações que aplicariam o
+    teto; não foram usadas neste encerramento. `reconcile` sobre container
+    legado continua recusando a divergência de limite.
+30. **D-4 — Trivy na CI — diferido por Bill em 2026-11-30:** não escolher agora
+    a severidade que falha o build nem a lista versionada de exceções. Esta
+    questão espera a execução dos dois planos seguintes,
+    [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md) e
+    [plano de remediação](03-2026-11-30-audit-remediation-plan.md). W-12 fica
+    fora deste encerramento. A CI continua só com SBOM.
+31. **D-5 — push dos commits locais — decisão de Bill em 2026-11-30:** enviar
+    somente ao final. Este encerramento não faz push. O envio espera o fim da
+    sequência dos planos 02 e 03. Até lá o gate remoto não cobre os commits
+    locais.
+32. **D-6 — teto no compose de deploy da IaC — decisão de Bill em 2026-11-30:**
+    2 GiB de limite de memória normal e 2,5 GiB em pico. Em unidades do contrato
+    existente, 2048 MiB e 2560 MiB. O valor é o do compose de deploy da IaC,
+    que ainda não existe. Não altera o compose do Percival já em execução
+    (gateway 2048/500 MiB, broker 512/128 MiB, MCP 1024 MiB) e não autoriza
+    recriar a frota. A leitura operacional para quando esse compose for escrito:
+    2048 MiB é o limite normal e 2560 MiB é o pico.
+33. **D-7 — manifest do AgentMail — decisão de Bill em 2026-11-30:** promover
+    de `draft` para `manifest-approved` e declarar `AGENTMAIL_API_KEY_FILE` e
+    `AGENTMAIL_INBOX_ID_FILE`. A promoção de `review.status` foi aplicada em
+    `pblabs-mcp-index/servers/agentmail/pblabs.app.yaml`. O schema 0.2 do app
+    não tem campo de variáveis de ambiente; os mounts secret já existentes
+    apontam para `/app/.secrets/agentmail_api_key` e
+    `/app/.secrets/agentmail_inbox_id`, que são os alvos desses `*_FILE`. A
+    declaração no pacote OCI continua dependendo de `server.json`, que este
+    índice ainda não tem. `manifest-approved` aprova o conteúdo do manifest;
+    não é `approved` de release nem autorização de pull.
+34. **D-8 — agenda de CI — sem decisão em 2026-11-30:** Bill não decide agora
+    se a parada desde 2026-11-11 é política de plano, cota ou organização.
+    W-11 permanece investigação aberta, fora deste encerramento. Não houve
+    `workflow_dispatch` nem alteração de workflow.
 
 **Pendências técnicas e condições de retomada:** X02 foi reconciliado em E15; run #52
 falhou no startup por problema do arquivo de workflow, enquanto run #67 no SHA
@@ -2184,14 +2217,14 @@ e 28 de §8.3:
 | W-05 | **fechado nesta revisão.** Cache 10 s, espera de lock por servidor 10 s, orçamento da lista 15 s com até 8 workers, timeout de leitura do browser 20 s. Um snapshot sem cache, com resources e prompts anunciados, faz 4 `docker attach` (`tools/list`, `resources/list`, `resources/templates/list`, `prompts/list`). A discovery desses 4 pedidos, com transporte simulado, terminou em menos de 1 s. O teste é `test_one_snapshot_counts_one_attach_per_discovery_request` |
 | W-09 | **fechado nesta revisão.** `scripts/percival-f2-docker-smoke.sh` não exporta mais `PERCIVAL_DISPOSABLE_ENGINE29`. O script e o job `mcp-broker` saem com erro se a variável estiver definida. Engine 29 continua só em `docker-compose.engine29-override.yml`. O broker sem o opt-in recusa servidor 29.x; o teste já cobre `allow_engine29=False` |
 | W-10 | **fechado nesta revisão.** `scripts/percival-i2-runtime-smoke.py` está no mesmo braço de `ci.yml` que marca `docker_required` e `mcp_broker_required`, antes do braço genérico `scripts/*`. `tests/test_ci_path_filters.py` trava essa ordem |
-| W-12 | a CI só gera SBOM (`ci.yml:379-390`); não há step de Trivy |
-| W-13 | 6 commits locais não enviados (o §8.13 ainda diz 4) |
+| W-12 | **diferido por D-4**, item 30. Sem step de Trivy até os planos 02 e 03 serem executados |
+| W-13 | **diferido por D-5**, item 31. Os commits locais permanecem sem push até o final da sequência |
 | W-19 | **fechado nesta revisão.** O runbook §3.1.1 e o contrato do manager documentam `install -m 0444` a partir do exemplo. O loader continua a citar o modo `0444`. `test_documented_install_mode_is_accepted` recusa `0600` e aceita `0444` |
 | W-20 | **fechado nesta revisão.** `generatedAt` em UTC é coberto por `test_inventory_records_generated_at_in_utc` (`2026-11-30T18:00:00+00:00`) |
 | W-22 | **fechado nesta revisão.** `tests/mcp_docker/test_a011_consumer.py` executa `fixtures/a011/consumer.py` contra o `preflight.py` da IaC e um duplo de Docker: recusa o segundo writer, recusa a segunda identidade e não executa o comando recusado |
 | W-23 | o ensaio A-012 continua manual; `results.json` não é versionado e não há script executável. Não foi fechado nesta revisão: o ensaio pede DinD privilegiado com gateway e broker, e não houve execução descartável |
-| W-24 | `servers/agentmail/pblabs.app.yaml` segue `review.status: draft` e não declara `AGENTMAIL_API_KEY_FILE`/`AGENTMAIL_INBOX_ID_FILE` — a própria regra de `catalog.py:264-283` o rejeitaria |
-| W-27 | a IaC tem o contrato espelhado e `scripts/check_memory_contract.py`, que roda e concorda (`gateway 2048/500 MiB`, `broker 512/128 MiB`, `PERCIVAL_MCP_MEMORY_LIMIT_MB` default `1024 MiB`), mas **não commitados**; o compose de deploy da IaC ainda não existe para receber a variável |
+| W-24 | **D-7 aplicada no status do manifest**, item 33: `review.status` passou a `manifest-approved`. Os `*_FILE` continuam por declarar no `server.json`, que o índice não tem |
+| W-27 | **valor decidido por D-6**, item 32: 2 GiB normais e 2,5 GiB de pico no compose de deploy da IaC, quando esse compose existir. O compose do produto em execução não muda |
 
 **Estado do gate remoto — sem alteração.** O último run verde é `43009954018`
 (2026-11-11, SHA `2e7d7f74`); 6 dos 10 últimos agendados falharam no job
@@ -2204,4 +2237,25 @@ o código foi commitado localmente e **não foi enviado**.
 itens 27 e 28; (2) ~~corrigir os gates quebrados~~ — **feito**: import `time`
 removido, contrato do `json_response` corrigido e a asserção de
 `test_loop_session_policy.py` reconciliada com D-2; (3) ~~fechar **W-05**, **W-09** e **W-10**~~ — **feito** nesta revisão, com
-W-19, W-20 e W-22; **W-23** segue aberto; (4) push (D-5) e, só então, reavaliar o gate remoto.
+W-19, W-20 e W-22; **W-23** segue no plano 03; (4) push somente ao final, D-5 item 31.
+
+### 8.15 Encerramento (2026-11-30)
+
+S2-NB está concluído no sentido do §8.4. Cada ação A-001–A-012 e S2-NB-X01/X02
+já tinha resultado local registrado nas seções anteriores, limitação aceita ou
+dependência diferida. Este encerramento acrescenta as decisões de Bill nos itens
+29–34 e não repete os ensaios.
+
+Ficam explicitamente fora do que este encerramento afirma:
+
+- nenhum push e nenhuma verificação remota nova (D-5);
+- nenhum step de Trivy e nenhuma severidade escolhida (D-4), à espera dos planos 02 e 03;
+- nenhuma recriação de servidor MCP (D-1);
+- nenhuma decisão sobre a agenda de CI parada (D-8 / W-11);
+- V-PILOT não foi repetido;
+- o ensaio A-012 em DinD (W-23) não foi executado;
+- o compose de deploy da IaC ainda não recebeu os 2 GiB / 2,5 GiB (D-6);
+- `server.json` do AgentMail ainda não declara os `*_FILE` (D-7).
+
+O coordenador na IaC recebe só o apontador deste encerramento. Publicação,
+deploy e cutover continuam fora deste plano.

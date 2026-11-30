@@ -353,8 +353,8 @@ autorizações próprias já previstas no plano stage-2.
 | # | Ação | Onde está o detalhe |
 |---|---|---|
 | 1 | **Restaurar a agenda de CI** e registrar a causa | §1.4 deste guia (W-11) |
-| 2 | **Decidir D-1, D-4…D-8** (D-2 e D-3 já decididas) | §6 do plano de remediação; o registro definitivo vai para §8.3 do tracker |
-| 3 | **Autorizar ou não o push** dos commits locais | D-5; gate de CI para o §8.12 depende disso |
+| 2 | **D-1, D-4…D-8 respondidas em 2026-11-30** | Itens 29–34 do tracker. D-4 (Trivy) espera os planos 02 e 03. D-8 não foi decidida |
+| 3 | **Push somente ao final** | D-5, item 31 do tracker. Não enviar ao concluir o plano 01 |
 | 4 | **Vincular o SHA dos contratos** (`bf9c252…`) aos consumidores | §3 item 2 |
 
 Quando concluir as ações que dependem de você, basta retornar com:
