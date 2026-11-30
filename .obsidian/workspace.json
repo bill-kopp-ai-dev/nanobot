@@ -4,21 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "d9b68fd426c82518",
+        "id": "cf04ac83e3d75fe9",
         "type": "tabs",
         "children": [
           {
-            "id": "647a90e784b03dcd",
+            "id": "fe035c0eb56028a1",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "docs/plans/2026-10-27-stage-2-remediation-plan.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "2026-10-27-stage-2-remediation-plan"
+              "title": "New tab"
             }
           }
         ]
@@ -185,27 +181,40 @@
       "bases:Create new base": false
     }
   },
-  "active": "647a90e784b03dcd",
+  "active": "f6b981214e2c1358",
   "lastOpenFiles": [
-    "tests/mcp_docker/__pycache__/test_catalog.cpython-314-pytest-9.1.1.pyc.1371719",
-    "nanobot/mcp_docker/__pycache__/acquisition_policy.cpython-314.pyc",
-    "nanobot/mcp_docker/__pycache__/broker.cpython-314.pyc.140417241226800",
-    "nanobot/mcp_docker/__pycache__/service.cpython-314.pyc.140417241225776",
-    "nanobot/mcp_docker/__pycache__/catalog.cpython-314.pyc",
-    "nanobot/agent/tools/__pycache__/mcp.cpython-314.pyc.140417258446256",
-    "nanobot/mcp_docker/__pycache__/contracts.cpython-314.pyc.140417273363120",
-    "tests/mcp_docker/__pycache__/test_catalog.cpython-314-pytest-9.1.1.pyc",
-    "__pycache__/conftest.cpython-312-pytest-9.2.0.pyc",
-    "webui/vite.config.ts.timestamp-1793369038925-30ad2797b8fe68.mjs",
-    "nanobot/mcp_docker/__pycache__/service.cpython-312.pyc.140571781256240",
-    "nanobot/web/dist/assets/star-invitation-DWPfRhkx.webp",
+    "nanobot/mcp_docker/__pycache__/service.cpython-312.pyc.140312047713840",
+    "tests/mcp_docker/__pycache__/test_catalog.cpython-312-pytest-9.1.1.pyc.617206",
+    "tests/mcp_docker/__pycache__/test_broker.cpython-312-pytest-9.1.1.pyc.617206",
+    "nanobot/mcp_docker/__pycache__/broker.cpython-312.pyc.140312085797168",
+    "tests/mcp_docker/test_resource_policy.py",
+    "nanobot/mcp_docker/resource_policy.py",
+    "webui/vite.config.ts.timestamp-1796043358624-106fc083832308.mjs",
+    "webui/vite.config.ts.timestamp-1796043343224-1c8491d75bee9.mjs",
+    "webui/vite.config.ts.timestamp-1796043327637-429bf025d3f8c8.mjs",
+    "webui/vite.config.ts.timestamp-1796043109719-44f9a167f12ff8.mjs",
+    "webui/vite.config.ts.timestamp-1796043094792-5179e565bc5018.mjs",
+    "webui/node_modules/@isaacs/cliui/node_modules/wrap-ansi/node_modules/ansi-styles/readme.md",
+    "webui/node_modules/@isaacs/cliui/node_modules/strip-ansi/node_modules/ansi-regex/readme.md",
+    "webui/node_modules/@isaacs/cliui/node_modules/string-width/node_modules/emoji-regex/README.md",
+    "webui/node_modules/d3-sankey/node_modules/d3-shape/node_modules/d3-path/README.md",
+    "webui/node_modules/d3-sankey/node_modules/d3-array/node_modules/internmap/README.md",
+    "webui/node_modules/cytoscape-fcose/node_modules/cose-base/node_modules/layout-base/layout-schema.png",
+    "webui/node_modules/cytoscape-fcose/node_modules/cose-base/node_modules/layout-base/README.md",
+    "webui/node_modules/mdast-util-find-and-replace/node_modules/escape-string-regexp/readme.md",
+    "webui/node_modules/yargs/node_modules/find-up/node_modules/locate-path/node_modules/p-locate/node_modules/p-limit/readme.md",
+    "webui/node_modules/yargs/node_modules/find-up/node_modules/locate-path/node_modules/p-locate/readme.md",
+    "webui/node_modules/yargs/node_modules/find-up/node_modules/locate-path/readme.md",
+    "webui/node_modules/tinyglobby/node_modules/picomatch/README.md",
+    "test_onboard_data/workspace/prompts/README.md",
     "test_onboard_data/workspace/USER.md",
     "test_onboard_data/workspace/SOUL.md",
     "test_onboard_data/workspace/HEARTBEAT.md",
     "test_onboard_data/workspace/AGENTS.md",
+    "docs/plans/2026-10-27-stage-2-remediation-plan.md",
+    "nanobot/web/dist/assets/star-invitation-DWPfRhkx.webp",
     "docs/mcp-manager-contract.md",
     "docs/provenance/tui-lineage-51a5d382.md",
-    "tests/mcp_docker/fixtures/a011/README.md",
-    "docs/plans/2026-10-27-stage-2-remediation-plan.md"
+    "tests/mcp_docker/fixtures/a011/README.md"
   ]
 }
