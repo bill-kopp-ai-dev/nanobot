@@ -62,8 +62,9 @@ fixture; never infer MCP readiness from health alone.
 
 ### 3.2 Build de uma imagem
 
+- Esta seção descreve builds **do owner Percival**. Para imagens Positronic, use a subseção 3.3.1; não cruze scripts, registries ou políticas entre owners.
 - Para o gateway/broker: `python scripts/percival-docker-build.py` no checkout Percival; passar `--worktree-candidate` quando a fonte incluir diff não commitado. Não usar `:dev` como release.
-- Para os MCPs: `python scripts/percival-docker-build.py <service>` no checkout do MCP, com tag imutável `<semver>-<shortsha>`. Registrar `<semver>` de `pyproject.toml` e `<shortsha>` de `git rev-parse --short HEAD`. Falhar se o `0.0.0`/`unknown`/`local` aparecer.
+- Para os MCPs Percival: `python scripts/percival-docker-build.py <service>` no checkout do MCP, com tag imutável `<semver>-<shortsha>`. Registrar `<semver>` de `pyproject.toml` e `<shortsha>` de `git rev-parse --short HEAD`. Falhar se o `0.0.0`/`unknown`/`local` aparecer.
 - Pinar base/lock/canal conforme F3. Confirmar com `docker inspect <id>` que `org.opencontainers.image.{source,revision,licenses}` batem com o esperado.
 - **Canais e extras entram no build.** `NANOBOT_CHANNELS` substitui o conjunto
   padrão (`whatsapp`): inclua todos os canais que a imagem deve habilitar. O
@@ -88,6 +89,15 @@ fixture; never infer MCP readiness from health alone.
 - Executar `mcp server update-image <id> <sha256:...>` com `expected_revision`. Após o update, o `configurationId` é invalidado; chamar `mcp server configure <id>` para reaplicar env/allowlist/escopo.
 - Validar `tools/list` e um tool seguro de leitura (ex.: `khan_get_status`, `osm_get_health`, `weather_get_status`).
 - Preservar o último image ID bom em uma fixture identificada, caso o rollback seja necessário (ver §3.5).
+
+#### 3.3.1 Build local Positronic quando o host concede Docker CLI
+
+- Primeiro confirme o owner pelo servidor/configuração Positronic e verifique `docker version`, o contexto e `docker buildx version`. Não infira Engine saudável apenas por anúncio de capability.
+- Use o Docker CLI do host apenas para construir/inspecionar/scanear e gerar SBOM da imagem local Positronic, com política efetiva de rede/plataforma respeitada. Não use o script Percival nem opere containers Percival.
+- Derive `VERSION` de `pyproject.toml`; derive `GIT_SHA` do checkout e registre se está dirty. Construa com Buildx `--load`, `--platform` explícita e `--build-arg VERSION=... --build-arg GIT_SHA=...`; use tag local distinta, não mutável como identidade. Inspecione version/source/revision e rejeite `0.0.0`, `unknown` ou `local` como candidato de release.
+- Registre o comando, commit/diff, contexto/plataforma/rede, image ID, labels, resultado do smoke, scanner/DB, findings e hash/formato do SBOM. Build via shell não gera recibo gerenciado; não o reporte como tal. Sem scanner/SBOM disponível, não promova.
+- A autorização de imagem local é separada: releia `server local-images`, autorize o image ID completo com a revisão atual, depois use `mcp server update-image` com a revisão do servidor atual. Reaplique a configuração invalidada pelo update, confirme `initialize`/`tools/list` e uma chamada de leitura segura. Preserve o pin anterior para rollback.
+- A instalação/configuração/auditoria continua pertencendo ao gestor Positronic. Não edite registry/config/audit à mão, não use acesso Docker para contornar autorização ou CAS e não promova uma imagem sem evidência funcional.
 
 ### 3.4 Atualização de servidor em Percival
 
