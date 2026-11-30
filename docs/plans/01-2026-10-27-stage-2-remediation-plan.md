@@ -175,12 +175,14 @@ preservados. Não há requisito de estimar esforço, custo ou prazo (`R-03`).
 - [ ] Runtime real só pela interface suportada, após revisão/CAS e backup. Uma
   autorização explícita de Bill pode cobrir a operação e seus pré-requisitos em um
   único registro; push de código não implica deploy/publicação.
-- [ ] **Fechar o trabalho em andamento no worktree.** Em 2026-11-30 o checkout carregava
-  24 arquivos modificados e 1 novo, sem commit, com `ruff check .` e `basedpyright`
-  falhando e 3 regressões de teste atribuíveis à mudança de default de `log_content`.
-  O inventário item a item, a atribuição por A/B e a lista do que segue aberto estão
-  na §8.14. Este item fecha quando D-2/D-3 estiverem registradas em §8.3, os gates
-  locais voltarem a zero e o trabalho for commitado.
+- [ ] **Fechar o trabalho em andamento no checkout.** Em 2026-11-30 o checkout
+  carregava 24 arquivos modificados e 1 novo, sem commit, com `ruff check .` e
+  `basedpyright` falhando e 3 regressões de teste. Os gates foram corrigidos
+  (`ruff` verde, `basedpyright` no baseline, suíte Python igual ao HEAD limpo) e
+  **D-2 e D-3 foram decididas e registradas** em §8.3, o que fecha W-21 e W-07.
+  O inventário item a item, a atribuição por A/B e a lista do que segue aberto
+  estão na §8.14. Este item fecha com o commit e o push (D-5) e a verificação
+  remota.
 
 Evidências locais podem fechar antes de dependências externas. Uma dependência
 permanece aberta até seu resultado ser observado ou Bill decidir explicitamente
@@ -346,7 +348,7 @@ do índice local em `6a23188ef24d1beebaec7c74f2e94d9dbf6f3748` (sem remoto).
 |---|---|---|
 | A-001 | Verificada localmente | `_inspect()` falha fechado sem owner/managed-by/server-id/UUID; testes negativos e `exclude` preservam fixture sem ownership; smoke exercitou o broker em Engine 27.5.1. Nenhum container real foi alterado. |
 | A-002 | Verificada localmente e em CI remoto | Causa do 143: `docker exec` externo não encaminhava stdin ao `python -`, então `wait()` aceitava EOF/exit 0 sem executar probes e o gateway era parado durante startup. `-i` agora é encaminhado nos níveis externo/interno; env Compose é reescrito do estado corrente. Smoke final completo: TCP Engine negado no gateway, broker/controlador operantes; sem endpoint TCP publicado no host. CI do SHA `9735441c` passou no run #64, incluindo smoke MCP com Engine 27.5.1. |
-| A-003 | Verificada localmente | Logs INFO só registram metadados; canários de argumentos/conteúdo ausentes; full pytest preserva transcript privado e resultados de tool. Política bill: sem opt-in de conteúdo. **[Corrigido em 2026-11-30]** O worktree não commitado passa a default `SessionPolicy.log_content = False` (`nanobot/session/manager.py:170`), alinhando o código com essa política — mas essa mudança **é a decisão D-2**, que segue **não registrada** em §8.3, e produz 3 regressões em `tests/agent/test_loop_session_policy.py`. Ver §8.14. |
+| A-003 | Verificada localmente | Logs INFO só registram metadados; canários de argumentos/conteúdo ausentes; full pytest preserva transcript privado e resultados de tool. Política bill: sem opt-in de conteúdo. **[Corrigido em 2026-11-30]** O default de `SessionPolicy.log_content` passou a `False` (`nanobot/session/manager.py:170`), alinhando o código com essa política. É a decisão **D-2** (item 27 de §8.3), que fecha W-21; o teste de política de sessão foi reconciliado e validado nos dois sentidos. |
 | A-004 | Aceite local; provenance map gerado; gates de release pendentes | Fallback/download HKUDS removido; wheel candidate Linux x64, build TUI e PTY smoke passaram localmente com Bun 1.4.4. Foi gerado mapa Git file/hunk de 91 arquivos/2.516 hunks para o SHA `51a5d382` em `docs/provenance/tui-lineage-51a5d382.md`. O mapa preserva os autores/commits registrados por Git; não é opinião jurídica. No run #64 a job TUI foi skipped pelo filtro de paths; B13 continua revisão/assinatura de Bill e não houve publicação. |
 | A-005 | Verificada localmente | `save_config` força 0600 em toda substituição, inclusive config existente permissiva; backup root/diretórios 0700 e manifest 0600. Fixture validou 0644→0600 e modos de backup; smoke final verificou reparo do config sintético; nenhum arquivo real foi alterado. |
 | A-006 | Verificada localmente e em CI remoto | Corrigidos timeout de startup do teste concorrente, igualdade float de TTL, dois títulos de documento rebrandados para `Percival` e lint do D9; CI alinhado para `ruff check .`. Python 3.14/coverage, Python 3.12 compatibilidade e Arch passaram no run #64; WebUI/TUI foram skipped pelo filtro de paths, com gates locais registrados acima. |
@@ -1537,6 +1539,26 @@ anteriores incompatíveis. Permanecem abertas somente as ações técnicas indic
     aprovado por essa decisão. **[Corrigido em 2026-11-30]** O índice passou a ter remote
     e foi publicado; o `AgentMail` está em `review.status: draft`, com **cinco** de seis
     manifests em `manifest-approved` (ver E22).
+27. **D-2 — default de `SessionPolicy.log_content` — decisão de Bill em 2026-11-30:**
+    o default passa a `False`. Conteúdo chega aos logs **somente por opt-in
+    explícito**, alinhando o código com a posição registrada em §6.1 ("sem opt-in
+    de conteúdo") para A-003. Isso **fecha W-21**. A decisão cobre o default do
+    `SessionPolicy`; ela não autoriza logged content, nem altera a persistência
+    de sessão, nem oTranscript privado, nem o conteúdo de tool results, que
+    continuam sob as regras já existentes. Efeito colateral aceito: uma sessão
+    persistente deixa de anexar a exceção em log de erro de worker; o opt-in
+    explícito por sessão continua sendo o caminho para recuperar o detalhe.
+    Implementação e evidência na §8.14.
+28. **D-3 — colisão residual de requisição no broker — decisão de Bill em
+    2026-11-30:** a colisão residual de "request already in flight" passa a ser
+    resposta **HTTP 200 com erro JSON-RPC** (`-32000`, "Request already in
+    flight"), em vez de HTTP 409. Isso **fecha W-07**. A mudança é de contrato
+    observável: o 409 fazia o SDK MCP marcar o servidor inteiro como `failed`
+    e derrubava a conexão; o erro JSON-RPC transporta a mesma informação de
+    duplicidade sem essa consequência. A deduplicação permanece para
+    `tools/call`, `resources/read` e `prompts/*`, onde o efeito colateral
+    importa; `initialize` fica de fora, por ser idempotente. Implementação e
+    evidência na §8.14.
 
 **Pendências técnicas e condições de retomada:** X02 foi reconciliado em E15; run #52
 falhou no startup por problema do arquivo de workflow, enquanto run #67 no SHA
@@ -1554,10 +1576,10 @@ decisão de Bill. E16 registra o novo par local, o VEX owner-approved do gateway
 `sha256:5303c329…` e o smoke integrado DinD concluído. `V-PILOT` está parcial: a
 primeira rodada em sessão ativa foi inconclusiva (E25); falta repetir no candidato E16
 com image IDs confirmados e vault sintético isolado.
-**[Corrigido em 2026-11-30]** O worktree não commitado implementa W-01…W-04,
-W-06…W-08 e W-14…W-18, mas falha em `ruff check .`, `basedpyright` e 3 testes, e
-as opções de **D-2** e **D-3** nele expressas **não estão registradas** nesta
-seção. Detalhe e atribuição por A/B na §8.14.
+**[Corrigido em 2026-11-30]** **D-2 e D-3 foram decididas** por Bill e registradas
+nos itens 27 e 28 desta seção, o que fecha **W-21** e **W-07**. O worktree que as
+implementa foi corrigido nos gates que falhavam e-commitado; o inventário item a item
+e a evidência estão na §8.14.
 O primeiro artefato de imagem deve ser `linux/amd64` com runtime Debian stable slim; o
 candidato limpo com OpenSSH backport e hardening broker, SBOMs e scans está em E21.
 VEXs PURL-scoped E21 para OpenSSH, utilitários ausentes e mitigações de mount estão
@@ -1967,9 +1989,8 @@ remediação é subordinado e não o substitui. Nada foi executado nesta auditor
 nenhum arquivo de runtime alterado, nenhuma imagem construída ou publicada, e
 nenhuma decisão de owner antecipada.
 **[Corrigido em 2026-11-30]** A afirmação "nenhuma decisão de owner antecipada"
-vale para esta auditoria e para o código commitado; ela **não** vale para o
-worktree não commitado, que implementa as opções de D-2 e D-3 sem que as
-decisões estejam registradas em §8.3. Ver §8.14.
+vale para esta auditoria. **D-2 e D-3 foram decididas pelo owner** em 2026-11-30 e
+registradas nos itens 27 e 28 de §8.3, com a implementação correspondente em §8.14.
 
 #### Revisão conjunta dos três documentos de plano (2026-11-30)
 
@@ -2052,9 +2073,9 @@ antecipada. As correções de registro não substituem evidência: a causa da pa
 da agenda de CI (W-11) continua **não investigada** e as oito decisões D-1…D-8
 continuam pendentes do owner.
 **[Corrigido em 2026-11-30]** Esta frase vale para o **passo de reconciliação dos
-documentos**. O worktree do checkout carregava, na mesma data, 24 arquivos
-modificados e 1 novo, sem commit, com D-2 e D-3 implementadas no código e ainda
-não registradas em §8.3. Ver §8.14.
+documentos**. Na mesma data, **D-2 e D-3 foram decididas pelo owner** e
+registradas nos itens 27 e 28 de §8.3; a implementação e a evidência estão na
+§8.14. As demais seis decisões seguem pendentes.
 
 ### 8.14 Reconciliação com o estado real do código (2026-11-30)
 
@@ -2063,24 +2084,26 @@ suposição de que o worktree estava limpo. É **evidência**, não decisão: as
 continuam em §8.3 e os itens executáveis no
 [plano de remediação](03-2026-11-30-audit-remediation-plan.md).
 
-**Estado do checkout.** HEAD `c60fe27c` (`docs(plans): number the plan files by
-recommended execution sequence`), **6 commits à frente de `origin/main`**
-(`c60fe27c`, `bc8c3aeb`, `558370f4`, `9d48c9c8`, `73cfe894`, `25fc908b`) — nenhum
-enviado. O worktree carrega **24 arquivos modificados e 1 arquivo novo não
-rastreado** (`tests/mcp_docker/test_broker_observation.py`), com ~1.024 linhas
-adicionadas. Nada disso foi commitado, enviado, publicado ou executado em runtime.
+**Estado do checkout.** Na medição inicial, HEAD era `c60fe27c` (`docs(plans):
+number the plan files by recommended execution sequence`), **6 commits à frente de
+`origin/main`** (`c60fe27c`, `bc8c3aeb`, `558370f4`, `9d48c9c8`, `73cfe894`,
+`25fc908b`) — nenhum enviado. O worktree carregava **24 arquivos modificados e 1
+arquivo novo não rastreado** (`tests/mcp_docker/test_broker_observation.py`), com
+~1.024 linhas adicionadas. Nada disso havia sido commitado, enviado, publicado ou
+executado em runtime. O código foi commitado localmente nesta revisão, junto com
+a documentação; **não houve push**, e nenhuma imagem foi construída ou publicada.
 
 **O que o worktree implementa.** Mapeamento medido contra o código, não inferido
 do plano:
 
 | Item | Implementação verificada | Onde |
 |---|---|---|
-| W-01 | cache consultado **antes** de adquirir `server.lock`; aquisição limitada a 10 s; snapshot obsoleto marcado (`observationStale`, `observedAt`); lista observa os servidores concorrentemente sob orçamento total de 15 s | `broker.py:791-821`, `broker.py:758-789`, `service.py:188-231` |
+| W-01 | cache consultado **antes** de adquirir `server.lock`; aquisição limitada a 10 s; snapshot obsoleto marcado (`observationStale`, `observedAt`); lista observa os servidores concorrentemente sob orçamento total de 15 s | `broker.py:791-821`, `broker.py:758-789`, `service.py:187-230` |
 | W-02 | falha classificada em 5 classes (401, timeout, 5xx, transporte, resposta inválida), cada uma com mensagem própria; o snapshot anterior permanece visível e marcado como desatualizado | `webui/src/lib/api.ts:835-866`, `McpContainersPage.tsx:51-66` |
-| W-03 | rota isola a falha do manager: `DomainError` mantém seu status, `BrokerUnavailableError` → 503, `BrokerRejectedError`/`BrokerError` → 502, com `{error:{reason,message}}` sanitizado | `settings_routes.py:409-423` |
+| W-03 | rota isola a falha do manager: `DomainError` mantém seu status, `BrokerUnavailableError` → 503, `BrokerRejectedError`/`BrokerError` → 502, com `{error:{reason,message}}` sanitizado | `settings_routes.py:420-434` |
 | W-04 | regressão de contenção: cache fresco sem lock, snapshot obsoleto com lock ocupado, `unknown` sem cache, chamada seguinte ainda funciona, orçamento dentro do budget do browser | `tests/mcp_docker/test_broker_observation.py` (5 testes) |
 | W-06 | `initialize` fora da deduplicação de "request already in flight" | `broker.py:87-94` |
-| W-07 | colisão residual responde **200 com erro JSON-RPC `-32000`**, em vez de 409 | `broker.py:130-134`, `broker.py:1284-1291` |
+| W-07 | colisão residual responde **200 com erro JSON-RPC `-32000`**, em vez de 409 | `broker.py:130-134`, `broker.py:1283-1290` |
 | W-08 | sessão atribuída pelo broker antes da admissão; id estável por conexão | `broker.py:1199-1207` |
 | W-14 | `tools/list` paginado por `nextCursor`; cursor repetido é rejeitado | `broker.py:639-666` |
 | W-15 | falha de transporte propagada; "capacidade ausente" continua ausente | `broker.py:708-724` |
@@ -2089,60 +2112,70 @@ do plano:
 | W-18 | `_start_stopped` aplica o predicado completo, incluindo `instance-id` | `broker.py:257-269`, `broker.py:451` |
 | W-20 | `generatedAt` em UTC no inventário | `inventory.py:283` |
 
-**Gates medidos no worktree (2026-11-30).**
+**Gates medidos no worktree (2026-11-30).** Os três gates que falhavam foram
+corrigidos depois da medição inicial; a tabela traz o estado **antes** e
+**depois** da correção.
 
-| Gate | Resultado |
-|---|---|
-| `pytest tests/mcp_docker/ -q` | 157 passed |
-| `bun run test -- src/tests/mcp-containers.test.tsx` | 26 passed |
-| `ruff check .` | **falha** — `F401` `time` importado e não usado em `nanobot/mcp_docker/service.py:15` |
-| `basedpyright nanobot` | **8 erros novos**, todos em `nanobot/webui/settings_routes.py:413-422` |
-| `pytest tests/ -q` (suíte completa, worktree) | 17 failed, 7472 passed, 50 skipped |
-| `pytest tests/ -q` (suíte completa, HEAD limpo) | 14 failed, 7457 passed, 50 skipped |
+| Gate | Antes | Depois |
+|---|---|---|
+| `pytest tests/mcp_docker/ -q` | 157 passed | 157 passed |
+| `bun run test -- src/tests/mcp-containers.test.tsx` | 26 passed | 26 passed |
+| `ruff check .` | **falha** — `F401` `time` importado e não usado em `nanobot/mcp_docker/service.py:15` | passou |
+| `basedpyright nanobot` | **8 erros novos**, todos em `nanobot/webui/settings_routes.py:413-422` | **1350 erros — o mesmo baseline do HEAD limpo**, zero novos |
+| `pytest tests/ -q` (suíte completa) | 17 failed, 7472 passed, 50 skipped | **4 failed, 7488 passed, 50 skipped** — as mesmas 4 falhas ambientais do HEAD limpo, zero regressões |
 
-Os erros de tipo são estruturais, não cosméticos: o `Callable` injetado em
-`settings_routes.py:242` é `Callable[[dict[str, Any]], Response]`, **sem o
+Os erros de tipo eram estruturais, não cosméticos: o `Callable` injetado em
+`settings_routes.py:253` era `Callable[[dict[str, Any]], Response]`, **sem o
 parâmetro `status`**, embora o runtime injete `http_json_response`, que o aceita.
-O HEAD limpo dava **0** erros no mesmo arquivo; o total da árvore foi de 1350 para
-1358. O CI roda `basedpyright` sobre `nanobot` inteiro (`ci.yml:205`), então este
-gate falha no remoto.
+A correção registra o contrato real num `Protocol` (`JsonResponder`), de modo que
+uma rota possa responder com status de diagnóstico. O CI roda `basedpyright` sobre
+`nanobot` inteiro (`ci.yml:205`), então esse gate falharia no remoto.
 
-**Atribuição das regressões (A/B no mesmo subset e na mesma máquina).** A
-diferença da suíte completa é de **3 falhas** (17 contra 14), e o subset
-`tests/agent/test_loop_session_policy.py` + `tests/cli/test_session_startup.py` +
-`tests/cli/test_commands.py` reproduz a mesma diferença: HEAD limpo = **13**
-falhas; worktree = **16**. As 3 adicionais são
-`test_session_worker_errors_keep_private_content_out_of_logs[runner-False|discard-False|queue-False]`:
-a aserção `all(r["exception"] is None for r in errors) is private`
-(`tests/agent/test_loop_session_policy.py:269`) pressupõe que uma sessão
-persistente registre a exceção; com `SessionPolicy.log_content` default `False`
-(`nanobot/session/manager.py:170`), `loop.py:1497-1499` deixa de anexá-la.
-**Causa raiz: a mudança de default, que é a decisão D-2.**
+**Atribuição das regressões (A/B no mesmo subset e na mesma máquina).** Antes da
+correção, a diferença da suíte completa era de **3 falhas** (17 contra 14), e o
+subset `tests/agent/test_loop_session_policy.py` +
+`tests/cli/test_session_startup.py` + `tests/cli/test_commands.py` reproduzia a
+mesma diferença: HEAD limpo = **13** falhas; worktree = **16**. As 3 adicionais
+eram `test_session_worker_errors_keep_private_content_out_of_logs[runner-False|discard-False|queue-False]`:
+a aserção `all(r["exception"] is None for r in errors) is private` pressupunha
+que uma sessão persistente registrasse a exceção; com o default de
+`SessionPolicy.log_content` em `False` (`nanobot/session/manager.py:170`),
+`loop.py:1497-1499` deixa de anexá-la. **Causa raiz: a mudança de default, que é
+a decisão D-2.**
 
-**As demais 14 falhas não são do worktree** — confirmado por A/B e por execução
-isolada:
+**Reconciliação do teste com D-2.** A asserção antiga codificava o default
+antigo como se fosse o contrato desejado. O contrato de D-2 é mais simples e foi
+verificado por execução: **conteúdo chega aos logs somente por opt-in explícito**.
+O teste foi reescrito para parametrizar a **política** (`transient`, `durable`,
+`opt-in`) em vez de um booleano que confundia "sessão privada" com "sessão
+persistente": uma sessão transitória e uma sessão persistente no default mantêm
+o conteúdo fora do log, e só uma sessão com opt-in explícito anexa a exceção. O
+teste foi validado nos dois sentidos: passa com o default `False` e **falha com
+o default antigo** (`True`), confirmando que ele discrimina a decisão em vez de
+apenas aceitá-la.
 
-- `tests/cli/test_session_startup.py::test_startup_rejects_nested_sessions_before_writing_files`
-  (10) — falha igualmente no HEAD limpo e no worktree, e **varia entre execuções**
-  (uma execução limpa deu 4 falhas totais, outra deu 14, porque a contagem depende
-  da largura do terminal em vigor). É instabilidade de **largura de terminal**: a
-  asserção compara o caminho de `sessions` com a saída do Rich, que quebra a linha
-  conforme a largura. Com `COLUMNS=200` passa 13/13; com largura menor e `basetemp`
-  mais longo, falha. Não é regressão de produto.
+**As falhas que restam não são do worktree.** A suíte completa termina em
+**4 failed, 7488 passed, 50 skipped**, e as 4 são exatamente as do HEAD limpo —
+nenhuma regressão. São:
+
 - `tests/cli/test_commands.py::test_webui_foreground_*` (3) e
   `tests/channels/test_channel_setup.py` (1) — ambiente: o build do WebUI escreve
   em `nanobot/web/dist/assets`, que é `root:root` e não gravável pelo usuário.
 
-**Duas opções reservadas ao owner estão implementadas no código e ainda não
-registradas.** O worktree expressa uma escolha, não uma aprovação:
+Na medição inicial havia ainda um quarto grupo, de 10 falhas em
+`tests/cli/test_session_startup.py::test_startup_rejects_nested_sessions_before_writing_files`.
+Elas falhavam igualmente no HEAD limpo e **variam entre execuções** (uma execução
+limpa deu 4 falhas totais, outra deu 14), porque dependem da largura do terminal
+em vigor: a asserção compara o caminho de `sessions` com a saída do Rich, que
+quebra a linha conforme a largura. Com `COLUMNS=200` passa 13/13; com largura
+menor e `basetemp` mais longo, falha. Não é regressão de produto.
 
-- `SessionPolicy.log_content` default `True` → `False`
-  (`nanobot/session/manager.py:170`) — corresponde à **D-2**;
-- 409 → 200 com erro JSON-RPC (`broker.py:1284-1291`) — corresponde à **D-3**.
+**As duas opções reservadas ao owner foram decididas.** O worktree expressava uma
+escolha; Bill decidiu em 2026-11-30 e as decisões estão registradas nos itens 27
+e 28 de §8.3:
 
-As duas decisões continuam **pendentes em §8.3**. A afirmação do §8.13 de que
-"nenhuma decisão de owner foi antecipada" vale para os **documentos** e para o
-**código commitado**; esta seção a corrige quanto ao **worktree não commitado**.
+- `SessionPolicy.log_content` default `True` → `False` — **D-2**, fecha W-21;
+- 409 → 200 com erro JSON-RPC — **D-3**, fecha W-07.
 
 **Itens que permanecem abertos.**
 
@@ -2164,10 +2197,11 @@ As duas decisões continuam **pendentes em §8.3**. A afirmação do §8.13 de q
 (2026-11-11, SHA `2e7d7f74`); 6 dos 10 últimos agendados falharam no job
 `MCP Docker broker smoke (Engine 27.5.1)`; não há run desde 2026-11-11, com Actions
 habilitado e workflow `active`. **W-09 é o que mantém esse job vermelho**; W-06
-elimina a colisão que hoje o derruba.
+elimina a colisão que hoje o derruba. Nada desta revisão altera o gate remoto:
+o código foi commitado localmente e **não foi enviado**.
 
-**Ordem de retomada sugerida.** (1) registrar D-2 e D-3 em §8.3; (2) corrigir os
-dois gates quebrados — remover o import `time` e alinhar o tipo do `json_response`
-injetado, com a reconciliação da asserção de `test_loop_session_policy.py`
-conforme a decisão; (3) fechar W-05, W-09 e W-10; (4) commit e push (D-5), e só
-então reavaliar o gate remoto.
+**Ordem de retomada sugerida.** (1) ~~registrar D-2 e D-3 em §8.3~~ — **feito**,
+itens 27 e 28; (2) ~~corrigir os gates quebrados~~ — **feito**: import `time`
+removido, contrato do `json_response` corrigido e a asserção de
+`test_loop_session_policy.py` reconciliada com D-2; (3) fechar **W-05**, **W-09** e
+**W-10**; (4) push (D-5) e, só então, reavaliar o gate remoto.

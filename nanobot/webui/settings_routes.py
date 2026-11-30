@@ -7,7 +7,7 @@ import html
 import json
 import re
 from collections.abc import Awaitable, Callable, Mapping
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 from pydantic import ValidationError
 from websockets.http11 import Request as WsRequest
@@ -21,8 +21,9 @@ from nanobot.bus.queue import MessageBus
 from nanobot.channels.registry import load_channel_plugin
 from nanobot.channels.validation import validate_channel_config
 from nanobot.config.mcp_docker import DockerEnvValue
+from nanobot.mcp_docker.broker import BrokerError
 from nanobot.mcp_docker.client import BrokerClient, BrokerRejectedError, BrokerUnavailableError
-from nanobot.mcp_docker.service import DockerMcpService, DomainError
+from nanobot.mcp_docker.service import DockerMcpService, DomainError, broker_problem
 from nanobot.pairing import approve_code, deny_code, list_pending
 from nanobot.webui import settings_capabilities as capability_domain
 from nanobot.webui import settings_contracts as contracts
@@ -227,6 +228,17 @@ def _payload_query(payload: dict[str, Any]) -> QueryParams:
     }
 
 
+class JsonResponder(Protocol):
+    """Builds the HTTP response for a settings payload.
+
+    The status is keyword-only so a route can answer with a diagnostic code
+    instead of the default 200; the transport injects the implementation that
+    builds the actual response.
+    """
+
+    def __call__(self, data: dict[str, Any], *, status: int = ...) -> Response: ...
+
+
 class WebUISettingsRouter:
     """Authenticate and dispatch settings requests to transport-neutral domains."""
 
@@ -238,7 +250,7 @@ class WebUISettingsRouter:
         logger: Any,
         check_api_token: Callable[[WsRequest], bool],
         parse_query: Callable[[str], QueryParams],
-        json_response: Callable[[dict[str, Any]], Response],
+        json_response: JsonResponder,
         error_response: Callable[[int, str | None], Response],
         runtime_surface: str,
         runtime_capabilities: dict[str, Any],
@@ -406,7 +418,20 @@ class WebUISettingsRouter:
             return self._unauthorized()
         local = _is_local_browser_request(connection, request.headers)
         if action == "list":
-            return self._json_response(await asyncio.to_thread(self._mcp_docker.list))
+            try:
+                return self._json_response(await asyncio.to_thread(self._mcp_docker.list))
+            except DomainError as exc:
+                return self._json_response(
+                    {"error": {"reason": "rejected", "message": str(exc)}}, status=exc.status,
+                )
+            except BrokerUnavailableError as exc:
+                return self._json_response(
+                    {"error": broker_problem(exc)}, status=503,
+                )
+            except (BrokerRejectedError, BrokerError) as exc:
+                return self._json_response(
+                    {"error": broker_problem(exc)}, status=502,
+                )
         if not getattr(request, _WEBUI_MUTATION_REQUEST_ATTR, False):
             return self._error_response(405, "WebUI mutations require an authenticated WebSocket")
         payload = _mutation_payload(request)

@@ -1,6 +1,6 @@
 # WebUI não consegue carregar o status dos servidores MCP Docker
 
-- **Status:** aberta; causa provável identificada e **W-01…W-04 implementados no worktree** em 2026-11-30, ainda sem commit e com gates locais quebrados — nenhum critério de resolução verificado
+- **Status:** aberta; causa provável identificada e **W-01…W-04 implementados** em 2026-11-30, com gates locais no baseline — o critério de 20 s (W-05) ainda sem evidência
 - **Reportado em:** 2026-11-01
 - **Severidade proposta:** média — falha a observabilidade/gestão visual, sem evidência de que os MCPs tenham parado
 - **Área:** WebUI, rota de snapshot MCP Docker e observação do broker
@@ -112,10 +112,10 @@ voo"**: `test_wait_for_server_lock_is_inside_deadline`
 (`tests/mcp_docker/test_broker_call_lifecycle.py:97`) cobre o lado da requisição,
 não o lado da observação. A regressão correspondente é o item W-04.
 
-### Atualização — implementação no worktree (2026-11-30)
+### Atualização — implementação e gates (2026-11-30)
 
-W-01…W-04 estão **implementados no worktree** do checkout, medidos item a item
-em [tracker §8.14](../plans/01-2026-10-27-stage-2-remediation-plan.md): a
+W-01…W-04 estão **implementados** no checkout, medidos item a item em
+[tracker §8.14](../plans/01-2026-10-27-stage-2-remediation-plan.md): a
 observação serve o cache antes de adquirir `server.lock`, adquire o lock com
 timeout de 10 s e devolve o snapshot em cache marcado como `observationStale` com
 `observedAt`; a lista observa os servidores concorrentemente sob orçamento total
@@ -123,14 +123,17 @@ de 15 s; a rota isola a falha do manager com `{error:{reason,message}}` e status
 503/502; e a WebUI classifica a falha em cinco classes preservando o último
 snapshot bom, marcado como desatualizado.
 
-O estado **não fecha a issue**, por três razões verificadas: o trabalho está
-**sem commit** e com `ruff check .` e `basedpyright` falhando; **W-05 não tem
-números** de latência e contagem de discoveries registrados, então o critério de
-20 s segue sem evidência; e o comportamento de **D-3** — 409 residual como erro
-JSON-RPC em HTTP 200 — está no código sem decisão registrada no tracker §8.3.
+Os gates locais passaram depois da correção do que falhava: `ruff check .`
+verde, `basedpyright` no mesmo baseline do HEAD limpo (1350, zero novos), a suíte
+Python em **4 failed, 7488 passed** — as mesmas 4 falhas ambientais do HEAD limpo
+(`nanobot/web/dist/assets` é `root:root`) — e 26 testes WebUI em
+`mcp-containers.test.tsx`.
 
-A issue permanece **aberta**: a causa provável foi localizada e implementada, mas
-nenhum dos quatro critérios de resolução foi verificado.
+A issue **continua aberta**, por um motivo: **W-05 não tem números** de latência
+e contagem de discoveries registrados, então o critério de 20 s segue sem
+evidência. O comportamento de **D-3** — 409 residual como erro JSON-RPC em HTTP
+200 — está decidido e registrado no tracker §8.3, e o gate remoto ainda precisa
+do push e de W-09/W-10.
 
 ## Critérios de resolução
 

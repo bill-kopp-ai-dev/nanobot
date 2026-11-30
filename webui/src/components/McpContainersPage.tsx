@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, CircleAlert, Clock3, Plus, RefreshCw } from "lucide-react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { useClient } from "@/providers/ClientProvider";
-import { ApiError, fetchMcpDockerSnapshot, type McpDockerSnapshot } from "@/lib/api";
+import { classifyMcpDockerLoadFailure, fetchMcpDockerSnapshot, type McpDockerSnapshot } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { fmtDateTime } from "@/lib/format";
 import { McpDockerManagement } from "@/components/McpDockerManagement";
 
 const POLL_INTERVAL_MS = 30_000;
@@ -39,6 +41,30 @@ function operationalStatus(server: Server, stale: boolean, brokerUnavailable: bo
   if (server.dockerObservation === "running" && server.mcpConnectivity === "disconnected") return "Container running; MCP disconnected";
   if (server.dockerObservation === "running" && server.mcpConnectivity === "connected" && server.active && server.state === "running") return "MCP connected";
   return "Unclassified / divergent state";
+}
+
+/**
+ * Turns a failed status read into a reason the operator can act on. The
+ * gateway can refuse the request, time out, fail, or answer with something
+ * unusable, and each needs a different response.
+ */
+function describeMcpDockerFailure(caught: unknown, t: TFunction): string {
+  const failure = classifyMcpDockerLoadFailure(caught);
+  if (!failure) {
+    return t("mcpDocker.loadError", { defaultValue: "Could not load Docker MCP status. Try again." });
+  }
+  switch (failure.reason) {
+    case "unauthorized":
+      return t("mcpDocker.unauthorized", { defaultValue: "You are not authorized to view Docker MCP status." });
+    case "timeout":
+      return t("mcpDocker.loadTimeout", { defaultValue: "The Docker MCP status request timed out. The gateway is busy with another Docker operation." });
+    case "gateway-error":
+      return t("mcpDocker.loadServerError", { defaultValue: "The gateway failed to return Docker MCP status (HTTP {{status}}).", status: failure.status });
+    case "transport":
+      return t("mcpDocker.loadTransportError", { defaultValue: "Could not reach the gateway to load Docker MCP status. Check that the gateway is running." });
+    case "invalid-response":
+      return t("mcpDocker.loadInvalidResponse", { defaultValue: "The gateway returned an unusable Docker MCP status response." });
+  }
 }
 
 export function McpContainersPage() {
@@ -75,11 +101,7 @@ export function McpContainersPage() {
       return result;
     } catch (caught) {
       if (!mountedRef.current || request !== refreshRequestRef.current) return null;
-      if (caught instanceof ApiError && caught.status === 401) {
-        setError(t("mcpDocker.unauthorized", { defaultValue: "You are not authorized to view Docker MCP status." }));
-      } else {
-        setError(t("mcpDocker.loadError", { defaultValue: "Could not load Docker MCP status. Try again." }));
-      }
+      setError(describeMcpDockerFailure(caught, t));
       return null;
     } finally {
       if (mountedRef.current && request === refreshRequestRef.current) {
@@ -102,6 +124,10 @@ export function McpContainersPage() {
 
   const entries = Object.entries(snapshot?.servers ?? {});
   const selected = selectedId ? snapshot?.servers[selectedId] : undefined;
+  const brokerUnavailable = snapshot?.brokerStatus?.status === "unavailable";
+  // A failed refresh and a per-server stale observation both mean the values
+  // on screen are the last known ones, never the current state.
+  const isServerStale = (server: Server): boolean => Boolean(error) || server.observationStale === true;
   const selectedHistory = useMemo(
     () => (snapshot?.history ?? []).filter((event) => event.server_id === selectedId),
     [snapshot?.history, selectedId],
@@ -130,7 +156,10 @@ export function McpContainersPage() {
 
         {error && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
-            <span className="flex items-center gap-2"><CircleAlert aria-hidden="true" className="h-4 w-4" />{error}</span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="flex items-center gap-2"><CircleAlert aria-hidden="true" className="h-4 w-4" />{error}</span>
+              {snapshot && <span className="text-xs text-muted-foreground">{t("mcpDocker.staleSnapshot", { defaultValue: "Showing the last successful snapshot; the values below are outdated." })}</span>}
+            </div>
             <Button variant="outline" size="sm" onClick={() => void refresh()}>{t("mcpDocker.retry", { defaultValue: "Retry" })}</Button>
           </div>
         )}
@@ -174,10 +203,10 @@ export function McpContainersPage() {
                     >
                       <span className="block truncate font-medium">{id}</span>
                        <span className="mt-1 block truncate text-xs text-muted-foreground" title={server.source.reference}>{server.source.reference}</span>
-                       <span className="mt-1 block text-xs">{operationalStatus(server, Boolean(error), snapshot.brokerStatus?.status === "unavailable")}</span>
+                       <span className="mt-1 block text-xs">{operationalStatus(server, isServerStale(server), brokerUnavailable)}</span>
                       <span className="mt-2 flex flex-wrap gap-1.5">
-                         <span className={cn("rounded-full border px-2 py-0.5 text-[11px]", statusTone(error ? "unknown" : server.dockerObservation))}>{server.dockerObservation}</span>
-                         <span className={cn("rounded-full border px-2 py-0.5 text-[11px]", statusTone(error ? "unknown" : server.mcpConnectivity))}>{server.mcpConnectivity}</span>
+                         <span className={cn("rounded-full border px-2 py-0.5 text-[11px]", statusTone(isServerStale(server) ? "unknown" : server.dockerObservation))}>{server.dockerObservation}</span>
+                         <span className={cn("rounded-full border px-2 py-0.5 text-[11px]", statusTone(isServerStale(server) ? "unknown" : server.mcpConnectivity))}>{server.mcpConnectivity}</span>
                       </span>
                     </button>
                   </li>
@@ -194,14 +223,25 @@ export function McpContainersPage() {
                       <p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={selected.source.reference}>{selected.source.type}: {selected.source.reference}</p>
                       <Button variant="ghost" size="sm" onClick={() => void navigator.clipboard.writeText(selected.source.reference)} aria-label="Copy full image identity">Copy image identity</Button>
                     </div>
-                    <span className={cn("rounded-full border px-2.5 py-1 text-xs", operationalStatus(selected, Boolean(error), snapshot.brokerStatus?.status === "unavailable") === "MCP connected" ? statusTone("connected") : statusTone("unknown"))}>{operationalStatus(selected, Boolean(error), snapshot.brokerStatus?.status === "unavailable")}</span>
+                    <span className={cn("rounded-full border px-2.5 py-1 text-xs", operationalStatus(selected, isServerStale(selected), brokerUnavailable) === "MCP connected" ? statusTone("connected") : statusTone("unknown"))}>{operationalStatus(selected, isServerStale(selected), brokerUnavailable)}</span>
                   </div>
                   <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                    <Status label={t("mcpDocker.dockerState", { defaultValue: "Docker state" })} value={selected.dockerObservation} reliable={!error && !selected.observationError && snapshot.brokerStatus?.status !== "unavailable"} />
-                    <Status label={t("mcpDocker.mcpState", { defaultValue: "MCP connectivity" })} value={selected.mcpConnectivity} reliable={!error && !selected.observationError && snapshot.brokerStatus?.status !== "unavailable"} />
+                    <Status label={t("mcpDocker.dockerState", { defaultValue: "Docker state" })} value={selected.dockerObservation} reliable={!isServerStale(selected) && !selected.observationError && !brokerUnavailable} />
+                    <Status label={t("mcpDocker.mcpState", { defaultValue: "MCP connectivity" })} value={selected.mcpConnectivity} reliable={!isServerStale(selected) && !selected.observationError && !brokerUnavailable} />
                     <Status label={t("mcpDocker.intentState", { defaultValue: "Gateway intent" })} value={selected.state} />
                     <Status label="Enabled in gateway" value={selected.active ? "yes" : "no"} />
                   </div>
+                  {selected.observedAt && (
+                    <p className="mt-4 text-xs text-muted-foreground">
+                      {t("mcpDocker.observedAt", { defaultValue: "Observed at" })}:{" "}
+                      <time dateTime={selected.observedAt}>{fmtDateTime(selected.observedAt)}</time>
+                    </p>
+                  )}
+                  {selected.observationStale && (
+                    <p role="status" className="mt-2 text-sm text-amber-700 dark:text-amber-300">
+                      {t("mcpDocker.observationStaleNotice", { defaultValue: "This observation is outdated: the broker could not refresh it in time, so the state shown is the last known one." })}
+                    </p>
+                  )}
                   {selected.observationError && <p role="status" className="mt-4 text-sm text-amber-700 dark:text-amber-300">{selected.observationError}</p>}
                   <p className="mt-4 text-xs text-muted-foreground">Configured: {selected.configuration.network} network · {selected.configuration.mounts === null || selected.configuration.mounts === undefined ? "Full host access" : selected.configuration.mounts.length ? `Customized (${selected.configuration.mounts.length} paths)` : "Minimum host access"} · {Object.keys(selected.configuration.env).length} environment variables</p>
                   <details className="mt-5 border-t pt-4"><summary className="cursor-pointer text-sm font-semibold">Configuration and observed Docker details</summary>
@@ -218,8 +258,8 @@ export function McpContainersPage() {
                       {selected.effectiveConfiguration ? <dl className="mt-2 grid gap-2 text-xs sm:grid-cols-2"><div><dt className="text-muted-foreground">{t("mcpDocker.network", { defaultValue: "Network" })}</dt><dd>{selected.effectiveConfiguration.network}</dd></div><div className="sm:col-span-2"><dt className="text-muted-foreground">{t("mcpDocker.effectiveMounts", { defaultValue: "Actual mounts (target, type, access)" })}</dt><dd className="break-words">{selected.effectiveConfiguration.mounts.length ? selected.effectiveConfiguration.mounts.map((mount) => `${mount.destination} (${mount.type}, ${mount.readWrite ? "R/W" : "RO"})`).join(", ") : t("mcpDocker.none", { defaultValue: "None" })}</dd></div></dl> : <p className="mt-2 text-xs text-muted-foreground">{t("mcpDocker.effectiveUnknown", { defaultValue: "Effective Docker settings are unavailable until the broker can inspect the container." })}</p>}
                     </div>
                   </details>
-                  <details className="mt-5 border-t pt-4"><summary className="cursor-pointer text-sm font-semibold">Tools ({selected.mcpConnectivity === "connected" && !error ? selected.tools.length : (selected.savedTools ?? selected.tools).length}) — {selected.mcpConnectivity === "connected" && selected.toolsSource === "observed" && !error ? "observed" : "saved / not verifiable now"}</summary>
-                    {(selected.mcpConnectivity === "connected" && !error ? selected.tools : selected.savedTools ?? selected.tools).length ? <ul className="mt-2 flex flex-wrap gap-2">{(selected.mcpConnectivity === "connected" && !error ? selected.tools : selected.savedTools ?? selected.tools).map((tool) => <li key={tool} className={cn("rounded-md border px-2 py-1 font-mono text-xs", selected.toolsDisabled.includes(tool) && "text-muted-foreground line-through")}>{tool}</li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">No saved tools available to display.</p>}
+                  <details className="mt-5 border-t pt-4"><summary className="cursor-pointer text-sm font-semibold">Tools ({selected.mcpConnectivity === "connected" && !isServerStale(selected) ? selected.tools.length : (selected.savedTools ?? selected.tools).length}) — {selected.mcpConnectivity === "connected" && selected.toolsSource === "observed" && !isServerStale(selected) ? "observed" : "saved / not verifiable now"}</summary>
+                    {(selected.mcpConnectivity === "connected" && !isServerStale(selected) ? selected.tools : selected.savedTools ?? selected.tools).length ? <ul className="mt-2 flex flex-wrap gap-2">{(selected.mcpConnectivity === "connected" && !isServerStale(selected) ? selected.tools : selected.savedTools ?? selected.tools).map((tool) => <li key={tool} className={cn("rounded-md border px-2 py-1 font-mono text-xs", selected.toolsDisabled.includes(tool) && "text-muted-foreground line-through")}>{tool}</li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">No saved tools available to display.</p>}
                   </details>
                 </div>
 

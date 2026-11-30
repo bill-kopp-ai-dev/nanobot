@@ -236,17 +236,24 @@ async def test_direct_transient_run_never_spills_before_cancellation(tmp_path) -
     assert current_request_context() is None
 
 
-@pytest.mark.parametrize("private", [True, False])
+@pytest.mark.parametrize("policy", ["transient", "durable", "opt-in"])
 @pytest.mark.parametrize("failure", ["runner", "discard", "queue"])
 async def test_session_worker_errors_keep_private_content_out_of_logs(
-    tmp_path, private, failure, monkeypatch,
+    tmp_path, policy, failure, monkeypatch,
 ) -> None:
+    """Worker errors reach the logs with content only on an explicit opt-in.
+
+    A transient session and a durable session on the default policy both keep
+    the content out; only a session that opted in attaches the exception.
+    """
     loop = _loop(tmp_path, [])
     key = "websocket:synthetic-worker-error"
-    if private:
+    if policy == "transient":
         loop.sessions.get_or_create_transient(key)
     else:
-        loop.sessions.get_or_create(key)
+        session = loop.sessions.get_or_create(key)
+        if policy == "opt-in":
+            session.policy = SessionPolicy(log_content=True)
     secret = "synthetic-private-worker-content"
     if failure == "runner":
         loop.provider.chat_stream_with_retry = AsyncMock(side_effect=ValueError(secret))
@@ -266,8 +273,9 @@ async def test_session_worker_errors_keep_private_content_out_of_logs(
         logger.remove(sink)
     errors = [r for r in records if r["level"].name == "ERROR"]
     assert errors
-    assert all(r["exception"] is None for r in errors) is private
-    if private:
+    opted_in = policy == "opt-in"
+    assert all(r["exception"] is None for r in errors) is not opted_in
+    if not opted_in:
         assert secret not in str([r["message"] for r in records])
 
 

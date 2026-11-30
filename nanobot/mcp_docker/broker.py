@@ -21,6 +21,7 @@ import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -53,6 +54,10 @@ MCP = frozenset({
 _MCP_SHORT_REQUEST_TIMEOUT_S = 18.0
 _MCP_LONG_REQUEST_TIMEOUT_S = 150.0
 _OBSERVATION_CACHE_TTL_S = 10.0
+# An observation may never wait behind a tools/call, which holds the server
+# lock for up to _MCP_LONG_REQUEST_TIMEOUT_S. The observation budget is what
+# the gateway's list call spends per server before it serves a stale snapshot.
+_OBSERVATION_LOCK_TIMEOUT_S = 10.0
 _MCP_LONG_METHODS = frozenset({"tools/call", "resources/read"})
 _URI_TEMPLATE_VARIABLE = re.compile(r"\{([A-Za-z][A-Za-z0-9_]*)\}")
 _STORE: dict[str, ManagedServer] = {}
@@ -76,13 +81,18 @@ def _admit_mcp_request(server: ManagedServer, payload: dict[str, Any], session: 
     if type(request_id) not in (str, int):
         raise BrokerError("invalid MCP request ID", 400)
     key = (server.server_id, session, cast(str | int, request_id))
+    # `initialize` is idempotent and has no side effect. Two concurrent
+    # handshakes must both succeed instead of colliding on a request id that
+    # the client counts from zero again on every reconnect.
+    deduplicated = payload.get("method") != "initialize"
     timeout = (_MCP_LONG_REQUEST_TIMEOUT_S if payload.get("method") in _MCP_LONG_METHODS
                else _MCP_SHORT_REQUEST_TIMEOUT_S)
     request = _MCPRequest(time.monotonic() + timeout)
     with _LOCK:
-        if key in _REQUESTS:
-            raise BrokerError("MCP request already in flight", 409)
-        _REQUESTS[key] = request
+        if deduplicated:
+            if key in _REQUESTS:
+                raise DuplicateRequestError()
+            _REQUESTS[key] = request
     acquired = False
     try:
         while not acquired:
@@ -115,6 +125,13 @@ class ImageMissingError(BrokerError):
 
     def __init__(self) -> None:
         super().__init__("image missing locally", 409)
+
+
+class DuplicateRequestError(BrokerError):
+    """The same request id is already in flight for this session."""
+
+    def __init__(self) -> None:
+        super().__init__("MCP request already in flight", 409)
 
 
 def docker(*args: str, timeout: int = 35) -> str:
@@ -237,6 +254,21 @@ def _name(server_id: str) -> str:
     return "percival-mcp-" + server_id
 
 
+def _owned_labels(server_id: str, labels: dict[str, object]) -> bool:
+    """Full ownership predicate: owner, manager, server id and instance id."""
+    instance_id = labels.get("percival.mcp-docker.instance-id")
+    try:
+        valid_instance_id = isinstance(instance_id, str) and str(uuid.UUID(instance_id)) == instance_id
+    except ValueError:
+        valid_instance_id = False
+    return (
+        labels.get("percival.mcp-docker.owner") == "percival"
+        and labels.get("percival.mcp-docker.managed-by") == "percival-broker"
+        and labels.get("percival.mcp-docker.server-id") == server_id
+        and valid_instance_id
+    )
+
+
 def _inspect(server_id: str) -> dict[str, Any] | None:
     try:
         data: object = json.loads(docker("inspect", _name(server_id)))
@@ -251,15 +283,7 @@ def _inspect(server_id: str) -> dict[str, Any] | None:
     labels: object = cast(dict[str, object], config).get("Labels", {}) if isinstance(config, dict) else {}
     if not isinstance(labels, dict):
         raise BrokerError("container name owned by another application")
-    identity = cast(dict[str, object], labels)
-    instance_id = identity.get("percival.mcp-docker.instance-id")
-    try:
-        valid_instance_id = isinstance(instance_id, str) and str(uuid.UUID(instance_id)) == instance_id
-    except ValueError:
-        valid_instance_id = False
-    if (identity.get("percival.mcp-docker.owner") != "percival" or
-        identity.get("percival.mcp-docker.managed-by") != "percival-broker" or
-        identity.get("percival.mcp-docker.server-id") != server_id or not valid_instance_id):
+    if not _owned_labels(server_id, cast(dict[str, object], labels)):
         raise BrokerError("container name owned by another application")
     return container
 
@@ -424,9 +448,7 @@ def _start_stopped(server: ManagedServer, container: dict[str, Any]) -> None:
     labels = cast(dict[str, object], raw_labels) if isinstance(raw_labels, dict) else {}
     raw_security_options: object = host_config.get("SecurityOpt")
     if (container.get("Image") != image_id or
-        labels.get("percival.mcp-docker.owner") != "percival" or
-        labels.get("percival.mcp-docker.managed-by") != "percival-broker" or
-        labels.get("percival.mcp-docker.server-id") != server.server_id or
+        not _owned_labels(server.server_id, labels) or
         host_config.get("NetworkMode") != server.host.network or
         host_config.get("CapDrop") != ["ALL"] or
         host_config.get("Init") is not True or
@@ -588,7 +610,16 @@ def _exchange_with_handshake(
             except OSError:
                 pass
         proc.kill()
-        proc.wait(timeout=5)
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            # The attach did not end. The transport is then uncertain and the
+            # server needs an explicit manager restart; the original failure
+            # must not be masked by this one.
+            with _LOCK:
+                server = _STORE.get(server_id)
+                if server is not None:
+                    server.transport_uncertain = True
 
 
 def _exchange(server_id: str, request: dict[str, Any]) -> dict[str, Any]:
@@ -605,6 +636,37 @@ def _discover(server_id: str) -> list[str]:
         return _discover_unlocked(server_id)
 
 
+def _collect_tools(server_id: str, first: dict[str, Any]) -> list[str]:
+    """Collect every tools/list page; a server may paginate its catalogue."""
+    names: list[str] = []
+    response = first
+    cursor: str | None = None
+    seen_cursors: set[str] = set()
+    while True:
+        result = response.get("result")
+        tools: object = cast(dict[str, object], result).get("tools") if isinstance(result, dict) else None
+        if not isinstance(tools, list) or any(
+            not isinstance(item, dict)
+            or not isinstance(cast(dict[str, object], item).get("name"), str)
+            for item in cast(list[object], tools)
+        ):
+            raise BrokerError("MCP tools/list returned no valid tools")
+        names.extend(str(cast(dict[str, object], item)["name"]) for item in cast(list[object], tools))
+        next_cursor = cast(dict[str, object], result).get("nextCursor") if isinstance(result, dict) else None
+        if next_cursor is None:
+            break
+        if not isinstance(next_cursor, str) or next_cursor in seen_cursors:
+            raise BrokerError("MCP tools/list returned an invalid pagination cursor")
+        seen_cursors.add(next_cursor)
+        cursor = next_cursor
+        response = _exchange(server_id, {
+            "jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {"cursor": cursor},
+        })
+    if not names:
+        raise BrokerError("MCP tools/list returned no valid tools")
+    return names
+
+
 def _discover_unlocked(server_id: str) -> list[str]:
     handshake, response = _exchange_with_handshake(server_id, {
         "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {},
@@ -617,11 +679,7 @@ def _discover_unlocked(server_id: str) -> list[str]:
     capability_map = cast(dict[str, object], capabilities) if isinstance(capabilities, dict) else {}
     supports_resources = isinstance(capability_map.get("resources"), dict)
     supports_prompts = isinstance(capability_map.get("prompts"), dict)
-    result = response.get("result")
-    tools: object = cast(dict[str, object], result).get("tools") if isinstance(result, dict) else None
-    if not isinstance(tools, list) or not tools or any(not isinstance(item, dict) or not isinstance(cast(dict[str, object], item).get("name"), str) for item in cast(list[object], tools)):
-        raise BrokerError("MCP tools/list returned no valid tools")
-    names = [str(cast(dict[str, object], item)["name"]) for item in cast(list[object], tools)]
+    names = _collect_tools(server_id, response)
     with _LOCK:
         server = _STORE.get(server_id)
     if server is not None:
@@ -653,14 +711,13 @@ def _discover_collection(server_id: str, method: str, field: str, name_field: st
     seen_cursors: set[str] = set()
     while True:
         params = {"cursor": cursor} if cursor is not None else {}
-        try:
-            response = _exchange(server_id, {
-                "jsonrpc": "2.0", "id": 3, "method": method, "params": params,
-            })
-        except BrokerError:
-            break  # A tool-only server may close the stdio stream on unknown methods.
+        response = _exchange(server_id, {
+            "jsonrpc": "2.0", "id": 3, "method": method, "params": params,
+        })
         result = response.get("result")
-        entries = cast(dict[str, object], result).get(field) if isinstance(result, dict) else None
+        if not isinstance(result, dict):
+            break  # The server does not implement this optional MCP capability.
+        entries = cast(dict[str, object], result).get(field)
         if not isinstance(entries, list):
             break  # The server does not implement this optional MCP capability.
         for entry in cast(list[object], entries):
@@ -668,7 +725,7 @@ def _discover_collection(server_id: str, method: str, field: str, name_field: st
                 name = cast(dict[str, object], entry).get(name_field)
                 if isinstance(name, str) and name:
                     values.append(name)
-        next_cursor = cast(dict[str, object], result).get("nextCursor") if isinstance(result, dict) else None
+        next_cursor = cast(dict[str, object], result).get("nextCursor")
         if next_cursor is None:
             break
         if not isinstance(next_cursor, str) or next_cursor in seen_cursors:
@@ -698,6 +755,39 @@ def _uri_matches_template(uri: str, template: str) -> bool:
     return re.fullmatch("".join(pattern_parts), uri) is not None
 
 
+def _observation(
+    docker_state: str,
+    mcp_state: str,
+    *,
+    tools: list[str] | None = None,
+    effective: dict[str, object] | None = None,
+) -> dict[str, Any]:
+    """Build one observation snapshot, stamped with the instant it was taken."""
+    result: dict[str, Any] = {
+        "dockerObservation": docker_state,
+        "mcpConnectivity": mcp_state,
+        "tools": tools if tools is not None else [],
+        "observedAt": datetime.now(UTC).isoformat(),
+        "observationStale": False,
+    }
+    if effective is not None:
+        result["effectiveConfiguration"] = effective
+    return result
+
+
+def _stale_observation(server: ManagedServer) -> dict[str, Any]:
+    """Serve the last known snapshot, explicitly marked as no longer current."""
+    cached = server.observation_cache
+    if cached is None:
+        stale: dict[str, Any] = _observation("unknown", "unknown")
+        stale["observationStale"] = True
+        stale["observationError"] = "observation budget exhausted before the server was observable"
+        return stale
+    result = copy.deepcopy(cached)
+    result["observationStale"] = True
+    return result
+
+
 def _observe(server_id: str, data: dict[str, Any]) -> dict[str, Any]:
     """Read Docker and MCP state without changing the container or broker registry."""
     try:
@@ -708,20 +798,26 @@ def _observe(server_id: str, data: dict[str, Any]) -> dict[str, Any]:
         server = _STORE.get(server_id)
     if server is None or server.source != source:
         return _observe_uncached(server_id, data)
-    # Multiple dashboards may poll simultaneously. Serialize a single
-    # read-only discovery per server and let overlapping callers share its
-    # bounded result instead of queueing repeated Docker attaches behind the
-    # server lock. The short TTL preserves prompt visibility of state changes.
-    with server.lock:
-        if (
-            server.observation_cache is not None
-            and time.monotonic() - server.observation_cache_at < _OBSERVATION_CACHE_TTL_S
-        ):
-            return copy.deepcopy(server.observation_cache)
+    # Serve the last known snapshot before touching the server lock: a
+    # tools/call may hold that lock for up to 150 s, and an observation must
+    # never queue behind it. The short TTL preserves prompt visibility of
+    # state changes.
+    cached = server.observation_cache
+    if cached is not None and time.monotonic() - server.observation_cache_at < _OBSERVATION_CACHE_TTL_S:
+        return copy.deepcopy(cached)
+    if not server.lock.acquire(timeout=_OBSERVATION_LOCK_TIMEOUT_S):
+        return _stale_observation(server)
+    try:
+        # Another caller may have refreshed the snapshot while this one waited.
+        cached = server.observation_cache
+        if cached is not None and time.monotonic() - server.observation_cache_at < _OBSERVATION_CACHE_TTL_S:
+            return copy.deepcopy(cached)
         result = _observe_uncached(server_id, data)
         server.observation_cache = copy.deepcopy(result)
         server.observation_cache_at = time.monotonic()
         return result
+    finally:
+        server.lock.release()
 
 
 def _observe_uncached(server_id: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -732,10 +828,10 @@ def _observe_uncached(server_id: str, data: dict[str, Any]) -> dict[str, Any]:
     try:
         image_reference(source)
     except ImageMissingError:
-        return {"dockerObservation": "image-missing", "mcpConnectivity": "unknown", "tools": []}
+        return _observation("image-missing", "unknown")
     container = _inspect(server_id)
     if container is None:
-        return {"dockerObservation": "container-missing", "mcpConnectivity": "unknown", "tools": []}
+        return _observation("container-missing", "unknown")
     host_config: object = container.get("HostConfig")
     raw_mounts: object = container.get("Mounts")
     network_mode: object = (
@@ -763,15 +859,12 @@ def _observe_uncached(server_id: str, data: dict[str, Any]) -> dict[str, Any]:
     state = container.get("State")
     running = isinstance(state, dict) and cast(dict[str, object], state).get("Running") is True
     if not running:
-        return {"dockerObservation": "stopped", "mcpConnectivity": "disconnected", "tools": [],
-                "effectiveConfiguration": effective}
+        return _observation("stopped", "disconnected", effective=effective)
     try:
         tools = _discover(server_id)
     except BrokerError:
-        return {"dockerObservation": "running", "mcpConnectivity": "disconnected", "tools": [],
-                "effectiveConfiguration": effective}
-    return {"dockerObservation": "running", "mcpConnectivity": "connected", "tools": tools,
-            "effectiveConfiguration": effective}
+        return _observation("running", "disconnected", effective=effective)
+    return _observation("running", "connected", tools=tools, effective=effective)
 
 
 class ManagedServer:
@@ -900,6 +993,11 @@ def action(op: str, server_id: str, data: dict[str, Any]) -> dict[str, Any]:
                     raise ValueError("invalid reconcile state")
             except (KeyError, ValidationError, ValueError) as exc:
                 raise BrokerError("invalid reconcile state", 400) from exc
+            if op == "recover":
+                # A recovery removes the existing container. Refuse a
+                # container this broker does not own before the in-memory
+                # store is mutated, so a rejected recovery leaves no trace.
+                _inspect(server_id)
             if server is None:
                 server = ManagedServer(server_id, source, host)
                 _STORE[server_id] = server
@@ -1098,6 +1196,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if server is None:
                     raise BrokerError("server not found", 404)
                 session = self.headers.get("Mcp-Session-Id", "")
+                if not isinstance(getattr(self, "_mcp_session", None), str):
+                    # The broker owns the session identity it hands to the
+                    # client. A client that already has one sends it back on
+                    # a new connection; otherwise the broker assigns one now
+                    # and returns it on every response of this connection.
+                    self._mcp_session = session or uuid.uuid4().hex
+                session = self._mcp_session
                 if method == "notifications/cancelled":
                     params = payload.get("params")
                     request_id: object = (cast(dict[str, object], params).get("requestId")
@@ -1149,8 +1254,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if not server.prompts_supported or not isinstance(name, str) or name not in server.prompts:
                             raise BrokerError("prompt unavailable")
                     result = _exchange(server_id, payload)
-                    if method == "initialize":
-                        self._mcp_session = session or uuid.uuid4().hex
                     if method == "tools/list" and isinstance(result.get("result"), dict):
                         listed = result["result"].get("tools", [])
                         result["result"]["tools"] = [t for t in listed if isinstance(t, dict) and cast(dict[str, object], t).get("name") not in server.disabled]
@@ -1178,7 +1281,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_json(200, result)
         except (BrokerError, ValueError, TypeError, KeyError, OSError) as exc:
             error = exc if isinstance(exc, BrokerError) else BrokerError("invalid broker request", 400)
-            if isinstance(exc, BrokerError) and str(exc) == "MCP request cancelled":
+            if isinstance(exc, DuplicateRequestError):
+                # A duplicate request is a JSON-RPC error, not a transport
+                # failure. A 4xx here makes the MCP SDK mark the whole
+                # server as failed, which is disproportionate for a retry of
+                # a request that was never executed twice.
+                self.send_json(200, {"jsonrpc": "2.0", "id": payload.get("id"), "error": {
+                    "code": -32000, "message": "Request already in flight",
+                }})
+            elif isinstance(exc, BrokerError) and str(exc) == "MCP request cancelled":
                 self.send_json(200, {"jsonrpc": "2.0", "id": payload.get("id"), "error": {
                     "code": 0, "message": "Request cancelled",
                 }})

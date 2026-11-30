@@ -13,6 +13,7 @@ import os
 import re
 import tempfile
 import uuid
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol, cast
@@ -37,6 +38,12 @@ from nanobot.mcp_docker.catalog import CatalogError, load_catalog_snapshot, reso
 from nanobot.mcp_docker.client import BrokerRejectedError, BrokerUnavailableError
 from nanobot.mcp_docker.contracts import SpawnResources
 from nanobot.webui.settings_services import WebUISettingsConfig
+
+# The whole list must stay inside the browser read budget (20 s) even when a
+# broker call is slow, so every server is observed concurrently under one
+# total budget instead of one after the other.
+_OBSERVATION_TOTAL_BUDGET_S = 15.0
+_OBSERVATION_MAX_WORKERS = 8
 
 
 class Broker(Protocol):
@@ -105,27 +112,15 @@ class DockerMcpService:
         except (BrokerUnavailableError, BrokerRejectedError, BrokerError) as exc:
             broker_status = {"status": "unavailable", **broker_problem(exc)}
         servers: dict[str, Any] = {}
+        observations = self._observe_all(section, broker_status)
         for key, server in section.servers.items():
-            observation: dict[str, Any]
-            if broker_status["status"] != "ready":
-                observation = {
-                    "dockerObservation": "unknown",
-                    "mcpConnectivity": "unknown",
-                }
-            else:
-                try:
-                    observation = self.broker.action("observe", key, {
-                        "source": server.source.model_dump(mode="json"),
-                    })
-                except (BrokerUnavailableError, BrokerRejectedError, BrokerError) as exc:
-                    observation = {
-                        "dockerObservation": "unknown",
-                        "mcpConnectivity": "unknown",
-                        "observationError": broker_problem(exc)["message"],
-                    }
+            observation = observations.get(
+                key, {"dockerObservation": "unknown", "mcpConnectivity": "unknown"},
+            )
             docker_state = observation.get("dockerObservation")
             mcp_state = observation.get("mcpConnectivity")
             observed_tools = observation.get("tools")
+            observed_at = observation.get("observedAt")
             raw_effective = observation.get("effectiveConfiguration")
             effective: dict[str, Any] | None = None
             if isinstance(raw_effective, dict):
@@ -166,6 +161,8 @@ class DockerMcpService:
                 "toolsSource": "observed" if isinstance(observed_tools, list) else "saved",
                 "savedTools": server.tools,
                 **({"effectiveConfiguration": effective} if effective is not None else {}),
+                **({"observedAt": observed_at} if isinstance(observed_at, str) else {}),
+                **({"observationStale": True} if observation.get("observationStale") is True else {}),
                 **({"observationError": observation["observationError"]}
                    if observation.get("observationError") else {}),
             }
@@ -186,6 +183,50 @@ class DockerMcpService:
                 for server_id, release in section.app_releases.items()
             },
         }
+
+    def _observe_all(
+        self, section: McpDockerConfig, broker_status: dict[str, str],
+    ) -> dict[str, dict[str, Any]]:
+        """Observe every declared server concurrently under one total budget."""
+        server_ids = list(section.servers)
+        if broker_status["status"] != "ready":
+            return {key: {"dockerObservation": "unknown", "mcpConnectivity": "unknown"}
+                    for key in server_ids}
+        if not server_ids:
+            return {}
+        results: dict[str, dict[str, Any]] = {}
+        pool = ThreadPoolExecutor(max_workers=min(len(server_ids), _OBSERVATION_MAX_WORKERS))
+        try:
+            futures = {
+                pool.submit(self._observe_server, key, section.servers[key]): key
+                for key in server_ids
+            }
+            done, _ = wait(list(futures), timeout=_OBSERVATION_TOTAL_BUDGET_S)
+            for future, key in futures.items():
+                if future not in done:
+                    future.cancel()
+                    results[key] = {
+                        "dockerObservation": "unknown",
+                        "mcpConnectivity": "unknown",
+                        "observationError": "observation exceeded the list budget",
+                    }
+                    continue
+                try:
+                    results[key] = future.result()
+                except (BrokerUnavailableError, BrokerRejectedError, BrokerError) as exc:
+                    results[key] = {
+                        "dockerObservation": "unknown",
+                        "mcpConnectivity": "unknown",
+                        "observationError": broker_problem(exc)["message"],
+                    }
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+        return results
+
+    def _observe_server(self, key: str, server: DockerServer) -> dict[str, Any]:
+        return self.broker.action("observe", key, {
+            "source": server.source.model_dump(mode="json"),
+        })
 
     def _local_catalog_candidate(self) -> dict[str, Any]:
         try:

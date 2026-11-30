@@ -48,7 +48,9 @@ def load_acquisition_policy(path_value: str | None = None) -> AcquisitionPolicy:
             raise AcquisitionPolicyError("broker acquisition policy file is unavailable")
         info = path.stat()
         if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) & 0o222:
-            raise AcquisitionPolicyError("broker acquisition policy must be a non-writable regular file")
+            raise AcquisitionPolicyError(
+                "broker acquisition policy must be a non-writable regular file (mode 0444)"
+            )
         if info.st_size < 1 or info.st_size > 64 * 1024:
             raise AcquisitionPolicyError("broker acquisition policy has invalid size")
         document = json.loads(path.read_text(encoding="utf-8"))

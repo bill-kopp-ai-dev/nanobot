@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { McpContainersPage } from "@/components/McpContainersPage";
 import { ApiError, fetchMcpDockerSnapshot } from "@/lib/api";
 import type { McpDockerSnapshot } from "@/lib/api";
+import { fmtDateTime } from "@/lib/format";
 import type { NanobotClient } from "@/lib/nanobot-client";
 import { ClientProvider, type ClientSession } from "@/providers/ClientProvider";
 
@@ -450,6 +451,128 @@ describe("MCP container observability page", () => {
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("not authorized");
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("reports a read timeout with its own reason", async () => {
+    vi.mocked(fetchMcpDockerOperatorBootstrap).mockResolvedValue({ configured: false });
+    vi.mocked(fetchMcpDockerSnapshot).mockRejectedValueOnce(new Error("Request timed out after 20000ms"));
+    render(
+      <ClientProvider client={clientStub()} token="token" session={sessionStub()}>
+        <McpContainersPage />
+      </ClientProvider>,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/timed out/i);
+    expect(alert).not.toHaveTextContent("Could not load Docker MCP status. Try again.");
+  });
+
+  it("reports a gateway failure with its HTTP status", async () => {
+    vi.mocked(fetchMcpDockerOperatorBootstrap).mockResolvedValue({ configured: false });
+    vi.mocked(fetchMcpDockerSnapshot).mockRejectedValueOnce(new ApiError(503, "broker busy"));
+    render(
+      <ClientProvider client={clientStub()} token="token" session={sessionStub()}>
+        <McpContainersPage />
+      </ClientProvider>,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("HTTP 503");
+    expect(alert).not.toHaveTextContent("Could not load Docker MCP status. Try again.");
+  });
+
+  it("reports a transport failure separately from a gateway failure", async () => {
+    vi.mocked(fetchMcpDockerOperatorBootstrap).mockResolvedValue({ configured: false });
+    vi.mocked(fetchMcpDockerSnapshot).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(
+      <ClientProvider client={clientStub()} token="token" session={sessionStub()}>
+        <McpContainersPage />
+      </ClientProvider>,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/could not reach the gateway/i);
+    expect(alert).not.toHaveTextContent("Could not load Docker MCP status. Try again.");
+  });
+
+  it("reports an unusable payload separately from a gateway failure", async () => {
+    vi.mocked(fetchMcpDockerOperatorBootstrap).mockResolvedValue({ configured: false });
+    vi.mocked(fetchMcpDockerSnapshot).mockRejectedValueOnce(
+      new ApiError(200, "Gateway returned WebUI HTML instead of JSON.", "invalid-response"),
+    );
+    render(
+      <ClientProvider client={clientStub()} token="token" session={sessionStub()}>
+        <McpContainersPage />
+      </ClientProvider>,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/unusable/i);
+    expect(alert).not.toHaveTextContent("Could not load Docker MCP status. Try again.");
+  });
+
+  it("rejects an unusable snapshot payload instead of reporting an empty fleet", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ revision: 1, servers: "not-a-map" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    await expect(actual.fetchMcpDockerSnapshot("token")).rejects.toMatchObject({
+      name: "ApiError",
+      kind: "invalid-response",
+    });
+
+    fetchSpy.mockResolvedValueOnce(new Response("{not json", {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    await expect(actual.fetchMcpDockerSnapshot("token")).rejects.toMatchObject({
+      name: "ApiError",
+      kind: "invalid-response",
+    });
+
+    fetchSpy.mockRestore();
+  });
+
+  it("keeps the last successful snapshot visible when a refresh fails", async () => {
+    vi.mocked(fetchMcpDockerOperatorBootstrap).mockResolvedValue({ configured: false });
+    vi.mocked(fetchMcpDockerSnapshot)
+      .mockResolvedValueOnce(snapshot())
+      .mockRejectedValueOnce(new Error("Request timed out after 20000ms"));
+    render(
+      <ClientProvider client={clientStub()} token="token" session={sessionStub()}>
+        <McpContainersPage />
+      </ClientProvider>,
+    );
+    expect(await screen.findByRole("heading", { name: "weather" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/timed out/i);
+    expect(screen.getByText(/Showing the last successful snapshot/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "weather" })).toBeInTheDocument();
+    expect(screen.getAllByText("Data outdated; refresh failed").length).toBeGreaterThan(0);
+  });
+
+  it("renders a stale observation as outdated with its observation instant", async () => {
+    vi.mocked(fetchMcpDockerOperatorBootstrap).mockResolvedValue({ configured: false });
+    const value: McpDockerSnapshot = structuredClone(snapshot());
+    value.servers.weather.observationStale = true;
+    value.servers.weather.observedAt = "2026-11-30T10:00:00Z";
+    vi.mocked(fetchMcpDockerSnapshot).mockResolvedValue(value);
+    render(
+      <ClientProvider client={clientStub()} token="token" session={sessionStub()}>
+        <McpContainersPage />
+      </ClientProvider>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "weather" })).toBeInTheDocument();
+    expect(screen.getAllByText("Data outdated; refresh failed").length).toBeGreaterThan(0);
+    expect(screen.queryByText("MCP connected")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("This observation is outdated: the broker could not refresh it in time, so the state shown is the last known one."),
+    ).toBeInTheDocument();
+    const observed = screen.getByText(fmtDateTime("2026-11-30T10:00:00Z"));
+    expect(observed.tagName).toBe("TIME");
+    expect(observed).toHaveAttribute("datetime", "2026-11-30T10:00:00Z");
   });
 
   it("sends a per-tool mutation with both WebUI transport and elevated session", async () => {

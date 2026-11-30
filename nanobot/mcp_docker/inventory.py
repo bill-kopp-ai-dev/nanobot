@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -279,6 +280,7 @@ def collect_inventory(*, docker_bin: str = "docker", projects_root: Path | None 
     return {
         "schemaVersion": 1,
         "readOnly": True,
+        "generatedAt": datetime.now(UTC).isoformat(),
         "images": images,
         "containers": containers,
         "references": references,

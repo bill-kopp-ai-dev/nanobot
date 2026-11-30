@@ -5,9 +5,9 @@
 estado registrado no passo 01 (tracker) e das decisões D-1…D-8 do passo 02
 (guia do owner); a ordem interna dos lotes está na §5.
 **ID / estado:** S2-NB-AR (remediação de auditoria) — em execução parcial; W-25,
-W-26 e W-28 concluídos (correções de registro) e W-01…W-04, W-06…W-08 e
-W-14…W-18 implementados no worktree, sem commit e com gates quebrados
-(§9.1).
+W-26 e W-28 concluídos (correções de registro), W-21 e W-07 concluídos por
+decisão do owner (D-2 e D-3), e W-01…W-04, W-06, W-08 e W-14…W-18 implementados
+aguardando verificação remota (§9.1).
 **Checkout executor:** `/home/bill/Projects/nanobot`, `main`, HEAD `558370f4`
 **Responsável:** Bill Kopp é o único owner, trabalhador, decisor e signatário do
 Percival, das aplicações MCP relacionadas e da infraestrutura IaC da Positronic
@@ -221,11 +221,14 @@ nenhum 409; (b) duas `tools/call` simultâneas com o mesmo id → 409 preservado
 
 **W-07 — Uma colisão residual não pode derrubar a conexão do servidor.**
 Hoje o 409 é interpretado pelo SDK como falha de transporte e o servidor inteiro
-é marcado `failed` (log do CI: `failed to connect`). Se o owner aprovar, a
-colisão residual passa a ser resposta **HTTP 200 com erro JSON-RPC**, como o
-caminho de cancelamento já faz (`broker.py:1181-1184`), em vez de 4xx. É
-mudança de contrato observável — **decisão do owner** (ver §6, D-3). Independente
-da decisão, W-06 elimina a colisão que hoje causa a falha.
+é marcado `failed` (log do CI: `failed to connect`). Com a decisão **D-3** do
+owner (2026-11-30, tracker §8.3 item 28), a colisão residual passa a ser resposta
+**HTTP 200 com erro JSON-RPC** (`-32000`), como o caminho de cancelamento já faz
+(`broker.py:1181-1184`), em vez de 4xx. É mudança de contrato observável, aprovada
+pelo owner. W-06 elimina a colisão que hoje causa a falha.
+*Estado:* **concluído** — implementado em `broker.py` (`DuplicateRequestError`) e
+coberto por `test_a_duplicate_request_is_refused_as_a_jsonrpc_error`. A
+deduplicação permanece para `tools/call`, `resources/read` e `prompts/*`.
 
 **W-08 — `Mcp-Session-Id` coerente em toda resposta que o transporta.**
 Verificar e garantir que a resposta de qualquer método que carregue o header
@@ -332,10 +335,16 @@ não têm timestamp de geração, e o critério de A-007 exige "datado". Acresce
 *Aceite:* o artefato traz `generatedAt`; o teste cobre.
 
 **W-21 — Default de `log_content`.**
-`SessionPolicy.log_content` tem default `True`
+`SessionPolicy.log_content` tinha default `True`
 (`nanobot/session/manager.py:170`); com isso `nanobot/agent/runner.py:216-227`
-registra preview de follow-ups em INFO, divergente da posição de Bill registrada
-em §6.1 do tracker ("sem opt-in de conteúdo"). **Decisão do owner** (ver §6, D-2).
+registrava preview de follow-ups em INFO, divergente da posição de Bill registrada
+em §6.1 do tracker ("sem opt-in de conteúdo"). **Decisão do owner D-2**
+(2026-11-30, tracker §8.3 item 27): default `False` — conteúdo chega aos logs
+somente por opt-in explícito.
+*Estado:* **concluído** — default alterado e teste reconciliado: a asserção
+anterior codificava o default antigo; o teste agora parametriza a política
+(`transient`, `durable`, `opt-in`) e foi validado nos dois sentidos, falhando com
+o default antigo.
 
 ### Lote 5 — Cobertura de aceite que falta (C4)
 
@@ -443,15 +452,16 @@ Lote 5 (W-22..W-24)  ─┘
 ## 6. Decisões pendentes do owner
 
 Nenhuma destas decisões é tomada por este plano. Cada uma bloqueia itens
-identificados.
+identificados. **D-2 e D-3 foram decididas pelo owner em 2026-11-30** e estão
+registradas nos itens 27 e 28 do §8.3 do
+[tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md); elas saem desta
+tabela e fecham W-21 e W-07.
 
 | ID | Decisão | Itens bloqueados | Consequência de não decidir |
 |---|---|---|---|
 | D-1 | Recriar os 11 containers em execução sob o teto do §8.12. Hoje todos têm `HostConfig.Memory = 0`. Nota operacional: `restart` (`broker.py:988-994`) e `update-image` **recriam** o container e aplicam o teto; `reconcile` sobre container legado **recusa** com "stopped MCP container resource limit mismatch" (`broker.py:441-443`) — comportamento intencional e já documentado. | decisão de runtime | A frota segue ilimitada; a próxima ação de `restart`/`update-image` pelo UI **muta o runtime** sob a política nova |
-| D-2 | Default de `SessionPolicy.log_content`: `True` (atual) ou `False` | W-21 | O texto do tracker (§6.1) e o código divergem; o default segue permitindo preview de follow-ups em INFO |
-| D-3 | Colisão residual de requisição: manter 409 ou passar a erro JSON-RPC em HTTP 200 | W-07 | O 409 continua derrubando a conexão do servidor inteiro quando ocorrer |
 | D-4 | Política do gate de Trivy na CI: qual severidade falha o build e se há exceções versionadas | W-12 | A CI continua sem scan; o critério de A-008 segue não automatizado |
-| D-5 | Enviar ou não os 4 commits locais | W-13 | O §8.12 nunca passa por CI; o gate remoto não cobre a mudança de teto |
+| D-5 | Enviar ou não os commits locais | W-13 | O §8.12 nunca passa por CI; o gate remoto não cobre a mudança de teto |
 | D-6 | Valor final do teto no compose de deploy da IaC | W-27 | O contrato compartilhado permanece divergente entre os dois repositórios |
 | D-7 | `draft` → `manifest-approved` do manifest do AgentMail, e declaração de `*_FILE` para `AGENTMAIL_API_KEY`/`AGENTMAIL_INBOX_ID` | W-24 | O manifesto continua fora do que a própria regra do `catalog.py` aceitaria |
 | D-8 | A causa da parada da agenda de CI desde 2026-11-11 é investigada pelo owner no [guia §1.4](02-2026-10-29-stage-2-owner-actions-guide.md) (W-11); **se a causa for uma decisão de política**, ela sobe para esta lista | W-11 | O gate remoto continua parado |
@@ -521,11 +531,11 @@ os resultados e os limites, como nas seções E1–E27.
 |---|---|---|
 | Concluídos | W-25, W-26, W-28 | Correções de registro e referência cruzada; nenhuma altera código de runtime. |
 | Movido | W-11 | Tarefa passa a morar no [guia do owner §1.4](02-2026-10-29-stage-2-owner-actions-guide.md); permanece listado aqui para a trilha. |
-| Implementados no worktree, sem commit e com gates quebrados | W-01, W-02, W-03, W-04, W-06, W-07, W-08, W-14, W-15, W-16, W-17, W-18 | O código existe no checkout, medido item a item, mas `ruff check .` e `basedpyright` falham e 3 testes de `test_loop_session_policy.py` regrediram por conta da mudança de default de `log_content`. W-07 e a mudança de default expressam as opções de **D-3** e **D-2**, que **não estão registradas** no tracker §8.3. Inventário, evidência e atribuição por A/B: [tracker §8.14](01-2026-10-27-stage-2-remediation-plan.md). |
+| Concluídos por decisão do owner | W-21, W-07 | **D-2** (default `log_content=False`) e **D-3** (colisão residual como erro JSON-RPC em HTTP 200) foram decididas em 2026-11-30 e registradas nos itens 27 e 28 do tracker §8.3. A implementação está no código e os gates locais passam. |
+| Implementados, aguardando verificação remota | W-01, W-02, W-03, W-04, W-06, W-08, W-14, W-15, W-16, W-17, W-18 | O código existe no checkout, medido item a item, com `ruff check .` e `basedpyright` no baseline e a suíte Python igual ao HEAD limpo. Falta o gate remoto (Lote 3) e a evidência de W-05. Inventário e evidência: [tracker §8.14](01-2026-10-27-stage-2-remediation-plan.md). |
 | Planejados | W-05, W-09, W-10, W-12, W-13, W-19, W-20, W-22, W-23, W-24, W-27 | W-05/W-09/W-10 são os que fecham o gate remoto e o critério de 20 s da issue; W-12/W-13 dependem de D-4/D-5, W-27 depende de D-6, W-24 depende de D-7. |
-| Bloqueados por decisão | D-1…D-8 | Nenhuma antecipada no código commitado; D-2 e D-3 estão expressas no worktree sem registro. Ver §6. |
+| Bloqueados por decisão | D-1, D-4…D-8 | D-2 e D-3 saíram da lista; ver §6. |
 
-A issue da WebUI **continua aberta**: a causa provável foi localizada (auditoria
-§3.2), W-01…W-04 estão implementados no worktree, mas nenhum dos quatro critérios
-de resolução está verificado — W-05 não tem números registrados, e os gates
-locais de lint/tipo/teste não fecham.
+A issue da WebUI **continua aberta**: W-01…W-04 estão implementados e os gates
+locais passam, mas **W-05 não tem números** de latência e contagem de discoveries
+registrados, então o critério de 20 s segue sem evidência.

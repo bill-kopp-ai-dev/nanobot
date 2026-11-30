@@ -167,7 +167,10 @@ class SessionPolicy:
     """Runtime rules that do not belong in durable session data."""
 
     persist: bool = True
-    log_content: bool = True
+    # Content reaches the logs only on explicit opt-in. The owner recorded
+    # "no opt-in for content" as the standing policy (Stage-2 A-003), so the
+    # default must deny it rather than require an opt-out.
+    log_content: bool = False
     disabled_tools: frozenset[str] = frozenset()
 
 

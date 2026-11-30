@@ -37,19 +37,18 @@ E15, E22, §8.9–§8.11) e na auditoria §6. **Não repita nenhuma delas.**
 agendados. Ver §1.1 para o estado medido e §1.4 para a ação — ela exige
 quota/faturamento e política de organização, que só o owner enxerga.
 
-**Oito decisões estão pendentes** (D-1…D-8) na §6 do
+**Seis decisões estão pendentes** (D-1, D-4…D-8) na §6 do
 [plano de remediação](03-2026-11-30-audit-remediation-plan.md): recriar os
-contêineres em execução sob o teto de memória, o default de `log_content`, o
-contrato do 409 residual, a política de falha do Trivy na CI, o push dos commits
-locais, o valor do teto no compose da IaC, a promoção do manifest do AgentMail e
-a causa da parada da agenda. Cada uma destrava um item do plano; nenhuma exige
-reabrir decisão já registrada.
+contêineres em execução sob o teto de memória, a política de falha do Trivy na CI,
+o push dos commits locais, o valor do teto no compose da IaC, a promoção do
+manifest do AgentMail e a causa da parada da agenda. Cada uma destrava um item do
+plano; nenhuma exige reabrir decisão já registrada.
 
-**D-2 e D-3 precisam de atenção imediata:** o worktree do checkout já implementa
-uma opção de cada uma — `log_content` com default `False` e o 409 residual como
-erro JSON-RPC em HTTP 200 — **sem que as decisões estejam registradas** no
-tracker §8.3. O código expressa uma escolha que ainda é do owner. Detalhe em
-[tracker §8.14](01-2026-10-27-stage-2-remediation-plan.md).
+**D-2 e D-3 foram decididas em 2026-11-30** e estão registradas nos itens 27 e 28
+do tracker §8.3: o default de `log_content` passa a `False` (conteúdo só chega
+aos logs por opt-in explícito, fechando W-21) e a colisão residual de requisição
+passa a ser erro JSON-RPC em HTTP 200 em vez de 409 (fechando W-07). A
+implementação e a evidência estão na §8.14 do tracker.
 
 Não compartilhe senhas, tokens, chaves, valores de secrets ou arquivos de
 credencial no chat, neste guia ou nos artefatos de CI. Configure acesso somente
@@ -354,8 +353,8 @@ autorizações próprias já previstas no plano stage-2.
 | # | Ação | Onde está o detalhe |
 |---|---|---|
 | 1 | **Restaurar a agenda de CI** e registrar a causa | §1.4 deste guia (W-11) |
-| 2 | **Decidir D-1…D-8** | §6 do plano de remediação; o registro definitivo vai para §8.3 do tracker |
-| 3 | **Autorizar ou não o push** dos 4 commits locais | D-5; gate de CI para o §8.12 depende disso |
+| 2 | **Decidir D-1, D-4…D-8** (D-2 e D-3 já decididas) | §6 do plano de remediação; o registro definitivo vai para §8.3 do tracker |
+| 3 | **Autorizar ou não o push** dos commits locais | D-5; gate de CI para o §8.12 depende disso |
 | 4 | **Vincular o SHA dos contratos** (`bf9c252…`) aos consumidores | §3 item 2 |
 
 Quando concluir as ações que dependem de você, basta retornar com:

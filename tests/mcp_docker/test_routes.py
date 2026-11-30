@@ -13,6 +13,7 @@ from nanobot.access.sessions import SESSION_COOKIE_NAME
 from nanobot.config.loader import load_config, save_config
 from nanobot.config.mcp_docker import DockerServer
 from nanobot.mcp_docker.client import BrokerRejectedError
+from nanobot.mcp_docker.service import DomainError
 from nanobot.webui.gateway_auth import AccessController
 from nanobot.webui.http_utils import http_json_response
 from nanobot.webui.settings_routes import WebUISettingsRouter
@@ -218,3 +219,55 @@ async def test_observational_list_is_webui_authenticated_and_fails_closed_when_b
     assert "observationError" not in observed
     assert "not-for-the-response" not in response.body.decode()
     assert (await router(path, authorized=False).dispatch(local, request("list"), route)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_the_list_route_isolates_a_broker_rejection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A broker that rejects the request must not answer with a raw 500."""
+    path = tmp_path / "config.json"
+    config = load_config(path)
+    config.tools.mcp_docker.servers["weather"] = DockerServer(
+        server_id="weather",
+        source={"type": "local-image", "reference": "sha256:" + "a" * 64},
+    )
+    save_config(config, path)
+    local = SimpleNamespace(remote_address=("127.0.0.1", 4567))
+    route = "/api/settings/mcp-docker/list"
+    settings = router(path)
+
+    def reject() -> list[dict]:
+        raise BrokerRejectedError(409, "broker rejected the recovery")
+
+    monkeypatch.setattr(settings._mcp_docker, "recover_pending", reject)
+    response = await settings.dispatch(local, request("list"), route)
+    payload = json.loads(response.body)
+
+    assert response.status_code == 502
+    assert payload["error"]["reason"] == "rejected"
+    # The broker's own wording never reaches the browser.
+    assert "broker rejected the recovery" not in response.body.decode()
+
+
+@pytest.mark.asyncio
+async def test_the_list_route_isolates_an_unresolved_transition(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A domain failure keeps its own status and a structured reason."""
+    path = tmp_path / "config.json"
+    save_config(load_config(path), path)
+    local = SimpleNamespace(remote_address=("127.0.0.1", 4567))
+    route = "/api/settings/mcp-docker/list"
+    settings = router(path)
+
+    def unresolved() -> list[dict]:
+        raise DomainError(503, "an MCP Docker transition is unresolved")
+
+    monkeypatch.setattr(settings._mcp_docker, "recover_pending", unresolved)
+    response = await settings.dispatch(local, request("list"), route)
+    payload = json.loads(response.body)
+
+    assert response.status_code == 503
+    assert payload["error"]["reason"] == "rejected"
+    assert payload["error"]["message"] == "an MCP Docker transition is unresolved"

@@ -3,6 +3,7 @@ from __future__ import annotations
 import http.server
 import json
 import os
+import subprocess
 import threading
 import urllib.error
 import uuid
@@ -20,6 +21,11 @@ from nanobot.providers.base import ToolCallRequest
 
 # The broker's default ceiling for a spawned MCP container.
 MCP_MEMORY_LIMIT_BYTES = 1024 * 1024 * 1024
+
+
+def _without_observed_at(result: dict[str, object]) -> dict[str, object]:
+    """Drop the observation instant so a snapshot can be compared as a whole."""
+    return {key: value for key, value in result.items() if key != "observedAt"}
 
 
 def test_docker_client_29_can_target_engine27_but_engine29_is_fixture_only() -> None:
@@ -538,7 +544,7 @@ def test_reconcile_starts_owned_stopped_container_without_replacing_it(monkeypat
             "Image": image, "State": {"Running": running},
             "Config": {"Labels": {"percival.mcp-docker.server-id": "weather",
                                   "percival.mcp-docker.owner": "percival",
-                                  "percival.mcp-docker.managed-by": "percival-broker"},
+                                  "percival.mcp-docker.managed-by": "percival-broker", "percival.mcp-docker.instance-id": "123e4567-e89b-42d3-a456-426614174000"},
                        "Env": ["TEST=value"]},
             "HostConfig": {"NetworkMode": "none", "Mounts": None, "Tmpfs": None,
                            "CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges"],
@@ -572,7 +578,7 @@ def test_reconcile_rejects_stopped_container_with_configuration_drift(
         "Image": image, "State": {"Running": False},
         "Config": {"Labels": {"percival.mcp-docker.server-id": "weather",
                               "percival.mcp-docker.owner": "percival",
-                              "percival.mcp-docker.managed-by": "percival-broker"},
+                              "percival.mcp-docker.managed-by": "percival-broker", "percival.mcp-docker.instance-id": "123e4567-e89b-42d3-a456-426614174000"},
                    "Env": ["TEST=value"]},
         "HostConfig": {"NetworkMode": "none", "Mounts": [], "Tmpfs": {},
                        "CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges"],
@@ -628,7 +634,7 @@ def test_reconcile_stopped_container_verifies_bind_and_cover_plan(monkeypatch: p
         "Image": image, "State": {"Running": False},
         "Config": {"Labels": {"percival.mcp-docker.server-id": "weather",
                               "percival.mcp-docker.owner": "percival",
-                              "percival.mcp-docker.managed-by": "percival-broker"}, "Env": []},
+                              "percival.mcp-docker.managed-by": "percival-broker", "percival.mcp-docker.instance-id": "123e4567-e89b-42d3-a456-426614174000"}, "Env": []},
         "HostConfig": {"NetworkMode": "none", "CapDrop": ["ALL"],
                        "SecurityOpt": ["no-new-privileges"], "Init": True,
                        "Memory": MCP_MEMORY_LIMIT_BYTES,
@@ -705,12 +711,14 @@ def test_observe_is_read_only_and_reports_docker_and_mcp_separately(monkeypatch:
 
     result = broker.action("observe", "weather", {"source": source})
 
-    assert result == {
+    assert _without_observed_at(result) == {
         "dockerObservation": "running",
         "mcpConnectivity": "connected",
         "tools": ["forecast"],
         "effectiveConfiguration": {"network": "unknown", "mounts": []},
+        "observationStale": False,
     }
+    assert result["observedAt"]
     assert calls == ["image"]
 
 
@@ -751,7 +759,10 @@ def test_observe_reports_missing_image_without_claiming_container_or_mcp_state(m
     result = broker.action("observe", "weather", {
         "source": {"type": "local-image", "reference": "sha256:" + "a" * 64},
     })
-    assert result == {"dockerObservation": "image-missing", "mcpConnectivity": "unknown", "tools": []}
+    assert _without_observed_at(result) == {
+        "dockerObservation": "image-missing", "mcpConnectivity": "unknown", "tools": [],
+        "observationStale": False,
+    }
 
 
 def test_image_reference_translates_404_into_typed_image_missing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -795,8 +806,11 @@ def test_observe_reports_disconnected_when_container_is_stopped(monkeypatch: pyt
     result = broker.action("observe", "weather", {"source": {
         "type": "local-image", "reference": "sha256:" + "a" * 64,
     }})
-    assert result == {"dockerObservation": "stopped", "mcpConnectivity": "disconnected", "tools": [],
-                      "effectiveConfiguration": {"network": "unknown", "mounts": []}}
+    assert _without_observed_at(result) == {
+        "dockerObservation": "stopped", "mcpConnectivity": "disconnected", "tools": [],
+        "effectiveConfiguration": {"network": "unknown", "mounts": []},
+        "observationStale": False,
+    }
 
 
 def test_observe_reports_container_missing_when_inspect_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -807,7 +821,10 @@ def test_observe_reports_container_missing_when_inspect_returns_none(monkeypatch
     result = broker.action("observe", "weather", {"source": {
         "type": "local-image", "reference": "sha256:" + "a" * 64,
     }})
-    assert result == {"dockerObservation": "container-missing", "mcpConnectivity": "unknown", "tools": []}
+    assert _without_observed_at(result) == {
+        "dockerObservation": "container-missing", "mcpConnectivity": "unknown", "tools": [],
+        "observationStale": False,
+    }
 
 
 def test_observe_reports_disconnected_when_discover_fails(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -822,8 +839,11 @@ def test_observe_reports_disconnected_when_discover_fails(monkeypatch: pytest.Mo
     result = broker.action("observe", "weather", {"source": {
         "type": "local-image", "reference": "sha256:" + "a" * 64,
     }})
-    assert result == {"dockerObservation": "running", "mcpConnectivity": "disconnected", "tools": [],
-                      "effectiveConfiguration": {"network": "unknown", "mounts": []}}
+    assert _without_observed_at(result) == {
+        "dockerObservation": "running", "mcpConnectivity": "disconnected", "tools": [],
+        "effectiveConfiguration": {"network": "unknown", "mounts": []},
+        "observationStale": False,
+    }
 
 
 def test_observe_returns_network_and_mounts_even_when_inspect_minimal(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1020,7 +1040,7 @@ def test_stopped_container_without_a_bound_is_not_resumed(
         "Image": image, "State": {"Running": False},
         "Config": {"Labels": {"percival.mcp-docker.server-id": "weather",
                               "percival.mcp-docker.owner": "percival",
-                              "percival.mcp-docker.managed-by": "percival-broker"}, "Env": []},
+                              "percival.mcp-docker.managed-by": "percival-broker", "percival.mcp-docker.instance-id": "123e4567-e89b-42d3-a456-426614174000"}, "Env": []},
         "HostConfig": {"NetworkMode": "none", "CapDrop": ["ALL"],
                        "SecurityOpt": ["no-new-privileges"], "Init": True,
                        "Mounts": None, "Tmpfs": None},
@@ -1076,3 +1096,237 @@ def test_docker_host_config_accepts_bridge_and_default_still_none() -> None:
     assert broker.DockerHostConfig(network="bridge").network == "bridge"
     with pytest.raises(ValueError):
         broker.DockerHostConfig(network="host")
+
+
+def test_tools_list_follows_every_pagination_cursor(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A server that paginates its catalogue must be seen whole."""
+    server = broker.ManagedServer(
+        "notes",
+        broker.DockerImageSource(type="local-image", reference="sha256:" + "a" * 64),
+        broker.DockerHostConfig(),
+    )
+    monkeypatch.setattr(broker, "_STORE", {"notes": server})
+    pages: list[object] = []
+
+    def exchange_with_handshake(
+        _server_id: str, _payload: dict[str, object],
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        return (
+            {"result": {"capabilities": {"tools": {}}}},
+            {"result": {"tools": [{"name": "first"}], "nextCursor": "page-2"}},
+        )
+
+    def exchange(_server_id: str, payload: dict[str, object]) -> dict[str, object]:
+        pages.append(payload.get("params"))
+        return {"result": {"tools": [{"name": "second"}]}}
+
+    monkeypatch.setattr(broker, "_exchange_with_handshake", exchange_with_handshake)
+    monkeypatch.setattr(broker, "_exchange", exchange)
+
+    assert broker._discover("notes") == ["first", "second"]
+    assert pages == [{"cursor": "page-2"}]
+
+
+def test_tools_list_rejects_a_repeated_pagination_cursor(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A cursor that repeats would loop forever."""
+    server = broker.ManagedServer(
+        "notes",
+        broker.DockerImageSource(type="local-image", reference="sha256:" + "a" * 64),
+        broker.DockerHostConfig(),
+    )
+    monkeypatch.setattr(broker, "_STORE", {"notes": server})
+
+    def exchange_with_handshake(
+        _server_id: str, _payload: dict[str, object],
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        return (
+            {"result": {"capabilities": {"tools": {}}}},
+            {"result": {"tools": [{"name": "first"}], "nextCursor": "page-2"}},
+        )
+
+    def exchange(_server_id: str, _payload: dict[str, object]) -> dict[str, object]:
+        return {"result": {"tools": [{"name": "second"}], "nextCursor": "page-2"}}
+
+    monkeypatch.setattr(broker, "_exchange_with_handshake", exchange_with_handshake)
+    monkeypatch.setattr(broker, "_exchange", exchange)
+
+    with pytest.raises(broker.BrokerError, match="invalid pagination cursor"):
+        broker._discover("notes")
+
+
+def test_a_transport_failure_is_not_reported_as_a_missing_capability(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A broken transport must not masquerade as an unsupported method."""
+    server = broker.ManagedServer(
+        "notes",
+        broker.DockerImageSource(type="local-image", reference="sha256:" + "a" * 64),
+        broker.DockerHostConfig(),
+    )
+    monkeypatch.setattr(broker, "_STORE", {"notes": server})
+
+    def exchange_with_handshake(
+        _server_id: str, _payload: dict[str, object],
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        return (
+            {"result": {"capabilities": {"resources": {}}}},
+            {"result": {"tools": [{"name": "first"}]}},
+        )
+
+    def exchange(_server_id: str, _payload: dict[str, object]) -> dict[str, object]:
+        raise broker.BrokerError("MCP transport failed", 503)
+
+    monkeypatch.setattr(broker, "_exchange_with_handshake", exchange_with_handshake)
+    monkeypatch.setattr(broker, "_exchange", exchange)
+
+    with pytest.raises(broker.BrokerError, match="transport failed"):
+        broker._discover("notes")
+
+
+def test_a_server_that_answers_with_an_error_is_treated_as_absent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unimplemented optional method is a missing capability, not a failure."""
+    server = broker.ManagedServer(
+        "notes",
+        broker.DockerImageSource(type="local-image", reference="sha256:" + "a" * 64),
+        broker.DockerHostConfig(),
+    )
+    monkeypatch.setattr(broker, "_STORE", {"notes": server})
+
+    def exchange_with_handshake(
+        _server_id: str, _payload: dict[str, object],
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        return (
+            {"result": {"capabilities": {"resources": {}}}},
+            {"result": {"tools": [{"name": "first"}]}},
+        )
+
+    def exchange(_server_id: str, _payload: dict[str, object]) -> dict[str, object]:
+        return {"jsonrpc": "2.0", "id": 3, "error": {"code": -32601, "message": "Method not found"}}
+
+    monkeypatch.setattr(broker, "_exchange_with_handshake", exchange_with_handshake)
+    monkeypatch.setattr(broker, "_exchange", exchange)
+
+    assert broker._discover("notes") == ["first"]
+    assert server.resources == []
+    assert server.resource_templates == []
+
+
+def test_an_attach_that_does_not_end_marks_the_transport_uncertain(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stuck attach must not mask the failure that caused it."""
+    class Input:
+        closed = False
+
+        def write(self, _value: str) -> None:
+            return None
+
+        def flush(self) -> None:
+            return None
+
+        def close(self) -> None:
+            self.closed = True
+
+    class Process:
+        def __init__(self) -> None:
+            read_fd, self.write_fd = os.pipe()
+            self.stdin = Input()
+            self.stdout = os.fdopen(read_fd, "rb", buffering=0)
+            self.killed = False
+
+        def kill(self) -> None:
+            self.killed = True
+
+        def wait(self, *, timeout: int) -> int:
+            raise subprocess.TimeoutExpired(cmd="docker attach", timeout=timeout)
+
+    server = broker.ManagedServer(
+        "notes",
+        broker.DockerImageSource(type="local-image", reference="sha256:" + "a" * 64),
+        broker.DockerHostConfig(),
+    )
+    monkeypatch.setitem(broker._STORE, "notes", server)
+    monkeypatch.setattr(broker, "_running", lambda _server_id: True)
+    monkeypatch.setattr(broker.subprocess, "Popen", lambda *_args, **_kwargs: Process())
+    monkeypatch.setattr(broker.os, "read", lambda *_args: b"")
+    monkeypatch.setattr(
+        broker.select, "select", lambda readers, _writers, _errors, _timeout: (readers, [], []),
+    )
+
+    with pytest.raises(broker.BrokerError, match="closed transport"):
+        broker._exchange("notes", {"jsonrpc": "2.0", "id": 8, "method": "tools/list"})
+
+    assert server.transport_uncertain is True
+
+
+def test_recover_over_a_foreign_container_leaves_the_store_untouched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A refused recovery must not leave a half-written server behind."""
+    monkeypatch.setattr(broker, "ready", lambda: object())
+    monkeypatch.setattr(broker, "_STORE", {})
+
+    def foreign(_server_id: str) -> dict:
+        raise broker.BrokerError("container name owned by another application")
+
+    monkeypatch.setattr(broker, "_inspect", foreign)
+
+    with pytest.raises(broker.BrokerError, match="owned by another application"):
+        broker.action("recover", "weather", {
+            "source": {"type": "local-image", "reference": "sha256:" + "a" * 64},
+            "configuration": {"mounts": []},
+            "active": True,
+            "tools_disabled": [],
+        })
+
+    assert broker._STORE == {}
+
+
+def test_reconcile_refuses_a_stopped_container_with_a_divergent_instance_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The instance identity is part of the ownership predicate."""
+    image = "sha256:" + "a" * 64
+    running = False
+
+    class NoBinds:
+        def docker_args(self, mounts: list[str] | None, app_mounts: list | None = None) -> list[str]:
+            assert mounts == []
+            return []
+
+    def docker(*args: str) -> str:
+        nonlocal running
+        if args[:2] == ("image", "inspect"):
+            return image
+        if args == ("start", "percival-mcp-weather"):
+            running = True
+        return ""
+
+    def inspect(_server_id: str) -> dict:
+        return {
+            "Image": image, "State": {"Running": running},
+            "Config": {"Labels": {
+                "percival.mcp-docker.server-id": "weather",
+                "percival.mcp-docker.owner": "percival",
+                "percival.mcp-docker.managed-by": "percival-broker",
+            }, "Env": ["TEST=value"]},
+            "HostConfig": {"NetworkMode": "none", "Mounts": None, "Tmpfs": None,
+                           "CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges"],
+                           "Init": True, "Memory": MCP_MEMORY_LIMIT_BYTES,
+                           "MemorySwap": MCP_MEMORY_LIMIT_BYTES},
+        }
+
+    monkeypatch.setattr(broker, "ready", lambda: NoBinds())
+    monkeypatch.setattr(broker, "_STORE", {})
+    monkeypatch.setattr(broker, "_inspect", inspect)
+    monkeypatch.setattr(broker, "docker", docker)
+
+    with pytest.raises(broker.BrokerError, match="configuration mismatch"):
+        broker.action("reconcile", "weather", {
+            "source": {"type": "local-image", "reference": image},
+            "configuration": {"mounts": []},
+            "active": True,
+            "tools_disabled": [],
+        })

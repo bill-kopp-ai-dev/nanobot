@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import stat
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -577,7 +578,7 @@ async def test_managed_retry_recovers_existing_stopped_container_after_broker_re
             "Image": IMAGE, "State": {"Running": running},
             "Config": {"Labels": {"percival.mcp-docker.server-id": "weather",
                                   "percival.mcp-docker.owner": "percival",
-                                  "percival.mcp-docker.managed-by": "percival-broker"}, "Env": []},
+                                  "percival.mcp-docker.managed-by": "percival-broker", "percival.mcp-docker.instance-id": "123e4567-e89b-42d3-a456-426614174000"}, "Env": []},
             "HostConfig": {"NetworkMode": "none", "CapDrop": ["ALL"],
                            "SecurityOpt": ["no-new-privileges"], "Init": True,
                            "Memory": 1024 * 1024 * 1024,
@@ -914,3 +915,33 @@ def test_cas_refuses_save_when_disk_revision_is_ahead(tmp_path: Path) -> None:
         save_config(stale, path)
     assert load_config(path).tools.mcp_docker.revision == disk.tools.mcp_docker.revision
     assert "alpha" in load_config(path).tools.mcp_docker.servers
+
+
+def test_the_list_observes_every_server_concurrently(tmp_path: Path) -> None:
+    """Six slow servers must not cost six times the observation latency."""
+    path = tmp_path / "config.json"
+    config = load_config(path)
+    for index in range(6):
+        server_id = f"server{index}"
+        config.tools.mcp_docker.servers[server_id] = DockerServer(
+            server_id=server_id,
+            source={"type": "local-image", "reference": IMAGE},
+            state="running",
+        )
+        config.tools.mcp_docker.configurations[server_id] = {}
+    save_config(config, path)
+
+    class SlowBroker(FakeBroker):
+        def action(self, operation: str, server_id: str, data: dict) -> dict:
+            if operation == "observe":
+                time.sleep(0.3)
+            return super().action(operation, server_id, data)
+
+    domain = DockerMcpService(WebUISettingsConfig(path), SlowBroker())
+    started = time.monotonic()
+    result = domain.list()
+    elapsed = time.monotonic() - started
+
+    assert len(result["servers"]) == 6
+    # One observation after the other would cost at least 1.8 s.
+    assert elapsed < 1.2

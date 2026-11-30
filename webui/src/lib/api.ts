@@ -69,11 +69,16 @@ function isSlashCommandLifecycle(value: unknown): value is SlashCommandLifecycle
     && SLASH_COMMAND_LIFECYCLES.has(value as SlashCommandLifecycle)
   );
 }
+/** Distinguishes transport-level failures from payloads the gateway could not serve. */
+export type ApiErrorKind = "http" | "invalid-response";
+
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  kind: ApiErrorKind;
+  constructor(status: number, message: string, kind: ApiErrorKind = "http") {
     super(message);
     this.status = status;
+    this.kind = kind;
     this.name = "ApiError";
   }
 }
@@ -129,6 +134,7 @@ async function request<T>(
       isHtml
         ? "Gateway returned WebUI HTML instead of JSON. Restart nanobot gateway and try again."
         : "Gateway returned a non-JSON response.",
+      "invalid-response",
     );
   }
   return (await res.json()) as T;
@@ -771,6 +777,10 @@ export interface McpDockerSnapshot {
         mounts: Array<{ type: string; destination: string; readWrite: boolean }>;
       };
       observationError?: string;
+      /** ISO-8601 UTC instant at which this observation was actually taken. */
+      observedAt?: string;
+      /** True when the observation could not be refreshed and the served value is cached or unknown. */
+      observationStale?: boolean;
     configuration: {
       persistent: boolean;
       mounts?: string[] | null;
@@ -791,8 +801,82 @@ export interface McpDockerSnapshot {
   backups: Array<{ backupId: string; serverId: string; sourceRevision: number; action?: "exclude" | "update-image" | "migrate-schema" }>;
 }
 
-export function fetchMcpDockerSnapshot(token: string): Promise<McpDockerSnapshot> {
-  return request<McpDockerSnapshot>("/api/settings/mcp-docker/list", token, undefined, API_READ_TIMEOUT_MS);
+/**
+ * Why a Docker MCP status read failed. The gateway can fail in ways an operator
+ * must act on differently, so the client classifies the rejection instead of
+ * collapsing every failure into one generic message.
+ */
+export type McpDockerLoadFailure =
+  | { reason: "unauthorized"; status: number }
+  | { reason: "timeout" }
+  | { reason: "gateway-error"; status: number }
+  | { reason: "transport" }
+  | { reason: "invalid-response"; status: number };
+
+/** `fetchWithTimeout` rejects with a plain Error, not an ApiError, when it aborts. */
+const REQUEST_TIMEOUT_PATTERN = /^Request timed out after \d+ms$/;
+
+function thrownName(value: unknown): string {
+  if (typeof value !== "object" || value === null) return "";
+  const name = (value as { name?: unknown }).name;
+  return typeof name === "string" ? name : "";
+}
+
+function thrownMessage(value: unknown): string {
+  if (typeof value !== "object" || value === null) return "";
+  const message = (value as { message?: unknown }).message;
+  return typeof message === "string" ? message : "";
+}
+
+/**
+ * Classifies a rejected Docker MCP status read. Returns null when the failure
+ * cannot be attributed to a known cause.
+ */
+export function classifyMcpDockerLoadFailure(caught: unknown): McpDockerLoadFailure | null {
+  if (caught instanceof ApiError) {
+    if (caught.status === 401) return { reason: "unauthorized", status: caught.status };
+    if (caught.kind === "invalid-response") return { reason: "invalid-response", status: caught.status };
+    return { reason: "gateway-error", status: caught.status };
+  }
+  if (REQUEST_TIMEOUT_PATTERN.test(thrownMessage(caught))) return { reason: "timeout" };
+  const name = thrownName(caught);
+  if (name === "TypeError" || name === "AbortError") return { reason: "transport" };
+  return null;
+}
+
+function isMcpDockerSnapshot(value: unknown): value is McpDockerSnapshot {
+  return isRecord(value)
+    && typeof value.revision === "number"
+    && isRecord(value.servers);
+}
+
+export async function fetchMcpDockerSnapshot(token: string): Promise<McpDockerSnapshot> {
+  let payload: unknown;
+  try {
+    payload = await request<unknown>(
+      "/api/settings/mcp-docker/list",
+      token,
+      undefined,
+      API_READ_TIMEOUT_MS,
+    );
+  } catch (caught) {
+    if (caught instanceof SyntaxError) {
+      throw new ApiError(
+        200,
+        "Gateway returned an unreadable Docker MCP status response.",
+        "invalid-response",
+      );
+    }
+    throw caught;
+  }
+  if (!isMcpDockerSnapshot(payload)) {
+    throw new ApiError(
+      200,
+      "Gateway returned an unusable Docker MCP status response.",
+      "invalid-response",
+    );
+  }
+  return payload;
 }
 
 export function mutateMcpDocker<T>(

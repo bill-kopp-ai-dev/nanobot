@@ -36,6 +36,8 @@ async def main():
         message=json.loads(line); method=message['method']; ident=message.get('id')
         if method=='initialize':
             emit({'jsonrpc':'2.0','id':ident,'result':{'capabilities':{}}})
+        elif method=='tools/list':
+            emit({'jsonrpc':'2.0','id':ident,'result':{'tools':[{'name':'delay'}]}})
         elif method=='tools/call':
             tasks[ident]=asyncio.create_task(call(message))
         elif method=='notifications/cancelled':
@@ -92,6 +94,17 @@ def post(port, payload, session="test-session"):
             return response.status, json.loads(raw) if raw else {}
     except HTTPError as error:
         return error.code, json.load(error)
+
+
+def post_raw(port, payload, session=None):
+    """Post without a session header and return the response headers too."""
+    headers = {"Content-Type": "application/json"}
+    if session is not None:
+        headers["Mcp-Session-Id"] = session
+    request = Request(f"http://127.0.0.1:{port}/mcp/fixture", json.dumps(payload).encode(), headers)
+    with urlopen(request, timeout=3) as response:
+        raw = response.read()
+        return response.status, json.loads(raw) if raw else {}, response.headers
 
 
 def test_wait_for_server_lock_is_inside_deadline(http_fixture, monkeypatch):
@@ -158,3 +171,52 @@ def test_overlapping_observations_share_one_bounded_snapshot(monkeypatch):
     # Return independent snapshots; callers cannot mutate the broker's cache.
     results[0]["tools"].clear()
     assert server.observation_cache["tools"] == ["fixture_tool"]
+
+
+def test_concurrent_initializes_both_succeed_with_distinct_sessions(http_fixture):
+    """Two clients that count their request ids from zero must not collide."""
+    _, port = http_fixture
+    with ThreadPoolExecutor() as executor:
+        first = executor.submit(post_raw, port, {"jsonrpc": "2.0", "id": 0, "method": "initialize"})
+        second = executor.submit(post_raw, port, {"jsonrpc": "2.0", "id": 0, "method": "initialize"})
+        one = first.result(timeout=5)
+        two = second.result(timeout=5)
+    assert one[0] == 200
+    assert two[0] == 200
+    assert one[2].get("Mcp-Session-Id")
+    assert one[2].get("Mcp-Session-Id") != two[2].get("Mcp-Session-Id")
+
+
+def test_a_follow_up_method_returns_the_same_session(http_fixture):
+    """The session the broker assigned is echoed on every response."""
+    _, port = http_fixture
+    _, _, headers = post_raw(port, {"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    session = headers.get("Mcp-Session-Id")
+    assert session
+    _, _, follow = post_raw(port, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, session)
+    assert follow.get("Mcp-Session-Id") == session
+
+
+def test_a_duplicate_request_is_refused_as_a_jsonrpc_error(http_fixture):
+    """A repeated request id is a method error, not a transport failure.
+
+    The MCP SDK marks a whole server as failed when the broker answers a
+    duplicate with 4xx, so the refusal has to stay inside the JSON-RPC
+    envelope while the tool is still executed only once.
+    """
+    _, port = http_fixture
+    with ThreadPoolExecutor() as executor:
+        first = executor.submit(post, port, {
+            "jsonrpc": "2.0", "id": 7, "method": "tools/call",
+            "params": {"name": "delay", "arguments": {"seconds": 1}},
+        })
+        time.sleep(0.2)
+        status, response = post(port, {
+            "jsonrpc": "2.0", "id": 7, "method": "tools/call",
+            "params": {"name": "delay", "arguments": {"seconds": 1}},
+        })
+        assert status == 200
+        assert response["error"]["message"] == "Request already in flight"
+        first_status, first_body = first.result(timeout=5)
+    assert first_status == 200
+    assert first_body["result"]["content"][0]["text"] == "complete"
