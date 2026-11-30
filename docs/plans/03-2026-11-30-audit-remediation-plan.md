@@ -4,8 +4,8 @@
 **Posição na sequência de execução:** **03 de 03** — execução técnica. Depende do
 estado registrado no passo 01 (tracker) e das decisões D-1…D-8 do passo 02
 (guia do owner, concluído e arquivado).
-**ID / estado:** S2-NB-AR — em execução. W-23 e W-24 estão feitos. W-27 tem
-o teto de D-6 no contrato da IaC; o compose de deploy ainda não existe.
+**ID / estado:** S2-NB-AR — W-23, W-24 e W-27 têm resultado registrado. O
+overlay de deploy da IaC existe e não está aplicado a nenhum host.
 **Checkout:** `/home/bill/Projects/nanobot`, `main` = `origin/main` em
 `f6cfe3ad` (2026-11-30). O `.obsidian/workspace.json` local fica de fora.
 **Responsável:** Bill Kopp é o único owner, trabalhador, decisor e signatário do
@@ -33,8 +33,8 @@ runtime ou promoção de release.
 - [x] **Fase 2 — Fora desta campanha.** W-11 (D-8) e W-12 (D-4) ficam para uma
   versão mais madura do agente. W-13 está cumprido: os commits citados estão
   em `origin/main`.
-- [ ] **Fase 3 — O que ainda é trabalho.** W-23 e W-24 estão feitos. A metade
-  de compose de W-27 continua aberta.
+- [x] **Fase 3 — O que ainda é trabalho.** W-23, W-24 e W-27 estão feitos.
+  O overlay da IaC não foi aplicado ao host.
 
 ### 1.1 Onde cada coisa mora
 
@@ -101,7 +101,7 @@ passando em DinD descartável. W-24 declara `server.json` no índice.
 memória não estava no compose de deploy da IaC; `log_content` tinha default
 `True`. Itens W-16…W-21 e W-25…W-28. **Estado:** o default é `False`
 (`nanobot/session/manager.py`). W-16…W-20, W-25, W-26 e W-28 estão feitos.
-W-27 espera o compose de deploy.
+W-27 tem o overlay `compose/percival.deploy.yml` na IaC, sem aplicação.
 
 ## 4. Itens
 
@@ -197,15 +197,14 @@ W-27 espera o compose de deploy.
   2026-11-30 com o valor verificável, sem apagar a evidência histórica.
 - [x] **W-26 — Guia do owner.** Afirmações defasadas corrigidas; o guia foi
   concluído e movido para `docs/plans/closed/`.
-- [ ] **W-27 — Teto de D-6 na IaC.** O contrato da IaC registra 2048 MiB
-  normais e 2560 MiB de pico para o compose de deploy futuro. O diretório
-  `compose/` não existe, então esse arquivo não foi criado e a variável não
-  é passada por um compose de deploy. O compose do Percival em execução
-  permanece gateway 2048/500 MiB, broker 512/128 MiB e MCP 1024 MiB. D-1
-  continua recusando recriar a frota. `check_memory_contract.py` confirma
-  que as cópias ainda concordam nesses valores atuais. O teste da IaC
-  exige 2048 e 2560 no contrato e, se `compose/` aparecer, nos arquivos
-  YAML dele.
+- [x] **W-27 — Teto de D-6 na IaC.** `compose/percival.deploy.yml` no
+  repositório da IaC fixa o limite normal em 2048 MiB e o pico, memória
+  mais swap, em 2560 MiB, e passa `PERCIVAL_MCP_MEMORY_LIMIT_MB` em 1024.
+  O arquivo não tem imagem própria e não foi aplicado. O compose do
+  Percival em execução permanece gateway 2048/500 MiB, broker 512/128 MiB
+  e MCP 1024 MiB. D-1 continua recusando recriar a frota.
+  `check_memory_contract.py` confirma que as cópias concordam nesses
+  valores. O teste da IaC exige 2048, 2560 e a variável no YAML.
 - [x] **W-28 — Referência cruzada.** §8.13 do tracker aponta para este plano.
 
 ## 5. Ordem
@@ -214,8 +213,8 @@ A Fase 3 não depende de W-11 nem de W-12.
 
 - W-23 é local ao Percival e pede DinD descartável. Não mexe na frota em execução.
 - W-24 é o repositório do índice. O Percival não copia o manifesto.
-- W-27 é a IaC, no momento em que o compose de deploy for escrito. O valor já
-  está decidido.
+- W-27 é a IaC. O overlay está escrito e a aplicação no host continua uma
+  ação de deploy separada.
 
 ## 6. Decisões
 
