@@ -14,7 +14,7 @@ decide e não é onde a evidência mora.
 
 | Onde está o quê | Documento |
 |---|---|
-| Decisões, evidência, estado por ação | **01** — [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) — §8.3 para decisões, E1–E27 para evidência |
+| Decisões, evidência, estado por ação | **01** — [tracker Stage-2](closed/01-2026-10-27-stage-2-remediation-plan.md) — §8.3 para decisões, E1–E27 para evidência |
 | Tarefas de execução técnica | **03** — [plano de remediação da auditoria](03-2026-11-30-audit-remediation-plan.md) — W-01…W-28 |
 | Verificação das afirmações contra o código | [auditoria de 2026-11-30](../audits/2026-11-30-issues-and-plans-audit.md) |
 
@@ -73,7 +73,7 @@ O estado do gate remoto, verificado por API de Actions:
 | Assinatura da falha | `httpx.HTTPStatusError: 409 Conflict` em `POST /mcp/f2weather`, em 3 deles |
 | Agenda | **nenhum run desde 2026-11-11** — 0 runs em qualquer branch ou evento após `2026-11-11T12:00Z`, com Actions habilitado e workflow `active` |
 | Commits locais | **6 commits à frente de `origin/main`** (`c60fe27c`, `bc8c3aeb`, `558370f4`, `9d48c9c8`, `73cfe894`, `25fc908b`), **nunca enviados** — 0 runs para qualquer um deles |
-| Worktree | 24 arquivos modificados e 1 novo, **sem commit**, com `ruff check .` e `basedpyright` falhando — ver [tracker §8.14](01-2026-10-27-stage-2-remediation-plan.md) |
+| Worktree | 24 arquivos modificados e 1 novo, **sem commit**, com `ruff check .` e `basedpyright` falhando — ver [tracker §8.14](closed/01-2026-10-27-stage-2-remediation-plan.md) |
 
 A reconciliação de 2026-10-30 (run #52 `startup_failure`; #64 e o agendado #65
 verdes em `9735441c`; #67 `41069478879` verde em `5e6b2b68`) é **histórico**. O

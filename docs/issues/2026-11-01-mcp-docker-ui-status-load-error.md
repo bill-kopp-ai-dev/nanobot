@@ -1,10 +1,10 @@
 # WebUI não consegue carregar o status dos servidores MCP Docker
 
-- **Status:** aberta; causa provável identificada e **W-01…W-04 implementados** em 2026-11-30, com gates locais no baseline — o critério de 20 s (W-05) ainda sem evidência
+- **Status:** aberta. W-01…W-05 estão implementados e a medição de W-05 está no tracker, agora em `docs/plans/closed/`. A issue continua aberta até o gate remoto do SHA enviado.
 - **Reportado em:** 2026-11-01
 - **Severidade proposta:** média — falha a observabilidade/gestão visual, sem evidência de que os MCPs tenham parado
 - **Área:** WebUI, rota de snapshot MCP Docker e observação do broker
-- **Correção:** [plano de remediação da auditoria](../plans/03-2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05); causa em [auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md); estado medido em [tracker §8.14](../plans/01-2026-10-27-stage-2-remediation-plan.md)
+- **Correção:** [plano de remediação da auditoria](../plans/03-2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05); causa em [auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md); estado medido em [tracker §8.14](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
 
 ## Sintoma
 
@@ -115,7 +115,7 @@ não o lado da observação. A regressão correspondente é o item W-04.
 ### Atualização — implementação e gates (2026-11-30)
 
 W-01…W-04 estão **implementados** no checkout, medidos item a item em
-[tracker §8.14](../plans/01-2026-10-27-stage-2-remediation-plan.md): a
+[tracker §8.14](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md): a
 observação serve o cache antes de adquirir `server.lock`, adquire o lock com
 timeout de 10 s e devolve o snapshot em cache marcado como `observationStale` com
 `observedAt`; a lista observa os servidores concorrentemente sob orçamento total

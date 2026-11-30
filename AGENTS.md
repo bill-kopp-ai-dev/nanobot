@@ -34,7 +34,7 @@ publication work.
 The prior I1 ADR and historical plan/report files were removed from this checkout
 by the operator's 2026-10-29 documentation cleanup. The surviving
 [contract handoff](docs/iac-p0-contract-handoff.md) is a historical snapshot, not
-an executable schema or current plan. Use the active [Stage-2 tracker](docs/plans/01-2026-10-27-stage-2-remediation-plan.md)
+an executable schema or current plan. Use the active [Stage-2 tracker](docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
 for current implementation decisions and verify account/namespace state before any
 external action. The private development remote remains `bill-kopp-ai-dev/nanobot`;
 account migration and public disclosure are separate actions.
@@ -60,13 +60,13 @@ The Python gateway owns agent execution, sessions, tools, memory, and security p
 | WebUI/host compatibility | [`.agent/review-guide.md`](.agent/review-guide.md) |
 | Upstream intake or contribution | [`docs/percival-governance.md`](docs/percival-governance.md), [`RUNBOOK-sync-upstream.md`](RUNBOOK-sync-upstream.md) |
 | Percival release or publication | [`docs/percival-governance.md`](docs/percival-governance.md), [`docs/kg-release-notes.md`](docs/kg-release-notes.md), [`docs/releasing.md`](docs/releasing.md) |
-| Docker/IaC architecture, runtime compatibility or distribution contracts | [Stage-2 tracker](docs/plans/01-2026-10-27-stage-2-remediation-plan.md), [runtime contract](docs/agent-runtime-contract.md), [contract handoff](docs/iac-p0-contract-handoff.md) |
-| KG, MCP/browser, authentication, CI or local product acceptance | [Stage-2 tracker](docs/plans/01-2026-10-27-stage-2-remediation-plan.md) and the current owning product plan |
+| Docker/IaC architecture, runtime compatibility or distribution contracts | [Stage-2 tracker](docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md), [runtime contract](docs/agent-runtime-contract.md), [contract handoff](docs/iac-p0-contract-handoff.md) |
+| KG, MCP/browser, authentication, CI or local product acceptance | [Stage-2 tracker](docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md) and the current owning product plan |
 | Deploy/VPS, real-state cutover, production backup/restore, MCP promotion/canary | Explicitly deferred by Stage-2 §8.1; requires a new decision and separate plan |
 
 ## Docker-first IaC boundaries
 
-- The current Percival campaign tracker is [Stage-2 remediation](docs/plans/01-2026-10-27-stage-2-remediation-plan.md),
+- The current Percival campaign tracker is [Stage-2 remediation](docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md),
   with [owner actions](docs/plans/02-2026-10-29-stage-2-owner-actions-guide.md) for external dependencies.
   The former product-readiness, qualification/distribution and closed-plan files were
   removed by the operator on 2026-10-29; do not restore them or treat their old paths

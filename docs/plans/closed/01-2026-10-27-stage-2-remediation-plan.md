@@ -2083,7 +2083,7 @@ uma única vez em §8.3 deste tracker.
 
 **Sequência de execução numerada.** Os três documentos de plano receberam um
 prefixo numérico no nome do arquivo, indicando a posição na sequência de
-execução definida na §1.1: `01-2026-10-27-stage-2-remediation-plan.md` (este
+execução definida na §1.1: `closed/01-2026-10-27-stage-2-remediation-plan.md` (este
 tracker, registro mestre), `02-2026-10-29-stage-2-owner-actions-guide.md`
 (ações do owner, em paralelo com o passo 03) e
 `03-2026-11-30-audit-remediation-plan.md` (execução técnica). O prefixo indica
