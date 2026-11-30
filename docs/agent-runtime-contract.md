@@ -5,6 +5,12 @@
   `nanobot`. This is a local development contract, not a published release.
 - **Authority:** [I1 ADR](Decisions/2026-10-23-open-iac-contracts.md),
   [handoff](iac-p0-contract-handoff.md), and executable product interfaces below.
+- **Approved C01/C03 base:** IaC `docs/agent-runtime-contract.md` and
+  `docs/mcp-app-contract.md` at `bf9c25201453f1f9c89b9a49030def4b2a053599`
+  (Bill, 2026-10-29). This document is the Percival consumer of that base.
+  It does not replace the approved text. A later change to the approved
+  content needs a new review. Capabilities tests and authenticated CI are
+  separate gates. C02 stays in the IaC ADR and has no commit SHA requirement.
 - **Evidence:** [I2 execution report](reports/2026-10-23-i2-runtime-contract-conformance.md).
   Changes to persisted config or wire contracts require a compatibility review.
 

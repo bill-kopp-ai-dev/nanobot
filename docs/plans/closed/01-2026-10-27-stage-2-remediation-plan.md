@@ -1,8 +1,8 @@
 # Stage-2 — Remediação do Percival (`nanobot`)
 
-**Data / revisão:** 2026-11-30 / 2.4 — encerramento. Decisões D-1 e D-4…D-8
-registradas na §8.3, itens 29–34. O plano 01 fica concluído; os planos 02 e 03
-seguem, e o Trivy (D-4 / W-12) espera a execução desses dois.
+**Data / revisão:** 2026-11-30 / 2.5 — encerramento. Decisões D-1 e D-4…D-8
+registradas na §8.3, itens 29–34. D-4 e D-8 foram retomadas no mesmo dia:
+Trivy/exceções e a parada do Actions ficam para uma versão mais madura do agente.
 **ID / estado:** S2-NB / concluído em 2026-11-30. Aceite local do que este plano
 cobre; push, Trivy, agenda de CI, V-PILOT e recriação da frota ficam fora deste
 encerramento, pelos itens 29–34.
@@ -1561,12 +1561,13 @@ anteriores incompatíveis. Permanecem abertas somente as ações técnicas indic
     `restart` e `update-image` continuam sendo as operações que aplicariam o
     teto; não foram usadas neste encerramento. `reconcile` sobre container
     legado continua recusando a divergência de limite.
-30. **D-4 — Trivy na CI — diferido por Bill em 2026-11-30:** não escolher agora
-    a severidade que falha o build nem a lista versionada de exceções. Esta
-    questão espera a execução dos dois planos seguintes,
-    [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md) e
-    [plano de remediação](03-2026-11-30-audit-remediation-plan.md). W-12 fica
-    fora deste encerramento. A CI continua só com SBOM.
+30. **D-4 — Trivy na CI — decisão de Bill em 2026-11-30:** não há lista de
+    exceções, e a ausência dessa lista não é um problema nesta etapa. A
+    severidade que falha o build e qualquer lista de exceções só serão tratadas
+    quando houver uma versão mais madura do agente. Até lá o código do agente
+    ainda será revisto e modificado de forma considerável. W-12 sai do caminho
+    dos planos 02 e 03. A CI continua só com SBOM. O diferimento anterior do
+    mesmo dia (esperar a execução desses dois planos) fica superado por este.
 31. **D-5 — push dos commits locais — decisão de Bill em 2026-11-30:** enviar
     somente ao final. Este encerramento não faz push. O envio espera o fim da
     sequência dos planos 02 e 03. Até lá o gate remoto não cobre os commits
@@ -1588,10 +1589,12 @@ anteriores incompatíveis. Permanecem abertas somente as ações técnicas indic
     declaração no pacote OCI continua dependendo de `server.json`, que este
     índice ainda não tem. `manifest-approved` aprova o conteúdo do manifest;
     não é `approved` de release nem autorização de pull.
-34. **D-8 — agenda de CI — sem decisão em 2026-11-30:** Bill não decide agora
-    se a parada desde 2026-11-11 é política de plano, cota ou organização.
-    W-11 permanece investigação aberta, fora deste encerramento. Não houve
-    `workflow_dispatch` nem alteração de workflow.
+34. **D-8 — agenda de CI — decisão de Bill em 2026-11-30:** o mesmo critério
+    de D-4. A parada do Actions desde 2026-11-11, a investigação de cota,
+    faturamento e política, e um `workflow_dispatch` no SHA atual ficam para
+    uma versão mais madura do agente. W-11 sai do caminho dos planos 02 e 03.
+    Não houve `workflow_dispatch` nem alteração de workflow. O fato medido
+    permanece: o último run é `43009954018` (2026-11-11, SHA `2e7d7f74`).
 
 **Pendências técnicas e condições de retomada:** X02 foi reconciliado em E15; run #52
 falhou no startup por problema do arquivo de workflow, enquanto run #67 no SHA

@@ -263,19 +263,19 @@ faturamento de Actions, política da organização, estado de inatividade do
 repositório, validade do cron e qualquer evento de organização. Restaurar a
 agenda.
 *Aceite:* um run agendado dispara e conclui; a causa está registrada no tracker.
-*Dono da tarefa:* **[guia do owner §1.4](02-2026-10-29-stage-2-owner-actions-guide.md)** —
-a verificação de quota, faturamento e política de organização exige conta e
-acesso do owner; o executor técnico não tem essa visibilidade. O item não é
-removido do plano: se a causa for uma decisão de política, ela sobe para §8.3 do
-tracker (ver D-8).
+*Estado:* **adiado por D-8** (tracker §8.3 item 34, 2026-11-30). A parada do
+Actions fica para uma versão mais madura do agente. Não há investigação de
+cota nem `workflow_dispatch` nesta campanha.
 
 **W-12 — Gate de Trivy e SBOM na CI.**
 A CI só gera SBOM (`ci.yml:379-390`); o critério de A-008 exige scan de todas as
 severidades ligado a SHA/image ID e data da DB. Adicionar step de scan por
 candidato, preferindo artefato que não monte o socket Docker, publicando o JSON
 como artifact. **A severidade que falha o build, e a existência de uma lista de
-exceções versionada, são decisão do owner** (ver §6, D-4). Scan não aprova VEX
-nem release.
+exceções versionada eram decisão do owner. **D-4** (tracker §8.3 item 30,
+2026-11-30): não há lista de exceções, e isso não é um problema agora. W-12
+fica para uma versão mais madura do agente. Scan não aprova VEX nem release.
+*Estado:* **adiado por D-4.**
 *Aceite:* o run produz o JSON de scan ligado ao SHA e ao image ID, com versão do
 scanner e data da DB; a política de falha corresponde à decisão registrada.
 
@@ -442,10 +442,8 @@ Lote 5 (W-22..W-24)  ─┘
   declaram; registrar antes de corrigir o registro evita dois passes.
 - **Lote 4 e Lote 5 são paralelizáveis** entre si e com os demais.
 - **W-27 depende de D-6** (valor final do teto no deploy).
-- **W-12 e W-13 dependem de D-4 e D-5** (política de falha do scan; push).
-- **W-11 é paralelo e externo aos lotes**: roda no guia do owner (§1.4) e não
-  bloqueia nenhum item deste plano — mas a evidência de CI dos Lotes 2 e 3 só
-  é interpretável depois que a agenda voltar a disparar.
+- **W-12 está adiado por D-4** até uma versão mais madura do agente. W-13 era o push; o SHA já está em `origin/main`.
+- **W-11 está adiado por D-8** pelo mesmo motivo. Não bloqueia o resto deste plano. A evidência remota dos lotes 2 e 3 também espera essa retomada.
 - **W-28 está concluído** e **W-26 está concluído**; ambos saíram do caminho
   crítico. **W-25 está concluído** — é correção de registro e não altera código.
 
@@ -453,18 +451,18 @@ Lote 5 (W-22..W-24)  ─┘
 
 Nenhuma destas decisões é tomada por este plano. O registro único está no
 [tracker Stage-2](closed/01-2026-10-27-stage-2-remediation-plan.md) §8.3.
-**D-2 e D-3** estão nos itens 27 e 28. **D-1 e D-4…D-8** foram respondidas em
-2026-11-30 e estão nos itens 29–34. O tracker 01 foi concluído. D-4 não escolhe
-severidade agora: W-12 espera este plano e o guia do owner serem executados.
+**D-2 e D-3** estão nos itens 27 e 28. **D-1 e D-4…D-8** estão nos itens 29–34.
+Em 2026-11-30 Bill retomou D-4 e D-8: não há lista de exceções do Trivy, e tanto
+esse gate quanto a parada do Actions ficam para uma versão mais madura do agente.
 
 | ID | Decisão | Itens bloqueados | Consequência de não decidir |
 |---|---|---|---|
 | D-1 | Recriar os 11 containers em execução sob o teto do §8.12. Hoje todos têm `HostConfig.Memory = 0`. Nota operacional: `restart` (`broker.py:988-994`) e `update-image` **recriam** o container e aplicam o teto; `reconcile` sobre container legado **recusa** com "stopped MCP container resource limit mismatch" (`broker.py:441-443`) — comportamento intencional e já documentado. | decisão de runtime | A frota segue ilimitada; a próxima ação de `restart`/`update-image` pelo UI **muta o runtime** sob a política nova |
-| D-4 | Política do gate de Trivy na CI: qual severidade falha o build e se há exceções versionadas | W-12 | A CI continua sem scan; o critério de A-008 segue não automatizado |
+| D-4 | **Decidida.** Não há lista de exceções. Severidade e exceções só numa versão mais madura do agente. Tracker item 30 | W-12, adiado | A CI continua só com SBOM |
 | D-5 | Enviar ou não os commits locais | W-13 | O §8.12 nunca passa por CI; o gate remoto não cobre a mudança de teto |
 | D-6 | Valor final do teto no compose de deploy da IaC | W-27 | O contrato compartilhado permanece divergente entre os dois repositórios |
 | D-7 | `draft` → `manifest-approved` do manifest do AgentMail, e declaração de `*_FILE` para `AGENTMAIL_API_KEY`/`AGENTMAIL_INBOX_ID` | W-24 | O manifesto continua fora do que a própria regra do `catalog.py` aceitaria |
-| D-8 | A causa da parada da agenda de CI desde 2026-11-11 é investigada pelo owner no [guia §1.4](02-2026-10-29-stage-2-owner-actions-guide.md) (W-11); **se a causa for uma decisão de política**, ela sobe para esta lista | W-11 | O gate remoto continua parado |
+| D-8 | **Decidida.** Mesmo critério de D-4: a parada do Actions fica para uma versão mais madura do agente. Tracker item 34 | W-11, adiado | O gate remoto continua no último run de 2026-11-11 |
 
 **Regra de escalonamento.** Esta tabela guarda o estado **pendente** das
 decisões. Quando uma decisão for tomada, ela é registrada uma única vez em
@@ -530,12 +528,12 @@ os resultados e os limites, como nas seções E1–E27.
 | Estado | Itens | Observação |
 |---|---|---|
 | Concluídos | W-25, W-26, W-28 | Correções de registro e referência cruzada; nenhuma altera código de runtime. |
-| Movido | W-11 | Tarefa passa a morar no [guia do owner §1.4](02-2026-10-29-stage-2-owner-actions-guide.md); permanece listado aqui para a trilha. |
+| Adiados pelo owner | W-11, W-12 | **D-8** e **D-4**: Actions parado e gate de Trivy/exceções ficam para uma versão mais madura do agente. Não há lista de exceções. |
 | Concluídos por decisão do owner | W-21, W-07 | **D-2** (default `log_content=False`) e **D-3** (colisão residual como erro JSON-RPC em HTTP 200) foram decididas em 2026-11-30 e registradas nos itens 27 e 28 do tracker §8.3. A implementação está no código e os gates locais passam. |
 | Implementados, aguardando verificação remota | W-01, W-02, W-03, W-04, W-06, W-08, W-14, W-15, W-16, W-17, W-18 | O código existe no checkout, medido item a item, com `ruff check .` e `basedpyright` no baseline e a suíte Python igual ao HEAD limpo. Falta o gate remoto (Lote 3) e a evidência de W-05. Inventário e evidência: [tracker §8.14](closed/01-2026-10-27-stage-2-remediation-plan.md). |
 | Implementados localmente nesta revisão | W-05, W-09, W-10, W-19, W-20, W-22 | Números de observação no tracker §8.14; o smoke F2 e o job recusam `PERCIVAL_DISPOSABLE_ENGINE29`; o harness I2 entra no filtro de broker; policy `0444`, `generatedAt` e a fixture `a011` têm teste. O gate remoto ainda depende do push (D-5). |
-| Planejados | W-12, W-13, W-23, W-24, W-27 | W-12/W-13 dependem de D-4/D-5, W-27 depende de D-6, W-24 depende de D-7. W-23 continua o ensaio manual de A-012. |
-| Bloqueados por decisão | D-1, D-4…D-8 | D-2 e D-3 saíram da lista; ver §6. |
+| Planejados | W-13, W-23, W-24, W-27 | W-13 era o push; o SHA já está em `origin/main`. W-27 usa o teto de D-6. W-24 usa D-7. W-23 continua o ensaio de A-012. |
+| Sem bloqueio de decisão | D-1…D-8 | Nenhuma decisão aberta. D-4 e D-8 adiaram W-12 e W-11; não travam o resto. |
 
 A issue da WebUI **continua aberta**: W-01…W-04 estão implementados e os gates
 locais passam, mas **W-05 não tem números** de latência e contagem de discoveries
