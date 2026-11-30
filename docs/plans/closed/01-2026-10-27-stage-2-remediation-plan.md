@@ -2034,7 +2034,9 @@ Uma segunda passagem, conjuntos sobre `docs/plans/`, `docs/issues/` e o tracker,
 buscou redundância e incoerência de escopo entre os quatro documentos vivos: o
 tracker, o [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md), o
 [plano de remediação](03-2026-11-30-audit-remediation-plan.md) e a
-[issue da WebUI](../issues/2026-11-01-mcp-docker-ui-status-load-error.md).
+[issue da WebUI](../issues/closed/2026-11-01-mcp-docker-ui-status-load-error.md).
+**[Corrigido em 2026-11-30]** Bill Kopp fechou essa issue por decisão do
+operador e ela foi movida para `docs/issues/closed/`.
 
 **Redundâncias encontradas.** O guia do owner mantinha uma §1 que registrava o
 gate de CI remoto como reconciliado em 2026-10-30, quando a auditoria mediu o

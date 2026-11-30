@@ -1,10 +1,10 @@
 # WebUI não consegue carregar o status dos servidores MCP Docker
 
-- **Status:** aberta. O plano de remediação da auditoria está concluído e em `docs/plans/closed/`. W-01…W-05 estão implementados e a medição de W-05 está no tracker. D-8 adiou o gate remoto até uma versão mais madura do agente. A issue continua aberta pelos critérios de resolução da WebUI, sem esperar esse gate agora.
+- **Status:** fechada em 2026-11-30 por decisão do operador Bill Kopp. O fechamento é essa decisão; não é uma nova verificação dos quatro critérios de resolução na página. W-01…W-05 estão implementados e a medição de W-05 está no tracker. O plano de remediação está em `docs/plans/closed/`.
 - **Reportado em:** 2026-11-01
 - **Severidade proposta:** média — falha a observabilidade/gestão visual, sem evidência de que os MCPs tenham parado
 - **Área:** WebUI, rota de snapshot MCP Docker e observação do broker
-- **Correção:** [plano de remediação da auditoria](../plans/closed/03-2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05), concluído em 2026-11-30; causa em [auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md); estado medido em [tracker §8.14](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
+- **Correção:** [plano de remediação da auditoria](../../plans/closed/03-2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05), concluído em 2026-11-30; causa em [auditoria §3.2](../../audits/2026-11-30-issues-and-plans-audit.md); estado medido em [tracker §8.14](../../plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
 
 ## Sintoma
 
@@ -76,7 +76,7 @@ dessas causas está confirmada.
 ## Investigação necessária
 
 A investigação passou a ser executada como item rastreável no
-[plano de remediação da auditoria](../plans/closed/03-2026-11-30-audit-remediation-plan.md),
+[plano de remediação da auditoria](../../plans/closed/03-2026-11-30-audit-remediation-plan.md),
 Lote 1. Esta issue guarda o defeito e os critérios; o plano guarda o trabalho.
 
 | # | Passo | Item |
@@ -92,7 +92,7 @@ Lote 1. Esta issue guarda o defeito e os critérios; o plano guarda o trabalho.
 A auditoria de 2026-11-30 localizou no código um caminho de contenção que
 produz exatamente o sintoma relatado — MCPs `running`/`connected`, gateway e
 broker saudáveis e a página no alerta genérico. Detalhe em
-[auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md).
+[auditoria §3.2](../../audits/2026-11-30-issues-and-plans-audit.md).
 
 A cadeia: `_admit_mcp_request` (`broker.py:73-104`) serializa as chamadas MCP por
 servidor e retém `server.lock` por até 150 s durante uma `tools/call`; a
@@ -115,7 +115,7 @@ não o lado da observação. A regressão correspondente é o item W-04.
 ### Atualização — implementação e gates (2026-11-30)
 
 W-01…W-04 estão **implementados** no checkout, medidos item a item em
-[tracker §8.14](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md): a
+[tracker §8.14](../../plans/closed/01-2026-10-27-stage-2-remediation-plan.md): a
 observação serve o cache antes de adquirir `server.lock`, adquire o lock com
 timeout de 10 s e devolve o snapshot em cache marcado como `observationStale` com
 `observedAt`; a lista observa os servidores concorrentemente sob orçamento total
@@ -150,15 +150,16 @@ registrado no tracker §8.3.
 - Testes focados da rota e da WebUI passam; nenhuma alteração de pin/configuração
   dos MCPs é necessária para encobrir a falha. → W-04
 
-A issue só é fechada quando **todos** os critérios estiverem verificados e
-registrados no tracker Stage-2, com W-01…W-05 concluídos.
+Estes critérios eram a condição de fechamento por verificação. Em 2026-11-30
+Bill Kopp fechou a issue por decisão do operador, sem uma nova verificação
+desses quatro itens na página.
 
-## Próxima ação
+## Encerramento
 
-O [plano de remediação](../plans/closed/03-2026-11-30-audit-remediation-plan.md)
-está concluído. W-01…W-05 estão implementados e a medição de W-05 está no
-tracker. Esta issue continua aberta até os quatro critérios de resolução acima
-serem verificados no comportamento da WebUI.
+Fechada em 2026-11-30 por decisão do operador Bill Kopp. O
+[plano de remediação](../../plans/closed/03-2026-11-30-audit-remediation-plan.md)
+já estava concluído. W-01…W-05 estão implementados e a medição de W-05 está no
+tracker.
 
 A pesquisa real de Deep Research continua como validação separada e não deve ser
 repetida automaticamente por causa desta falha de UI.

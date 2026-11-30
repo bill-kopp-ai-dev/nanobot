@@ -6,7 +6,8 @@ Depende do estado registrado no passo 01 (tracker) e das decisões D-1…D-8 do
 passo 02 (guia do owner, concluído e arquivado).
 **ID / estado:** S2-NB-AR — concluído em 2026-11-30. W-23, W-24 e W-27 têm
 resultado registrado. W-11 e W-12 permanecem adiados. O overlay de deploy da
-IaC não está aplicado a nenhum host. A issue da WebUI continua aberta.
+IaC não está aplicado a nenhum host. A issue da WebUI foi fechada por
+decisão de Bill Kopp e está em `docs/issues/closed/`.
 **Checkout:** `/home/bill/Projects/nanobot`, `main` local após `a7de553f`.
 O `.obsidian/workspace.json` local fica de fora.
 **Responsável:** Bill Kopp é o único owner, trabalhador, decisor e signatário do
@@ -44,7 +45,7 @@ runtime ou promoção de release.
 | **01** — [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre: decisões, evidência, estado por ação. | Lista de tarefas executáveis. |
 | **02** — [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md) | Concluído em 2026-11-30. | Itens de código. |
 | **03** — Este plano | Execução técnica da auditoria. | Segundo registro de decisão. |
-| — — [Issue da WebUI](../../issues/2026-11-01-mcp-docker-ui-status-load-error.md) | Defeito e critérios de resolução. Continua aberta. | Plano de correção (Lote 1). |
+| — — [Issue da WebUI](../../issues/closed/2026-11-01-mcp-docker-ui-status-load-error.md) | Fechada em 2026-11-30 por decisão de Bill Kopp. | Plano de correção (Lote 1). |
 
 Um item aparece em um documento como tarefa. A decisão vive uma vez em §8.3.
 
@@ -264,5 +265,6 @@ e esse gate está adiado por D-8.
 ## 9. Encerramento
 
 O plano está concluído em 2026-11-30. W-23, W-24 e W-27 têm resultado
-registrado. W-11 e W-12 estão diferidos. A issue da WebUI não fecha por este
-plano: os critérios de resolução dela continuam próprios.
+registrado. W-11 e W-12 estão diferidos. A issue da WebUI foi fechada na mesma
+data por decisão do operador Bill Kopp, não por uma nova verificação dos
+critérios da página.

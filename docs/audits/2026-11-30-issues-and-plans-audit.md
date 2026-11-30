@@ -34,7 +34,7 @@ complementada por inspeção read-only do workspace IaC
 
 | Documento | Veredito |
 |---|---|
-| `docs/issues/2026-11-01-mcp-docker-ui-status-load-error.md` | **NÃO solucionada.** O registro está correto ao mantê-la aberta, mas dois de seus quatro critérios de resolução não estão satisfeitos. A auditoria identificou um mecanismo de causa no código que a issue ainda não registra. |
+| `docs/issues/closed/2026-11-01-mcp-docker-ui-status-load-error.md` | **NÃO solucionada** na data desta auditoria: dois dos quatro critérios não estavam satisfeitos. **[Fechada em 2026-11-30]** por decisão do operador Bill Kopp e movida para `docs/issues/closed/`. |
 | `docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md` | **Executado substancialmente; registro desatualizado.** 8 das 12 ações estão confirmadas no código, 4 parciais, 0 refutadas. O que resta são lacunas reais (não falsas alegações) mais afirmações do tracker que não reproduzem mais. |
 | `docs/plans/closed/02-2026-10-29-stage-2-owner-actions-guide.md` | **Executado.** As 6 ações do owner estão executadas ou superadas. Duas afirmações estão defasadas em relação ao estado atual da IaC e do índice. |
 
