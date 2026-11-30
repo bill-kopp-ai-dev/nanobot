@@ -48,7 +48,7 @@ vivos são lidos e executados nesta ordem:
 |---|---|---|---|
 | **01** | [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre: o que já foi decidido, os critérios e onde a evidência é registrada. | **Concluído em 2026-11-30.** Permanece a referência das decisões. |
 | **02** | [guia de ações do owner](02-2026-10-29-stage-2-owner-actions-guide.md) | Decisões do owner e vínculo do SHA C01/C03. D-4 e D-8 ficam para uma versão mais madura do agente. | **Concluído em 2026-11-30.** |
-| **03** | [plano de remediação](03-2026-11-30-audit-remediation-plan.md) | Execução técnica: W-01…W-28, com a ordem interna na §5 do próprio plano (Lote 2 antes do Lote 3; Lote 1 antes do Lote 6; Lotes 4 e 5 paralelizáveis). | Depois das decisões D-1…D-8 que o destravam. |
+| **03** | [plano de remediação](03-2026-11-30-audit-remediation-plan.md) | Execução técnica: W-01…W-28. W-11 e W-12 ficam adiados. | **Concluído em 2026-11-30.** |
 
 **Por que esta ordem.** O passo 02 precede o 03 em conteúdo, não em tempo: as
 decisões D-1…D-8 destravam itens concretos do passo 03 (D-1→W-21/D-1, D-2→W-21,

@@ -1,21 +1,22 @@
 # Plano de remediação — achados da auditoria de issues e planos (2026-11-30)
 
-**Data / revisão:** 2026-11-30 / 1.2 — revisado contra o checkout e o tracker
-**Posição na sequência de execução:** **03 de 03** — execução técnica. Depende do
-estado registrado no passo 01 (tracker) e das decisões D-1…D-8 do passo 02
-(guia do owner, concluído e arquivado).
-**ID / estado:** S2-NB-AR — W-23, W-24 e W-27 têm resultado registrado. O
-overlay de deploy da IaC existe e não está aplicado a nenhum host.
-**Checkout:** `/home/bill/Projects/nanobot`, `main` = `origin/main` em
-`f6cfe3ad` (2026-11-30). O `.obsidian/workspace.json` local fica de fora.
+**Data / revisão:** 2026-11-30 / 1.3 — concluído.
+**Posição na sequência de execução:** **03 de 03** — execução técnica concluída.
+Depende do estado registrado no passo 01 (tracker) e das decisões D-1…D-8 do
+passo 02 (guia do owner, concluído e arquivado).
+**ID / estado:** S2-NB-AR — concluído em 2026-11-30. W-23, W-24 e W-27 têm
+resultado registrado. W-11 e W-12 permanecem adiados. O overlay de deploy da
+IaC não está aplicado a nenhum host. A issue da WebUI continua aberta.
+**Checkout:** `/home/bill/Projects/nanobot`, `main` local após `a7de553f`.
+O `.obsidian/workspace.json` local fica de fora.
 **Responsável:** Bill Kopp é o único owner, trabalhador, decisor e signatário do
 Percival, das aplicações MCP relacionadas e da infraestrutura IaC da Positronic
 Bean Labs; executor técnico: Positronic.
 **Contato:** `bill.kopp.dev@gmail.com`; site `labs.positronicbean.com` (em
 desenvolvimento).
 
-**Origem:** [auditoria de 2026-11-30](../audits/2026-11-30-issues-and-plans-audit.md).
-A evidência medida está no [tracker §8.14](closed/01-2026-10-27-stage-2-remediation-plan.md).
+**Origem:** [auditoria de 2026-11-30](../../audits/2026-11-30-issues-and-plans-audit.md).
+A evidência medida está no [tracker §8.14](01-2026-10-27-stage-2-remediation-plan.md).
 As decisões estão em §8.3, itens 27–34. O texto da §3 abaixo é o achado original;
 o quadro de fases é o estado atual.
 
@@ -40,10 +41,10 @@ runtime ou promoção de release.
 
 | Documento | Papel | Não contém |
 |---|---|---|
-| **01** — [tracker Stage-2](closed/01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre: decisões, evidência, estado por ação. | Lista de tarefas executáveis. |
-| **02** — [guia do owner](closed/02-2026-10-29-stage-2-owner-actions-guide.md) | Concluído em 2026-11-30. | Itens de código. |
+| **01** — [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre: decisões, evidência, estado por ação. | Lista de tarefas executáveis. |
+| **02** — [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md) | Concluído em 2026-11-30. | Itens de código. |
 | **03** — Este plano | Execução técnica da auditoria. | Segundo registro de decisão. |
-| — — [Issue da WebUI](../issues/2026-11-01-mcp-docker-ui-status-load-error.md) | Defeito e critérios de resolução. | Plano de correção (Lote 1). |
+| — — [Issue da WebUI](../../issues/2026-11-01-mcp-docker-ui-status-load-error.md) | Defeito e critérios de resolução. Continua aberta. | Plano de correção (Lote 1). |
 
 Um item aparece em um documento como tarefa. A decisão vive uma vez em §8.3.
 
@@ -262,6 +263,6 @@ e esse gate está adiado por D-8.
 
 ## 9. Encerramento
 
-O plano fecha quando W-23, W-24 e W-27 tiverem resultado registrado, ou quando
-o owner diferir o que restar. W-11 e W-12 já estão diferidos. A issue da WebUI
-não fecha por este plano: os critérios de resolução dela continuam próprios.
+O plano está concluído em 2026-11-30. W-23, W-24 e W-27 têm resultado
+registrado. W-11 e W-12 estão diferidos. A issue da WebUI não fecha por este
+plano: os critérios de resolução dela continuam próprios.

@@ -1,10 +1,10 @@
 # WebUI não consegue carregar o status dos servidores MCP Docker
 
-- **Status:** aberta. W-01…W-05 estão implementados e a medição de W-05 está no tracker, em `docs/plans/closed/`. O guia do owner também está em `docs/plans/closed/`; D-8 adiou o gate remoto até uma versão mais madura do agente. A issue continua aberta pelos critérios de resolução da WebUI, sem esperar esse gate agora.
+- **Status:** aberta. O plano de remediação da auditoria está concluído e em `docs/plans/closed/`. W-01…W-05 estão implementados e a medição de W-05 está no tracker. D-8 adiou o gate remoto até uma versão mais madura do agente. A issue continua aberta pelos critérios de resolução da WebUI, sem esperar esse gate agora.
 - **Reportado em:** 2026-11-01
 - **Severidade proposta:** média — falha a observabilidade/gestão visual, sem evidência de que os MCPs tenham parado
 - **Área:** WebUI, rota de snapshot MCP Docker e observação do broker
-- **Correção:** [plano de remediação da auditoria](../plans/03-2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05); causa em [auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md); estado medido em [tracker §8.14](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
+- **Correção:** [plano de remediação da auditoria](../plans/closed/03-2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05), concluído em 2026-11-30; causa em [auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md); estado medido em [tracker §8.14](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
 
 ## Sintoma
 
@@ -76,7 +76,7 @@ dessas causas está confirmada.
 ## Investigação necessária
 
 A investigação passou a ser executada como item rastreável no
-[plano de remediação da auditoria](../plans/03-2026-11-30-audit-remediation-plan.md),
+[plano de remediação da auditoria](../plans/closed/03-2026-11-30-audit-remediation-plan.md),
 Lote 1. Esta issue guarda o defeito e os critérios; o plano guarda o trabalho.
 
 | # | Passo | Item |
@@ -133,8 +133,8 @@ Python em **4 failed, 7488 passed** — as mesmas 4 falhas ambientais do HEAD li
 lista 15 s (até 8 servidores em paralelo) e leitura do browser 20 s. Um snapshot
 sem cache, com resources e prompts anunciados, faz 4 `docker attach`. A
 discovery simulada desses 4 pedidos terminou em menos de 1 s, abaixo do
-timeout de 20 s. A issue continua aberta até o gate remoto: o push é D-5, e
-W-09/W-10 já estão no checkout, ainda sem run remoto. O comportamento de
+timeout de 20 s. A issue continua aberta pelos critérios de resolução da
+WebUI. D-8 adiou o gate remoto, e ele não segura esta issue. O comportamento de
 **D-3** — 409 residual como erro JSON-RPC em HTTP 200 — está decidido e
 registrado no tracker §8.3.
 
@@ -155,10 +155,10 @@ registrados no tracker Stage-2, com W-01…W-05 concluídos.
 
 ## Próxima ação
 
-O próximo passo é a execução do Lote 1 do
-[plano de remediação](../plans/03-2026-11-30-audit-remediation-plan.md), começando
-pela contenção (W-01) e pelo teste de regressão (W-04). A medição de latência e
-discoveries (W-05) fecha a evidência do critério de 20 s.
+O [plano de remediação](../plans/closed/03-2026-11-30-audit-remediation-plan.md)
+está concluído. W-01…W-05 estão implementados e a medição de W-05 está no
+tracker. Esta issue continua aberta até os quatro critérios de resolução acima
+serem verificados no comportamento da WebUI.
 
 A pesquisa real de Deep Research continua como validação separada e não deve ser
 repetida automaticamente por causa desta falha de UI.
