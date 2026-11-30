@@ -1,12 +1,12 @@
 # Stage-2 Percival — guia do owner
 
-**Data / revisão:** 2026-11-30 / 2.2 — D-4 e D-8 adiadas até uma versão mais madura do agente.
+**Data / revisão:** 2026-11-30 / 2.3 — concluído. Fases 0–5 fechadas ou adiadas por decisão.
 **Para:** Bill Kopp, owner do Percival.
 **Papel:** só ações que exigem conta, organização, política ou decisão do owner.
 O registro das decisões e a evidência ficam no
-[tracker Stage-2](closed/01-2026-10-27-stage-2-remediation-plan.md) §8.3.
+[tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) §8.3.
 A execução técnica fica no
-[plano de remediação](03-2026-11-30-audit-remediation-plan.md).
+[plano de remediação](../03-2026-11-30-audit-remediation-plan.md).
 
 Este guia não autoriza publicação, deploy, operação em dados reais nem mutação
 de runtime. Não compartilhe senhas, tokens, chaves ou arquivos de credencial.

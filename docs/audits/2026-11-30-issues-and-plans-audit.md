@@ -36,7 +36,7 @@ complementada por inspeção read-only do workspace IaC
 |---|---|
 | `docs/issues/2026-11-01-mcp-docker-ui-status-load-error.md` | **NÃO solucionada.** O registro está correto ao mantê-la aberta, mas dois de seus quatro critérios de resolução não estão satisfeitos. A auditoria identificou um mecanismo de causa no código que a issue ainda não registra. |
 | `docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md` | **Executado substancialmente; registro desatualizado.** 8 das 12 ações estão confirmadas no código, 4 parciais, 0 refutadas. O que resta são lacunas reais (não falsas alegações) mais afirmações do tracker que não reproduzem mais. |
-| `docs/plans/02-2026-10-29-stage-2-owner-actions-guide.md` | **Executado.** As 6 ações do owner estão executadas ou superadas. Duas afirmações estão defasadas em relação ao estado atual da IaC e do índice. |
+| `docs/plans/closed/02-2026-10-29-stage-2-owner-actions-guide.md` | **Executado.** As 6 ações do owner estão executadas ou superadas. Duas afirmações estão defasadas em relação ao estado atual da IaC e do índice. |
 
 Nenhuma ação foi refutada: não há alegação de implementação que o código
 contradiga. As divergências são de **evidência desatualizada**, de **lacuna

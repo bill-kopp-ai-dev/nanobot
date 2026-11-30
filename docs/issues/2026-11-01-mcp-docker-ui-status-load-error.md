@@ -1,6 +1,6 @@
 # WebUI não consegue carregar o status dos servidores MCP Docker
 
-- **Status:** aberta. W-01…W-05 estão implementados e a medição de W-05 está no tracker, agora em `docs/plans/closed/`. A issue continua aberta até o gate remoto do SHA enviado.
+- **Status:** aberta. W-01…W-05 estão implementados e a medição de W-05 está no tracker, em `docs/plans/closed/`. O guia do owner também está em `docs/plans/closed/`; D-8 adiou o gate remoto até uma versão mais madura do agente. A issue continua aberta pelos critérios de resolução da WebUI, sem esperar esse gate agora.
 - **Reportado em:** 2026-11-01
 - **Severidade proposta:** média — falha a observabilidade/gestão visual, sem evidência de que os MCPs tenham parado
 - **Área:** WebUI, rota de snapshot MCP Docker e observação do broker

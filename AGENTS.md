@@ -67,7 +67,7 @@ The Python gateway owns agent execution, sessions, tools, memory, and security p
 ## Docker-first IaC boundaries
 
 - The current Percival campaign tracker is [Stage-2 remediation](docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md),
-  with [owner actions](docs/plans/02-2026-10-29-stage-2-owner-actions-guide.md) for external dependencies.
+  with [owner actions](docs/plans/closed/02-2026-10-29-stage-2-owner-actions-guide.md) for external dependencies.
   The former product-readiness, qualification/distribution and closed-plan files were
   removed by the operator on 2026-10-29; do not restore them or treat their old paths
   as current trackers. Deployment/production rollout/VPS remain deferred by Stage-2 §8.1.

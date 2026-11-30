@@ -42,7 +42,7 @@ que nenhum achado tenha dois donos e nenhuma decisão tenha dois registros:
 | Documento | Papel | Não contém |
 |---|---|---|
 | **01** — [tracker Stage-2](closed/01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre da campanha: decisões (R-*, D-*), evidência (E1–E27), estado por ação, política de escopo. | Lista de tarefas executáveis; checklist operacional. |
-| **02** — [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md) | Ações que exigem conta, organização, política ou decisão do **owner**: CI, quota, aprovação de conteúdo, contratos que dependem de decisão. | Itens de código executáveis pelo Positronic; narrativa histórica já superada. |
+| **02** — [guia do owner](closed/02-2026-10-29-stage-2-owner-actions-guide.md) | Concluído em 2026-11-30. Decisões no tracker; D-4 e D-8 adiadas até uma versão mais madura do agente; SHA `bf9c252…` vinculado. | Itens de código executáveis pelo Positronic. |
 | **03** — Este plano | Itens de **execução técnica** derivados da auditoria, com as decisões reservadas ao owner apontadas para o tracker. | Decisões tomadas; evidência de execução (que vive no tracker). |
 | — — [Issue da WebUI](../issues/2026-11-01-mcp-docker-ui-status-load-error.md) | Registro do defeito e dos seus critérios de resolução. | Investigação e plano de correção — que vivem no Lote 1 deste plano. |
 
@@ -61,7 +61,7 @@ pendente.
 | Percival (este checkout) | W-01…W-10, W-12…W-23, W-25, W-26, W-28 | Código, testes, CI, docs e compose do produto. |
 | `pblabs-mcp-index` (externo) | W-24 | Manifesto do AgentMail; repo do índice, não deste. |
 | IaC (externo) | metade de W-27 | Cópia do contrato compartilhado e compose de deploy; repo da IaC. |
-| Conta/organização do owner | W-11 | Movido para o [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md) §1.4. |
+| Conta/organização do owner | W-11 | Adiado por D-8 no [guia do owner](closed/02-2026-10-29-stage-2-owner-actions-guide.md), agora em `closed/`. |
 
 Itens em repositório externo produzem **contrato compartilhado**, nunca cópia de
 código do produto (limite de arquitetura do `AGENTS.md`). A evidência de
@@ -130,7 +130,7 @@ cobre o harness de A-002 (`ci.yml:118`); a CI não tem Trivy, só SBOM
 (`ci.yml:379-390`); e os 4 commits locais nunca foram enviados.
 → Itens W-09, W-10, W-11, W-12, W-13. A causa da parada da agenda depende de
 quota/faturamento e de política de organização — acesso do owner — e por isso o
-item W-11 foi transferido para o [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md)
+item W-11 foi transferido para o [guia do owner](closed/02-2026-10-29-stage-2-owner-actions-guide.md)
 §1.4, sem perder o vínculo com esta causa.
 
 **C4 — Cobertura de aceite ausente.** Duas ações fecham por declaração, sem
