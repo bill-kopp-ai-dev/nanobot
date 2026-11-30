@@ -4,8 +4,10 @@
 **Posição na sequência de execução:** **03 de 03** — execução técnica. Depende do
 estado registrado no passo 01 (tracker) e das decisões D-1…D-8 do passo 02
 (guia do owner); a ordem interna dos lotes está na §5.
-**ID / estado:** S2-NB-AR (remediação de auditoria) — planejado; nenhum item de
-código executado (W-25, W-26 e W-28 concluídos: correções de registro)
+**ID / estado:** S2-NB-AR (remediação de auditoria) — em execução parcial; W-25,
+W-26 e W-28 concluídos (correções de registro) e W-01…W-04, W-06…W-08 e
+W-14…W-18 implementados no worktree, sem commit e com gates quebrados
+(§9.1).
 **Checkout executor:** `/home/bill/Projects/nanobot`, `main`, HEAD `558370f4`
 **Responsável:** Bill Kopp é o único owner, trabalhador, decisor e signatário do
 Percival, das aplicações MCP relacionadas e da infraestrutura IaC da Positronic
@@ -519,8 +521,11 @@ os resultados e os limites, como nas seções E1–E27.
 |---|---|---|
 | Concluídos | W-25, W-26, W-28 | Correções de registro e referência cruzada; nenhuma altera código de runtime. |
 | Movido | W-11 | Tarefa passa a morar no [guia do owner §1.4](02-2026-10-29-stage-2-owner-actions-guide.md); permanece listado aqui para a trilha. |
-| Planejados | W-01…W-10, W-12…W-24, W-27 | Aguardam execução; W-12/W-13 dependem de D-4/D-5, W-27 depende de D-6, W-24 depende de D-7. |
-| Bloqueados por decisão | D-1…D-8 | Nenhuma antecipada; ver §6. |
+| Implementados no worktree, sem commit e com gates quebrados | W-01, W-02, W-03, W-04, W-06, W-07, W-08, W-14, W-15, W-16, W-17, W-18 | O código existe no checkout, medido item a item, mas `ruff check .` e `basedpyright` falham e 3 testes de `test_loop_session_policy.py` regrediram por conta da mudança de default de `log_content`. W-07 e a mudança de default expressam as opções de **D-3** e **D-2**, que **não estão registradas** no tracker §8.3. Inventário, evidência e atribuição por A/B: [tracker §8.14](01-2026-10-27-stage-2-remediation-plan.md). |
+| Planejados | W-05, W-09, W-10, W-12, W-13, W-19, W-20, W-22, W-23, W-24, W-27 | W-05/W-09/W-10 são os que fecham o gate remoto e o critério de 20 s da issue; W-12/W-13 dependem de D-4/D-5, W-27 depende de D-6, W-24 depende de D-7. |
+| Bloqueados por decisão | D-1…D-8 | Nenhuma antecipada no código commitado; D-2 e D-3 estão expressas no worktree sem registro. Ver §6. |
 
 A issue da WebUI **continua aberta**: a causa provável foi localizada (auditoria
-§3.2), mas nenhum dos quatro critérios de resolução está verificado.
+§3.2), W-01…W-04 estão implementados no worktree, mas nenhum dos quatro critérios
+de resolução está verificado — W-05 não tem números registrados, e os gates
+locais de lint/tipo/teste não fecham.

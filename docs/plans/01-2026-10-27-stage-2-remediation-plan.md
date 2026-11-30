@@ -1,7 +1,8 @@
 # Stage-2 — Remediação do Percival (`nanobot`)
 
-**Data / revisão:** 2026-11-30 / 2.2 — revisão conjunta dos documentos de plano,
-teto de memória dos contêineres MCP (§8.12) e auditoria de issues e planos (§8.13).
+**Data / revisão:** 2026-11-30 / 2.3 — revisão conjunta dos documentos de plano,
+teto de memória dos contêineres MCP (§8.12), auditoria de issues e planos (§8.13) e
+reconciliação com o estado real do código em worktree (§8.14).
 **ID / estado:** S2-NB / em execução; aceite local parcial.
 **Posição na sequência de execução:** **01 de 03** — registro mestre. Comece por
 aqui e mantenha aberto durante toda a execução: é onde ficam as decisões já
@@ -174,6 +175,12 @@ preservados. Não há requisito de estimar esforço, custo ou prazo (`R-03`).
 - [ ] Runtime real só pela interface suportada, após revisão/CAS e backup. Uma
   autorização explícita de Bill pode cobrir a operação e seus pré-requisitos em um
   único registro; push de código não implica deploy/publicação.
+- [ ] **Fechar o trabalho em andamento no worktree.** Em 2026-11-30 o checkout carregava
+  24 arquivos modificados e 1 novo, sem commit, com `ruff check .` e `basedpyright`
+  falhando e 3 regressões de teste atribuíveis à mudança de default de `log_content`.
+  O inventário item a item, a atribuição por A/B e a lista do que segue aberto estão
+  na §8.14. Este item fecha quando D-2/D-3 estiverem registradas em §8.3, os gates
+  locais voltarem a zero e o trabalho for commitado.
 
 Evidências locais podem fechar antes de dependências externas. Uma dependência
 permanece aberta até seu resultado ser observado ou Bill decidir explicitamente
@@ -339,7 +346,7 @@ do índice local em `6a23188ef24d1beebaec7c74f2e94d9dbf6f3748` (sem remoto).
 |---|---|---|
 | A-001 | Verificada localmente | `_inspect()` falha fechado sem owner/managed-by/server-id/UUID; testes negativos e `exclude` preservam fixture sem ownership; smoke exercitou o broker em Engine 27.5.1. Nenhum container real foi alterado. |
 | A-002 | Verificada localmente e em CI remoto | Causa do 143: `docker exec` externo não encaminhava stdin ao `python -`, então `wait()` aceitava EOF/exit 0 sem executar probes e o gateway era parado durante startup. `-i` agora é encaminhado nos níveis externo/interno; env Compose é reescrito do estado corrente. Smoke final completo: TCP Engine negado no gateway, broker/controlador operantes; sem endpoint TCP publicado no host. CI do SHA `9735441c` passou no run #64, incluindo smoke MCP com Engine 27.5.1. |
-| A-003 | Verificada localmente | Logs INFO só registram metadados; canários de argumentos/conteúdo ausentes; full pytest preserva transcript privado e resultados de tool. Política bill: sem opt-in de conteúdo. |
+| A-003 | Verificada localmente | Logs INFO só registram metadados; canários de argumentos/conteúdo ausentes; full pytest preserva transcript privado e resultados de tool. Política bill: sem opt-in de conteúdo. **[Corrigido em 2026-11-30]** O worktree não commitado passa a default `SessionPolicy.log_content = False` (`nanobot/session/manager.py:170`), alinhando o código com essa política — mas essa mudança **é a decisão D-2**, que segue **não registrada** em §8.3, e produz 3 regressões em `tests/agent/test_loop_session_policy.py`. Ver §8.14. |
 | A-004 | Aceite local; provenance map gerado; gates de release pendentes | Fallback/download HKUDS removido; wheel candidate Linux x64, build TUI e PTY smoke passaram localmente com Bun 1.4.4. Foi gerado mapa Git file/hunk de 91 arquivos/2.516 hunks para o SHA `51a5d382` em `docs/provenance/tui-lineage-51a5d382.md`. O mapa preserva os autores/commits registrados por Git; não é opinião jurídica. No run #64 a job TUI foi skipped pelo filtro de paths; B13 continua revisão/assinatura de Bill e não houve publicação. |
 | A-005 | Verificada localmente | `save_config` força 0600 em toda substituição, inclusive config existente permissiva; backup root/diretórios 0700 e manifest 0600. Fixture validou 0644→0600 e modos de backup; smoke final verificou reparo do config sintético; nenhum arquivo real foi alterado. |
 | A-006 | Verificada localmente e em CI remoto | Corrigidos timeout de startup do teste concorrente, igualdade float de TTL, dois títulos de documento rebrandados para `Percival` e lint do D9; CI alinhado para `ruff check .`. Python 3.14/coverage, Python 3.12 compatibilidade e Arch passaram no run #64; WebUI/TUI foram skipped pelo filtro de paths, com gates locais registrados acima. |
@@ -347,7 +354,7 @@ do índice local em `6a23188ef24d1beebaec7c74f2e94d9dbf6f3748` (sem remoto).
 | A-008 | Scan do candidato exato concluído; postura aprovada para o artefato citado | Gateway e broker foram construídos em worktree limpo do SHA `51a5d382` e exportados para TAR. Trivy 0.76.1, DB `UpdatedAt 2026-10-29T13:09:46Z`: 1 MEDIUM `CVE-2026-49138` no gateway (`nanobot-ai 0.1.0`, fix indicado `0.2.1`); broker sem CVEs. Scan também não reportou segredos nem misconfigurations (0 arquivos de configuração detectados). SBOMs CycloneDX 1.7: 237 componentes gateway, 46 broker. Bill aprovou `not_affected / vulnerable_code_not_present` em 2026-10-29 apenas para gateway image ID `sha256:1fef7c37…`; decisão registrada em E12 e artefato OpenVEX owner-approved. Sem promoção ou autorização de release. |
 | A-009 | Integração local e aprovação dos seis manifests concluídas; distribuição e aquisição fora do escopo atual | Índice continua local em `/home/bill/Projects/pblabs-mcp-index`, sem remote e com catálogo vazio. Bill aprovou os seis manifests para metadata/perfis; seu estado `manifest-approved` não significa release aprovada nem catálogo elegível. Integração manager/broker, policy independente read-only, aquisição limitada por digest/plataforma, migração CAS e export foram testados localmente. Claim no MCP Registry, publicação/migração do índice, publicação de imagens/releases, digests reais e pulls/instalações ficam explicitamente fora deste plano e exigem novo escopo/autorização futura. Nenhum MCP real foi adquirido ou instalado. |
 | A-010 | Bridge revalidada localmente; pós-deploy pendente | Notes e bridge resources/prompts passaram em DinD e no candidato limpo documentado; na revisão atual, 190 testes `test_broker.py`, `test_contract.py` e `test_mcp_tool.py` passaram no checkout. Run #64/SHA `9735441c` permanece evidência CI histórica; não houve novo CI autenticado. O teste completo do MCP diretamente pelo agente requer deploy autorizado e alvo que Bill confirmará depois. Streaming, resource templates e cancelamento seguem fora do escopo acordado. |
-| A-011 | Integração local ao entrypoint canônico concluída; instalação de bundle P0-C ainda não implementada | IaC tem `scripts/preflight.py` e novo `bootstrap/install.sh`, que executa o bundle local sob claim/lock do daemon; teste de integração comprova encaminhamento de argumentos e recusa de outra instalação antes de executar o payload. Fixture Percival permanece em `tests/mcp_docker/fixtures/a011/`. Testes IaC: 2 passed; `bash -n` e `git diff --check` passaram. Não há fetch, validação ou instalação real de bundle nem mutação de daemon real. |
+| A-011 | Integração local ao entrypoint canônico concluída; instalação de bundle P0-C ainda não implementada | IaC tem `scripts/preflight.py` e novo `bootstrap/install.sh`, que executa o bundle local sob claim/lock do daemon; teste de integração comprova encaminhamento de argumentos e recusa de outra instalação antes de executar o payload. Fixture Percival permanece em `tests/mcp_docker/fixtures/a011/`. Testes IaC: 2 passed; `bash -n` e `git diff --check` passaram. Não há fetch, validação ou instalação real de bundle nem mutação de daemon real. **[Corrigido em 2026-11-30]** Os testes da IaC são **5**, não 2 (`python -m unittest discover -s tests -p 'test_preflight.py'`), e o `bundle.py` com fetch/attestation existe; falta a instalação em host real. A condição "produto testa o contrato que controla" segue **pela metade**: nenhum teste do Percival consome `tests/mcp_docker/fixtures/a011/consumer.py` (W-22). |
 | A-012 | Encerrada nesta fase com aceite fixture-only | DinD isolado validou chamada em voo, SIGTERM/drain e restart/reconcile (§6.2). Bill decidiu manter em fixtures até necessidade operacional concreta; não fazer ensaio real agora. Se surgir necessidade, definir alvo, janela, carga, backup, critério de parada e autorização do owner antes de executar. |
 
 #### E11 — CI remoto do Percival (2026-10-29)
@@ -1536,7 +1543,8 @@ falhou no startup por problema do arquivo de workflow, enquanto run #67 no SHA
 `5e6b2b68` passou inclusive TUI/WebUI. **[Corrigido em 2026-11-30]** Esse estado de
 CI é histórico: o último run verde é `43009954018` (2026-11-11, SHA `2e7d7f74`),
 6 dos 10 últimos agendados falharam no job `MCP Docker broker smoke (Engine
-27.5.1)` e não há run desde 2026-11-11. A-011 integrou preflight ao entrypoint
+27.5.1)` e não há run desde 2026-11-11. **[Corrigido em 2026-11-30]** O checkout
+tinha **6** commits locais não enviados, não 4. A-011 integrou preflight ao entrypoint
 `bootstrap/install.sh`; o bundle P0-C completo (aquisição/autenticação/validação) ainda
 não existe e não foi instalado. **[Corrigido em 2026-11-30]** `scripts/bundle.py`
 **existe** na IaC (HEAD `0cf089b`), com fetch, verificação de attestation e
@@ -1546,6 +1554,10 @@ decisão de Bill. E16 registra o novo par local, o VEX owner-approved do gateway
 `sha256:5303c329…` e o smoke integrado DinD concluído. `V-PILOT` está parcial: a
 primeira rodada em sessão ativa foi inconclusiva (E25); falta repetir no candidato E16
 com image IDs confirmados e vault sintético isolado.
+**[Corrigido em 2026-11-30]** O worktree não commitado implementa W-01…W-04,
+W-06…W-08 e W-14…W-18, mas falha em `ruff check .`, `basedpyright` e 3 testes, e
+as opções de **D-2** e **D-3** nele expressas **não estão registradas** nesta
+seção. Detalhe e atribuição por A/B na §8.14.
 O primeiro artefato de imagem deve ser `linux/amd64` com runtime Debian stable slim; o
 candidato limpo com OpenSSH backport e hardening broker, SBOMs e scans está em E21.
 VEXs PURL-scoped E21 para OpenSSH, utilitários ausentes e mitigações de mount estão
@@ -1954,6 +1966,10 @@ registro mestre da campanha e o lugar de decisão e evidência; o plano de
 remediação é subordinado e não o substitui. Nada foi executado nesta auditoria:
 nenhum arquivo de runtime alterado, nenhuma imagem construída ou publicada, e
 nenhuma decisão de owner antecipada.
+**[Corrigido em 2026-11-30]** A afirmação "nenhuma decisão de owner antecipada"
+vale para esta auditoria e para o código commitado; ela **não** vale para o
+worktree não commitado, que implementa as opções de D-2 e D-3 sem que as
+decisões estejam registradas em §8.3. Ver §8.14.
 
 #### Revisão conjunta dos três documentos de plano (2026-11-30)
 
@@ -2035,3 +2051,123 @@ publicada, nenhum contêiner foi recriado e nenhuma decisão de owner foi
 antecipada. As correções de registro não substituem evidência: a causa da parada
 da agenda de CI (W-11) continua **não investigada** e as oito decisões D-1…D-8
 continuam pendentes do owner.
+**[Corrigido em 2026-11-30]** Esta frase vale para o **passo de reconciliação dos
+documentos**. O worktree do checkout carregava, na mesma data, 24 arquivos
+modificados e 1 novo, sem commit, com D-2 e D-3 implementadas no código e ainda
+não registradas em §8.3. Ver §8.14.
+
+### 8.14 Reconciliação com o estado real do código (2026-11-30)
+
+Esta seção registra o estado real do checkout, medido por execução, e substitui a
+suposição de que o worktree estava limpo. É **evidência**, não decisão: as decisões
+continuam em §8.3 e os itens executáveis no
+[plano de remediação](03-2026-11-30-audit-remediation-plan.md).
+
+**Estado do checkout.** HEAD `c60fe27c` (`docs(plans): number the plan files by
+recommended execution sequence`), **6 commits à frente de `origin/main`**
+(`c60fe27c`, `bc8c3aeb`, `558370f4`, `9d48c9c8`, `73cfe894`, `25fc908b`) — nenhum
+enviado. O worktree carrega **24 arquivos modificados e 1 arquivo novo não
+rastreado** (`tests/mcp_docker/test_broker_observation.py`), com ~1.024 linhas
+adicionadas. Nada disso foi commitado, enviado, publicado ou executado em runtime.
+
+**O que o worktree implementa.** Mapeamento medido contra o código, não inferido
+do plano:
+
+| Item | Implementação verificada | Onde |
+|---|---|---|
+| W-01 | cache consultado **antes** de adquirir `server.lock`; aquisição limitada a 10 s; snapshot obsoleto marcado (`observationStale`, `observedAt`); lista observa os servidores concorrentemente sob orçamento total de 15 s | `broker.py:791-821`, `broker.py:758-789`, `service.py:188-231` |
+| W-02 | falha classificada em 5 classes (401, timeout, 5xx, transporte, resposta inválida), cada uma com mensagem própria; o snapshot anterior permanece visível e marcado como desatualizado | `webui/src/lib/api.ts:835-866`, `McpContainersPage.tsx:51-66` |
+| W-03 | rota isola a falha do manager: `DomainError` mantém seu status, `BrokerUnavailableError` → 503, `BrokerRejectedError`/`BrokerError` → 502, com `{error:{reason,message}}` sanitizado | `settings_routes.py:409-423` |
+| W-04 | regressão de contenção: cache fresco sem lock, snapshot obsoleto com lock ocupado, `unknown` sem cache, chamada seguinte ainda funciona, orçamento dentro do budget do browser | `tests/mcp_docker/test_broker_observation.py` (5 testes) |
+| W-06 | `initialize` fora da deduplicação de "request already in flight" | `broker.py:87-94` |
+| W-07 | colisão residual responde **200 com erro JSON-RPC `-32000`**, em vez de 409 | `broker.py:130-134`, `broker.py:1284-1291` |
+| W-08 | sessão atribuída pelo broker antes da admissão; id estável por conexão | `broker.py:1199-1207` |
+| W-14 | `tools/list` paginado por `nextCursor`; cursor repetido é rejeitado | `broker.py:639-666` |
+| W-15 | falha de transporte propagada; "capacidade ausente" continua ausente | `broker.py:708-724` |
+| W-16 | `subprocess.TimeoutExpired` no encerramento do attach marca `transport_uncertain` | `broker.py:612-621` |
+| W-17 | `recover` recusa por ownership **antes** de gravar o store | `broker.py:996-1006` |
+| W-18 | `_start_stopped` aplica o predicado completo, incluindo `instance-id` | `broker.py:257-269`, `broker.py:451` |
+| W-20 | `generatedAt` em UTC no inventário | `inventory.py:283` |
+
+**Gates medidos no worktree (2026-11-30).**
+
+| Gate | Resultado |
+|---|---|
+| `pytest tests/mcp_docker/ -q` | 157 passed |
+| `bun run test -- src/tests/mcp-containers.test.tsx` | 26 passed |
+| `ruff check .` | **falha** — `F401` `time` importado e não usado em `nanobot/mcp_docker/service.py:15` |
+| `basedpyright nanobot` | **8 erros novos**, todos em `nanobot/webui/settings_routes.py:413-422` |
+| `pytest tests/ -q` (suíte completa, worktree) | 17 failed, 7472 passed, 50 skipped |
+| `pytest tests/ -q` (suíte completa, HEAD limpo) | 14 failed, 7457 passed, 50 skipped |
+
+Os erros de tipo são estruturais, não cosméticos: o `Callable` injetado em
+`settings_routes.py:242` é `Callable[[dict[str, Any]], Response]`, **sem o
+parâmetro `status`**, embora o runtime injete `http_json_response`, que o aceita.
+O HEAD limpo dava **0** erros no mesmo arquivo; o total da árvore foi de 1350 para
+1358. O CI roda `basedpyright` sobre `nanobot` inteiro (`ci.yml:205`), então este
+gate falha no remoto.
+
+**Atribuição das regressões (A/B no mesmo subset e na mesma máquina).** A
+diferença da suíte completa é de **3 falhas** (17 contra 14), e o subset
+`tests/agent/test_loop_session_policy.py` + `tests/cli/test_session_startup.py` +
+`tests/cli/test_commands.py` reproduz a mesma diferença: HEAD limpo = **13**
+falhas; worktree = **16**. As 3 adicionais são
+`test_session_worker_errors_keep_private_content_out_of_logs[runner-False|discard-False|queue-False]`:
+a aserção `all(r["exception"] is None for r in errors) is private`
+(`tests/agent/test_loop_session_policy.py:269`) pressupõe que uma sessão
+persistente registre a exceção; com `SessionPolicy.log_content` default `False`
+(`nanobot/session/manager.py:170`), `loop.py:1497-1499` deixa de anexá-la.
+**Causa raiz: a mudança de default, que é a decisão D-2.**
+
+**As demais 14 falhas não são do worktree** — confirmado por A/B e por execução
+isolada:
+
+- `tests/cli/test_session_startup.py::test_startup_rejects_nested_sessions_before_writing_files`
+  (10) — falha igualmente no HEAD limpo e no worktree, e **varia entre execuções**
+  (uma execução limpa deu 4 falhas totais, outra deu 14, porque a contagem depende
+  da largura do terminal em vigor). É instabilidade de **largura de terminal**: a
+  asserção compara o caminho de `sessions` com a saída do Rich, que quebra a linha
+  conforme a largura. Com `COLUMNS=200` passa 13/13; com largura menor e `basetemp`
+  mais longo, falha. Não é regressão de produto.
+- `tests/cli/test_commands.py::test_webui_foreground_*` (3) e
+  `tests/channels/test_channel_setup.py` (1) — ambiente: o build do WebUI escreve
+  em `nanobot/web/dist/assets`, que é `root:root` e não gravável pelo usuário.
+
+**Duas opções reservadas ao owner estão implementadas no código e ainda não
+registradas.** O worktree expressa uma escolha, não uma aprovação:
+
+- `SessionPolicy.log_content` default `True` → `False`
+  (`nanobot/session/manager.py:170`) — corresponde à **D-2**;
+- 409 → 200 com erro JSON-RPC (`broker.py:1284-1291`) — corresponde à **D-3**.
+
+As duas decisões continuam **pendentes em §8.3**. A afirmação do §8.13 de que
+"nenhuma decisão de owner foi antecipada" vale para os **documentos** e para o
+**código commitado**; esta seção a corrige quanto ao **worktree não commitado**.
+
+**Itens que permanecem abertos.**
+
+| Item | Estado verificado |
+|---|---|
+| W-05 | sem números de latência e contagem de discoveries no tracker; o critério de 20 s da issue segue sem evidência |
+| W-09 | o caminho de CI ainda relaxa o gate de Engine: `scripts/percival-f2-docker-smoke.sh:52,70,78` passa `PERCIVAL_DISPOSABLE_ENGINE29=1` ao gateway e ao broker, enquanto o job verifica 27.5.1 (`ci.yml:487-489`) |
+| W-10 | o filtro de paths do CI casa `scripts/percival-f2-*` para `docker_required`/`mcp_broker_required`, mas o harness de A-002 (`scripts/percival-i2-runtime-smoke.py`) cai apenas em `scripts/*`, que marca só `python_required` |
+| W-12 | a CI só gera SBOM (`ci.yml:379-390`); não há step de Trivy |
+| W-13 | 6 commits locais não enviados (o §8.13 ainda diz 4) |
+| W-19 | `docs/mcp-docker-acquisition-policy.example.json` está `100644` no Git e `0600` em disco; a mensagem do loader cita `0444`, mas falta o passo de provisionamento no runbook e o teste |
+| W-20 | `generatedAt` implementado; **sem teste** cobrindo o critério |
+| W-22 | nenhum teste do Percival consome `tests/mcp_docker/fixtures/a011/consumer.py` |
+| W-23 | o ensaio A-012 continua manual; `results.json` não é versionado e não há script executável |
+| W-24 | `servers/agentmail/pblabs.app.yaml` segue `review.status: draft` e não declara `AGENTMAIL_API_KEY_FILE`/`AGENTMAIL_INBOX_ID_FILE` — a própria regra de `catalog.py:264-283` o rejeitaria |
+| W-27 | a IaC tem o contrato espelhado e `scripts/check_memory_contract.py`, que roda e concorda (`gateway 2048/500 MiB`, `broker 512/128 MiB`, `PERCIVAL_MCP_MEMORY_LIMIT_MB` default `1024 MiB`), mas **não commitados**; o compose de deploy da IaC ainda não existe para receber a variável |
+
+**Estado do gate remoto — sem alteração.** O último run verde é `43009954018`
+(2026-11-11, SHA `2e7d7f74`); 6 dos 10 últimos agendados falharam no job
+`MCP Docker broker smoke (Engine 27.5.1)`; não há run desde 2026-11-11, com Actions
+habilitado e workflow `active`. **W-09 é o que mantém esse job vermelho**; W-06
+elimina a colisão que hoje o derruba.
+
+**Ordem de retomada sugerida.** (1) registrar D-2 e D-3 em §8.3; (2) corrigir os
+dois gates quebrados — remover o import `time` e alinhar o tipo do `json_response`
+injetado, com a reconciliação da asserção de `test_loop_session_policy.py`
+conforme a decisão; (3) fechar W-05, W-09 e W-10; (4) commit e push (D-5), e só
+então reavaliar o gate remoto.
