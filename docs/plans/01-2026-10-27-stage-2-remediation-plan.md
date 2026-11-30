@@ -3,6 +3,9 @@
 **Data / revisão:** 2026-11-30 / 2.2 — revisão conjunta dos documentos de plano,
 teto de memória dos contêineres MCP (§8.12) e auditoria de issues e planos (§8.13).
 **ID / estado:** S2-NB / em execução; aceite local parcial.
+**Posição na sequência de execução:** **01 de 03** — registro mestre. Comece por
+aqui e mantenha aberto durante toda a execução: é onde ficam as decisões já
+tomadas, o estado por ação e o destino da evidência.
 **Checkout executor:** `/home/bill/Projects/nanobot`.
 **Responsável:** Bill Kopp é o único owner, trabalhador, decisor e signatário do
 Percival, das aplicações MCP relacionadas e da infraestrutura IaC da Positronic
@@ -31,6 +34,29 @@ somente os planos ativos vigentes. Referências legadas permanecem como proveni�
 não como trackers ativos. As ações técnicas sem encaminhamento permanecem abertas até
 terem dependência e resultado rastreáveis; Bill continua owner único, sem exigir novo
 owner ou aceite duplicado e sem recriar trackers.
+
+### 1.1 Sequência de execução dos documentos de plano
+
+O prefixo numérico no nome do arquivo indica a **posição na sequência de
+execução**, não a ordem interna de cada documento. Os três documentos de plano
+vivos são lidos e executados nesta ordem:
+
+| # | Documento | Papel na execução | Quando |
+|---|---|---|---|
+| **01** | [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre: o que já foi decidido, o que está pendente, os critérios e onde a evidência é registrada. | Primeiro, e **aberto durante toda a execução**. |
+| **02** | [guia de ações do owner](02-2026-10-29-stage-2-owner-actions-guide.md) | Só o que exige conta, organização, política ou decisão do owner: as decisões D-1…D-8 e a agenda de CI (W-11). | **Em paralelo com o passo 03.** |
+| **03** | [plano de remediação](03-2026-11-30-audit-remediation-plan.md) | Execução técnica: W-01…W-28, com a ordem interna na §5 do próprio plano (Lote 2 antes do Lote 3; Lote 1 antes do Lote 6; Lotes 4 e 5 paralelizáveis). | Depois das decisões D-1…D-8 que o destravam. |
+
+**Por que esta ordem.** O passo 02 precede o 03 em conteúdo, não em tempo: as
+decisões D-1…D-8 destravam itens concretos do passo 03 (D-1→W-21/D-1, D-2→W-21,
+D-4→W-12, D-5→W-13, D-6→W-27, D-7→W-24), e a única ação aberta do guia — W-11,
+restaurar a agenda de CI — é pré-requisito para que a evidência remota do Lote 3
+seja interpretável. O passo 01 vem antes porque é dele que se descobre o que já
+foi decidido, para não reabrir decisão nem repetir evidência.
+
+**Nenhum passo bloqueia o próximo.** O passo 02 não trava o 03: os itens que
+não dependem de decisão (W-01…W-05, W-06…W-10, W-14…W-20, W-22, W-23) podem
+começar assim que as decisões que os afetam forem tomadas, item a item.
 
 ## 2. Preparação obrigatória da execução
 
@@ -366,7 +392,7 @@ coordenador IaC. O relatório de itens abertos de 2026-10-28 e o guia de ações
 owner são fontes de contexto; decisões posteriores listadas na seção 8.3 deste tracker
 prevalecem onde houver divergência. Critérios e evidência precisam ser revalidados
 antes de declarar aceite. Para detalhes operacionais de CI, manager, contratos e
-preflight da IaC, ver o [guia de ações do owner](2026-10-29-stage-2-owner-actions-guide.md).
+preflight da IaC, ver o [guia de ações do owner](02-2026-10-29-stage-2-owner-actions-guide.md).
 
 ### 8.1 Regras de execução e fronteiras
 
@@ -381,10 +407,10 @@ preflight da IaC, ver o [guia de ações do owner](2026-10-29-stage-2-owner-acti
   desnecessária de testes se as fontes/evidências permanecerem aplicáveis.
 - **Registro mestre, não lista de tarefas.** Este tracker guarda decisão,
   evidência e estado por ação. O trabalho executável da campanha mora nos
-  documentos de execução: o [plano de remediação da auditoria](2026-11-30-audit-remediation-plan.md)
+  documentos de execução: o [plano de remediação da auditoria](03-2026-11-30-audit-remediation-plan.md)
   (W-01…W-28, achados de 2026-11-30) e os lotes E0–E9 da §8.2 abaixo. As
   **ações do owner** — o que exige conta, organização, política ou decisão
-  dele — estão no [guia do owner](2026-10-29-stage-2-owner-actions-guide.md).
+  dele — estão no [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md).
   Um item de tarefa não é registrado duas vezes: a §8.2 e o guia descrevem
   o que foi executado e o que exige o owner, não uma segunda lista.
 - O push de código ao `main` em `51a5d382` foi explicitamente solicitado por Bill e
@@ -1922,7 +1948,7 @@ o runtime registrado em §8.7/§8.11 estão desatualizados. A lista completa est
 em §4.2 da auditoria.
 
 **Encaminhamento.** O plano de execução dos achados é o
-[plano de remediação da auditoria](2026-11-30-audit-remediation-plan.md), com 28
+[plano de remediação da auditoria](03-2026-11-30-audit-remediation-plan.md), com 28
 itens em 6 lotes e 8 decisões reservadas ao owner. Este tracker permanece o
 registro mestre da campanha e o lugar de decisão e evidência; o plano de
 remediação é subordinado e não o substitui. Nada foi executado nesta auditoria:
@@ -1933,8 +1959,8 @@ nenhuma decisão de owner antecipada.
 
 Uma segunda passagem, conjuntos sobre `docs/plans/`, `docs/issues/` e o tracker,
 buscou redundância e incoerência de escopo entre os quatro documentos vivos: o
-tracker, o [guia do owner](2026-10-29-stage-2-owner-actions-guide.md), o
-[plano de remediação](2026-11-30-audit-remediation-plan.md) e a
+tracker, o [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md), o
+[plano de remediação](03-2026-11-30-audit-remediation-plan.md) e a
 [issue da WebUI](../issues/2026-11-01-mcp-docker-ui-status-load-error.md).
 
 **Redundâncias encontradas.** O guia do owner mantinha uma §1 que registrava o
@@ -1984,6 +2010,25 @@ uma única vez em §8.3 deste tracker.
 - **Issue da WebUI atualizada** com a causa provável identificada pela auditoria e
   com ponteiro para W-01…W-05; ela **continua aberta**, porque os critérios de
   resolução ainda não são verificados.
+
+**Sequência de execução numerada.** Os três documentos de plano receberam um
+prefixo numérico no nome do arquivo, indicando a posição na sequência de
+execução definida na §1.1: `01-2026-10-27-stage-2-remediation-plan.md` (este
+tracker, registro mestre), `02-2026-10-29-stage-2-owner-actions-guide.md`
+(ações do owner, em paralelo com o passo 03) e
+`03-2026-11-30-audit-remediation-plan.md` (execução técnica). O prefixo indica
+a ordem de leitura e acionamento dos documentos, não a ordem interna de cada
+um. As exceções do `.gitignore` e todas as referências — `AGENTS.md`,
+`.positronic/PROJECT.md`, os três documentos, a issue e a auditoria — foram
+atualizadas para os novos caminhos.
+
+*Pendência cross-repo:* o workspace IaC tinha três links para este tracker
+(`docs/plans/2026-10-26-iac-v1-general-plan.md` e
+`docs/plans/2026-10-27-iac-v1-stage-2-remediation-plan.md` da IaC). Eles foram
+corrigidos localmente para o novo caminho, mas o commit da IaC é uma operação
+separada, neste repositório. A linha S2-NB do plano coordenador da IaC também
+carrega valores desatualizados já corrigidos aqui — a contagem "272 passed" e
+o par de runtime antigo — e reconciliá-la é a mesma sincronização.
 
 Nenhum arquivo de runtime foi alterado, nenhuma imagem foi construída ou
 publicada, nenhum contêiner foi recriado e nenhuma decisão de owner foi

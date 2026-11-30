@@ -1,6 +1,9 @@
 # Stage-2 Percival — guia do owner para destravar dependências
 
 **Data / revisão:** 2026-11-30 / 2.0 — revisão conjunta dos documentos de plano.
+**Posição na sequência de execução:** **02 de 03** — roda **em paralelo** com o
+passo 03. É aqui que ficam as decisões D-1…D-8, que destravam itens do plano de
+remediação, e a única ação aberta da campanha (W-11, agenda de CI).
 **Para:** Bill Kopp, owner do Percival e responsável pelas decisões do produto
 **Objetivo:** indicar as ações do owner necessárias para retomar os itens de S2-NB
 que dependem de CI remoto, manager autenticado, contratos comuns e execução da IaC.
@@ -11,9 +14,12 @@ decide e não é onde a evidência mora.
 
 | Onde está o quê | Documento |
 |---|---|
-| Decisões, evidência, estado por ação | [tracker Stage-2](2026-10-27-stage-2-remediation-plan.md) — §8.3 para decisões, E1–E27 para evidência |
-| Tarefas de execução técnica | [plano de remediação da auditoria](2026-11-30-audit-remediation-plan.md) — W-01…W-28 |
+| Decisões, evidência, estado por ação | **01** — [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) — §8.3 para decisões, E1–E27 para evidência |
+| Tarefas de execução técnica | **03** — [plano de remediação da auditoria](03-2026-11-30-audit-remediation-plan.md) — W-01…W-28 |
 | Verificação das afirmações contra o código | [auditoria de 2026-11-30](../audits/2026-11-30-issues-and-plans-audit.md) |
+
+A sequência completa está na §1.1 do tracker (**01** tracker → **02** este guia,
+em paralelo com **03** o plano de remediação).
 
 Este guia não concede autorização para publicação, deploy, operação em dados
 reais ou mutação de runtime. As decisões já dadas nesta campanha estão resumidas
@@ -32,7 +38,7 @@ agendados. Ver §1.1 para o estado medido e §1.4 para a ação — ela exige
 quota/faturamento e política de organização, que só o owner enxerga.
 
 **Oito decisões estão pendentes** (D-1…D-8) na §6 do
-[plano de remediação](2026-11-30-audit-remediation-plan.md): recriar os
+[plano de remediação](03-2026-11-30-audit-remediation-plan.md): recriar os
 contêineres em execução sob o teto de memória, o default de `log_content`, o
 contrato do 409 residual, a política de falha do Trivy na CI, o push dos commits
 locais, o valor do teto no compose da IaC, a promoção do manifest do AgentMail e
@@ -99,7 +105,7 @@ o gate do candidato atual.
 A falha observada é do **produto**, não do runner: o job de smoke do broker
 recebe `409 Conflict` quando dois connects concorrentes colidem na chave de
 requisição em voo do broker. A análise e a correção estão em
-[W-06…W-08](2026-11-30-audit-remediation-plan.md); o caminho de CI que relaxa o
+[W-06…W-08](03-2026-11-30-audit-remediation-plan.md); o caminho de CI que relaxa o
 gate de Engine está em W-09. Nenhuma das duas está fechada — por isso o job
 continua vermelho e intermitente.
 

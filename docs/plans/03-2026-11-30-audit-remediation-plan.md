@@ -1,6 +1,9 @@
 # Plano de remediação — achados da auditoria de issues e planos (2026-11-30)
 
 **Data / revisão:** 2026-11-30 / 1.1 — revisão conjunta dos três documentos de plano
+**Posição na sequência de execução:** **03 de 03** — execução técnica. Depende do
+estado registrado no passo 01 (tracker) e das decisões D-1…D-8 do passo 02
+(guia do owner); a ordem interna dos lotes está na §5.
 **ID / estado:** S2-NB-AR (remediação de auditoria) — planejado; nenhum item de
 código executado (W-25, W-26 e W-28 concluídos: correções de registro)
 **Checkout executor:** `/home/bill/Projects/nanobot`, `main`, HEAD `558370f4`
@@ -13,7 +16,7 @@ desenvolvimento).
 **Origem:** [auditoria de 2026-11-30](../audits/2026-11-30-issues-and-plans-audit.md).
 
 **Natureza e subordinamento.** Este plano **não** é um tracker novo e **não**
-substitui o [tracker Stage-2](2026-10-27-stage-2-remediation-plan.md), que
+substitui o [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md), que
 continua sendo o registro mestre da campanha e o lugar das decisões e da
 evidência. Este documento é o **plano de execução** dos achados da auditoria; o
 tracker o referencia em §8.13. Cada item aqui aponta para a ação de origem
@@ -36,10 +39,13 @@ que nenhum achado tenha dois donos e nenhuma decisão tenha dois registros:
 
 | Documento | Papel | Não contém |
 |---|---|---|
-| [tracker Stage-2](2026-10-27-stage-2-remediation-plan.md) | Registro mestre da campanha: decisões (R-*, D-*), evidência (E1–E27), estado por ação, política de escopo. | Lista de tarefas executáveis; checklist operacional. |
-| [guia do owner](2026-10-29-stage-2-owner-actions-guide.md) | Ações que exigem conta, organização, política ou decisão do **owner**: CI, quota, aprovação de conteúdo, contratos que dependem de decisão. | Itens de código executáveis pelo Positronic; narrativa histórica já superada. |
-| Este plano | Itens de **execução técnica** derivados da auditoria, com as decisões reservadas ao owner apontadas para o tracker. | Decisões tomadas; evidência de execução (que vive no tracker). |
-| [Issue da WebUI](../issues/2026-11-01-mcp-docker-ui-status-load-error.md) | Registro do defeito e dos seus critérios de resolução. | Investigação e plano de correção — que vivem no Lote 1 deste plano. |
+| **01** — [tracker Stage-2](01-2026-10-27-stage-2-remediation-plan.md) | Registro mestre da campanha: decisões (R-*, D-*), evidência (E1–E27), estado por ação, política de escopo. | Lista de tarefas executáveis; checklist operacional. |
+| **02** — [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md) | Ações que exigem conta, organização, política ou decisão do **owner**: CI, quota, aprovação de conteúdo, contratos que dependem de decisão. | Itens de código executáveis pelo Positronic; narrativa histórica já superada. |
+| **03** — Este plano | Itens de **execução técnica** derivados da auditoria, com as decisões reservadas ao owner apontadas para o tracker. | Decisões tomadas; evidência de execução (que vive no tracker). |
+| — — [Issue da WebUI](../issues/2026-11-01-mcp-docker-ui-status-load-error.md) | Registro do defeito e dos seus critérios de resolução. | Investigação e plano de correção — que vivem no Lote 1 deste plano. |
+
+Os números são as posições na sequência de execução, definidas na §1.1 do
+tracker. A issue não entra na sequência: ela é o defeito, não um passo.
 
 Um item aparece em **um** documento como tarefa. Cross-referência é o mecanismo de
 ligação; duplicar o item é o mecanismo de divergência. Quando uma decisão for
@@ -53,7 +59,7 @@ pendente.
 | Percival (este checkout) | W-01…W-10, W-12…W-23, W-25, W-26, W-28 | Código, testes, CI, docs e compose do produto. |
 | `pblabs-mcp-index` (externo) | W-24 | Manifesto do AgentMail; repo do índice, não deste. |
 | IaC (externo) | metade de W-27 | Cópia do contrato compartilhado e compose de deploy; repo da IaC. |
-| Conta/organização do owner | W-11 | Movido para o [guia do owner](2026-10-29-stage-2-owner-actions-guide.md) §1.4. |
+| Conta/organização do owner | W-11 | Movido para o [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md) §1.4. |
 
 Itens em repositório externo produzem **contrato compartilhado**, nunca cópia de
 código do produto (limite de arquitetura do `AGENTS.md`). A evidência de
@@ -122,7 +128,7 @@ cobre o harness de A-002 (`ci.yml:118`); a CI não tem Trivy, só SBOM
 (`ci.yml:379-390`); e os 4 commits locais nunca foram enviados.
 → Itens W-09, W-10, W-11, W-12, W-13. A causa da parada da agenda depende de
 quota/faturamento e de política de organização — acesso do owner — e por isso o
-item W-11 foi transferido para o [guia do owner](2026-10-29-stage-2-owner-actions-guide.md)
+item W-11 foi transferido para o [guia do owner](02-2026-10-29-stage-2-owner-actions-guide.md)
 §1.4, sem perder o vínculo com esta causa.
 
 **C4 — Cobertura de aceite ausente.** Duas ações fecham por declaração, sem
@@ -252,7 +258,7 @@ faturamento de Actions, política da organização, estado de inatividade do
 repositório, validade do cron e qualquer evento de organização. Restaurar a
 agenda.
 *Aceite:* um run agendado dispara e conclui; a causa está registrada no tracker.
-*Dono da tarefa:* **[guia do owner §1.4](2026-10-29-stage-2-owner-actions-guide.md)** —
+*Dono da tarefa:* **[guia do owner §1.4](02-2026-10-29-stage-2-owner-actions-guide.md)** —
 a verificação de quota, faturamento e política de organização exige conta e
 acesso do owner; o executor técnico não tem essa visibilidade. O item não é
 removido do plano: se a causa for uma decisão de política, ela sobe para §8.3 do
@@ -446,7 +452,7 @@ identificados.
 | D-5 | Enviar ou não os 4 commits locais | W-13 | O §8.12 nunca passa por CI; o gate remoto não cobre a mudança de teto |
 | D-6 | Valor final do teto no compose de deploy da IaC | W-27 | O contrato compartilhado permanece divergente entre os dois repositórios |
 | D-7 | `draft` → `manifest-approved` do manifest do AgentMail, e declaração de `*_FILE` para `AGENTMAIL_API_KEY`/`AGENTMAIL_INBOX_ID` | W-24 | O manifesto continua fora do que a própria regra do `catalog.py` aceitaria |
-| D-8 | A causa da parada da agenda de CI desde 2026-11-11 é investigada pelo owner no [guia §1.4](2026-10-29-stage-2-owner-actions-guide.md) (W-11); **se a causa for uma decisão de política**, ela sobe para esta lista | W-11 | O gate remoto continua parado |
+| D-8 | A causa da parada da agenda de CI desde 2026-11-11 é investigada pelo owner no [guia §1.4](02-2026-10-29-stage-2-owner-actions-guide.md) (W-11); **se a causa for uma decisão de política**, ela sobe para esta lista | W-11 | O gate remoto continua parado |
 
 **Regra de escalonamento.** Esta tabela guarda o estado **pendente** das
 decisões. Quando uma decisão for tomada, ela é registrada uma única vez em
@@ -512,7 +518,7 @@ os resultados e os limites, como nas seções E1–E27.
 | Estado | Itens | Observação |
 |---|---|---|
 | Concluídos | W-25, W-26, W-28 | Correções de registro e referência cruzada; nenhuma altera código de runtime. |
-| Movido | W-11 | Tarefa passa a morar no [guia do owner §1.4](2026-10-29-stage-2-owner-actions-guide.md); permanece listado aqui para a trilha. |
+| Movido | W-11 | Tarefa passa a morar no [guia do owner §1.4](02-2026-10-29-stage-2-owner-actions-guide.md); permanece listado aqui para a trilha. |
 | Planejados | W-01…W-10, W-12…W-24, W-27 | Aguardam execução; W-12/W-13 dependem de D-4/D-5, W-27 depende de D-6, W-24 depende de D-7. |
 | Bloqueados por decisão | D-1…D-8 | Nenhuma antecipada; ver §6. |
 

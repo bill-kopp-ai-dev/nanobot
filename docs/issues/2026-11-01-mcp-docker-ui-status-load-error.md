@@ -4,7 +4,7 @@
 - **Reportado em:** 2026-11-01
 - **Severidade proposta:** média — falha a observabilidade/gestão visual, sem evidência de que os MCPs tenham parado
 - **Área:** WebUI, rota de snapshot MCP Docker e observação do broker
-- **Correção:** [plano de remediação da auditoria](../plans/2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05); causa em [auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md)
+- **Correção:** [plano de remediação da auditoria](../plans/03-2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05); causa em [auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md)
 
 ## Sintoma
 
@@ -76,7 +76,7 @@ dessas causas está confirmada.
 ## Investigação necessária
 
 A investigação passou a ser executada como item rastreável no
-[plano de remediação da auditoria](../plans/2026-11-30-audit-remediation-plan.md),
+[plano de remediação da auditoria](../plans/03-2026-11-30-audit-remediation-plan.md),
 Lote 1. Esta issue guarda o defeito e os critérios; o plano guarda o trabalho.
 
 | # | Passo | Item |
@@ -133,7 +133,7 @@ registrados no tracker Stage-2, com W-01…W-05 concluídos.
 ## Próxima ação
 
 O próximo passo é a execução do Lote 1 do
-[plano de remediação](../plans/2026-11-30-audit-remediation-plan.md), começando
+[plano de remediação](../plans/03-2026-11-30-audit-remediation-plan.md), começando
 pela contenção (W-01) e pelo teste de regressão (W-04). A medição de latência e
 discoveries (W-05) fecha a evidência do critério de 20 s.
 
