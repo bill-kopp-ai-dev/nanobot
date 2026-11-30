@@ -223,7 +223,7 @@ class Rehearsal:
         image = self.name + "-a012:fixture"
         self.docker("build", "-t", image, "/fixture/a012")
         image_id = json.loads(self.docker("image", "inspect", image).stdout)[0]["Id"]
-        run(["docker", "exec", self.name, "mkdir", "-p", "/fixture/marker"])
+        run(["docker", "exec", self.name, "mkdir", "-p", "-m", "1777", "/fixture/marker"])
         gateway = self.env["PERCIVAL_GATEWAY_CONTAINER_NAME"]
         broker = self.name + "-percival-mcp-broker-1"
         driver = ROOT / "tests/mcp_docker/a012_driver.py"
@@ -233,6 +233,7 @@ class Rehearsal:
                 "docker", "exec", "-i", self.name, "docker", "exec", "-i",
                 "-e", f"A012_FIXTURE_IMAGE_ID={image_id}",
                 "-e", "A012_HOST_MARKER_DIR=/fixture/marker",
+                "-e", "A012_CALL_SECONDS=12",
                 gateway, "python", "-", "install",
             ],
             stdin=subprocess.PIPE, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -253,9 +254,19 @@ class Rehearsal:
             if call.poll() is not None and "A012_CALL_STARTED" not in output:
                 error = call.stderr.read() if call.stderr else ""
                 raise RuntimeError(f"in-flight call exited early\n{output}\n{error}")
-        # The driver prints this before execute(). Wait until the fixture has
-        # entered its 4s tool, then stop the broker while that call is still open.
-        time.sleep(1)
+        # A012_CALL_STARTED is printed before execute(). The fixture writes
+        # the marker only after tools/call is inside the container, on the
+        # scratch bind. Stop the broker only while that sleep is still open.
+        marker = self.scratch / "marker" / "call-started"
+        marker_deadline = time.monotonic() + 25
+        while not marker.is_file():
+            if call.poll() is not None:
+                error = call.stderr.read() if call.stderr else ""
+                raise RuntimeError(f"call ended before the fixture marker\n{output}\n{error}")
+            if time.monotonic() >= marker_deadline:
+                error = call.stderr.read() if call.stderr else ""
+                raise RuntimeError(f"fixture marker did not appear\n{output}\n{error}")
+            time.sleep(0.05)
         self.record("tools/call in flight")
         self.docker("stop", "--time", "30", broker)
         stdout, stderr = call.communicate(timeout=40)

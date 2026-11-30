@@ -28,7 +28,8 @@ async def run_call(*, seconds: float, marker: bool) -> None:
         assert wrapper is not None, (registry.tool_names, provider.runtime_status())
         if marker:
             print("A012_CALL_STARTED", flush=True)
-        result = await wrapper.execute(seconds=seconds)
+        delay = float(os.environ.get("A012_CALL_SECONDS", str(seconds)))
+        result = await wrapper.execute(seconds=delay)
         assert not getattr(result, "is_error", False), result
         print("A012_CALL_COMPLETED", flush=True)
     finally:

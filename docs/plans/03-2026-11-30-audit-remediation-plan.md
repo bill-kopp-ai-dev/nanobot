@@ -4,8 +4,7 @@
 **Posição na sequência de execução:** **03 de 03** — execução técnica. Depende do
 estado registrado no passo 01 (tracker) e das decisões D-1…D-8 do passo 02
 (guia do owner, concluído e arquivado).
-**ID / estado:** S2-NB-AR — em execução. W-24 está feito no índice. W-23 tem
-script versionado e um ensaio descartável que não fechou o critério. W-27 tem
+**ID / estado:** S2-NB-AR — em execução. W-23 e W-24 estão feitos. W-27 tem
 o teto de D-6 no contrato da IaC; o compose de deploy ainda não existe.
 **Checkout:** `/home/bill/Projects/nanobot`, `main` = `origin/main` em
 `f6cfe3ad` (2026-11-30). O `.obsidian/workspace.json` local fica de fora.
@@ -34,8 +33,8 @@ runtime ou promoção de release.
 - [x] **Fase 2 — Fora desta campanha.** W-11 (D-8) e W-12 (D-4) ficam para uma
   versão mais madura do agente. W-13 está cumprido: os commits citados estão
   em `origin/main`.
-- [ ] **Fase 3 — O que ainda é trabalho.** W-24 está feito. W-23 e a metade
-  de compose de W-27 continuam abertas.
+- [ ] **Fase 3 — O que ainda é trabalho.** W-23 e W-24 estão feitos. A metade
+  de compose de W-27 continua aberta.
 
 ### 1.1 Onde cada coisa mora
 
@@ -95,8 +94,8 @@ atual.
 **C4 — Cobertura de aceite.** A-011 não tinha consumidor no Percival; A-012
 não tinha ensaio versionado; `tools/list` não paginava; falha de transporte
 podia parecer capacidade ausente. Itens W-14, W-15, W-22, W-23, W-24.
-**Estado:** W-14, W-15 e W-22 estão no código. W-23 segue aberto. W-24 teve o
-status promovido; falta `server.json`.
+**Estado:** W-14, W-15, W-22 e W-23 estão no código, com o ensaio A-012
+passando em DinD descartável. W-24 declara `server.json` no índice.
 
 **C5 — Registro e contrato.** Afirmações do tracker não reproduziam; o teto de
 memória não estava no compose de deploy da IaC; `log_content` tinha default
@@ -174,16 +173,17 @@ W-27 espera o compose de deploy.
   `tests/mcp_docker/fixtures/a011/consumer.py` contra o preflight da IaC e um
   duplo de Docker: segundo writer recusado, segunda identidade recusada,
   comando recusado não executado.
-- [ ] **W-23 — Ensaio versionado de A-012.** O comando é
+- [x] **W-23 — Ensaio versionado de A-012.** O comando é
   `scripts/percival-a012-shutdown-rehearsal.py`. Ele sobe só um DinD
   `27.5.1` nomeado, carrega as imagens dadas e não usa o runtime em execução.
-  `Dockerfile.mcp-broker` passa a copiar `resource_policy.py`; sem isso o
-  broker da imagem sai no import. O ensaio de 2026-11-30, com imagens
-  construídas deste checkout (`percival-gateway:a012-w23` e
-  `percival-mcp-broker:a012-w23`), viu a chamada entrar, o broker registrar
-  o drain e sair com código 0, e o cliente da tool estourar 30 s sem
-  `A012_CALL_COMPLETED`. Restart e instância única não foram alcançados.
-  A evidência ficou em `/tmp/percival-a012-parent/` e não é versionada.
+  `Dockerfile.mcp-broker` copia `resource_policy.py`. O ensaio passa a parar
+  o broker só depois que o fixture grava o marcador no scratch, com a tool
+  em espera de 12 s (`A012_CALL_SECONDS`). Em 2026-11-30, com
+  `percival-gateway:a012-w23` e `percival-mcp-broker:a012-w23`, o ensaio
+  fechou: chamada em voo, SIGTERM com drain e exit 0, restart da mesma
+  instância (`RestartCount` 0) e remoção pelo manager. A evidência local
+  ficou em `/tmp/percival-a012-parent/a012-adead16z/results.json` e não é
+  versionada. Isso não homologa o runtime em execução.
 - [x] **W-24 — `*_FILE` do AgentMail.** `servers/agentmail/server.json` declara
   `AGENTMAIL_API_KEY_FILE` e `AGENTMAIL_INBOX_ID_FILE` como filepath
   obrigatório, sem valor e sem digest. O manifest continua
