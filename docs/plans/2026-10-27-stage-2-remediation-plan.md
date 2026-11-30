@@ -1,6 +1,7 @@
 # Stage-2 — Remediação do Percival (`nanobot`)
 
-**Data / revisão:** 2026-11-01 / 2.1 — follow-up S2-DR de timeouts e resource templates.
+**Data / revisão:** 2026-11-30 / 2.2 — revisão conjunta dos documentos de plano,
+teto de memória dos contêineres MCP (§8.12) e auditoria de issues e planos (§8.13).
 **ID / estado:** S2-NB / em execução; aceite local parcial.
 **Checkout executor:** `/home/bill/Projects/nanobot`.
 **Responsável:** Bill Kopp é o único owner, trabalhador, decisor e signatário do
@@ -168,6 +169,9 @@ diferir/aceitar a limitação; não exige handoff ou aceite de outro owner.
   decisões posteriores de Bill, resultado E10 e a evidência E7/A-011 desta iteração.
   As alterações foram commitadas localmente em IaC `79cb3ad`; esse checkout não tem
   remote configurado, portanto não houve push.
+  **[Corrigido em 2026-11-30]** O checkout IaC **passou a ter** remote
+  `bill-kopp-ai-dev/positronic-bean-IaC` e HEAD `0cf089b`; o push descrito acima
+  ocorreu depois. Ver §8.13.
 
 | Data / owner | Ações / achados | SHA inicial → final | Mudança e evidências locais | Resultado / V-* / pendências |
 |---|---|---|---|---|
@@ -295,7 +299,10 @@ execução completou (exit 0) e a outra recusou (exit 2); uma instalação com I
 distinto também recusou sem executar o comando e sem alterar os recursos Docker.
 O lock temporário foi removido e o daemon descartável encerrado. Isso não altera
 o runtime ativo. O bootstrap/bundle canônico ainda não existe neste workspace;
-integrar o wrapper quando esse ponto de entrada for implementado. A implementação
+integrar o wrapper quando esse ponto de entrada for implementado. **[Corrigido em
+2026-11-30]** O entrypoint `bootstrap/install.sh` e `scripts/bundle.py` **existem**
+na IaC (HEAD `0cf089b`), com ADR `2026-10-30-iac-a011-bundle-provenance.md`; o
+que continua ausente é a instalação em host real. Ver §8.13.
 IaC foi commitada em `79cb3ad25fc1c8b8125729fdb88ee20770f69b47`; a fixture e o
 provenance map Percival em `22b9e33c7aaecfb0e87184e76e2498d0eec9fcec`; a fundação
 do índice local em `6a23188ef24d1beebaec7c74f2e94d9dbf6f3748` (sem remoto).
@@ -372,6 +379,14 @@ preflight da IaC, ver o [guia de ações do owner](2026-10-29-stage-2-owner-acti
   relatório de origem; atualização do plano coordenador IaC. A-001/A-003/A-005/A-006
   e o aceite local já registrado de A-004/A-008 são preservados, sem repetição
   desnecessária de testes se as fontes/evidências permanecerem aplicáveis.
+- **Registro mestre, não lista de tarefas.** Este tracker guarda decisão,
+  evidência e estado por ação. O trabalho executável da campanha mora nos
+  documentos de execução: o [plano de remediação da auditoria](2026-11-30-audit-remediation-plan.md)
+  (W-01…W-28, achados de 2026-11-30) e os lotes E0–E9 da §8.2 abaixo. As
+  **ações do owner** — o que exige conta, organização, política ou decisão
+  dele — estão no [guia do owner](2026-10-29-stage-2-owner-actions-guide.md).
+  Um item de tarefa não é registrado duas vezes: a §8.2 e o guia descrevem
+  o que foi executado e o que exige o owner, não uma segunda lista.
 - O push de código ao `main` em `51a5d382` foi explicitamente solicitado por Bill e
   concluído; ele não publicou imagem/pacote, não criou release e não alterou runtime.
   A decisão de realizar teste completo por prompts no agente após deploy define o
@@ -390,11 +405,11 @@ preflight da IaC, ver o [guia de ações do owner](2026-10-29-stage-2-owner-acti
 | Lote | Itens | Trabalho / critério verificável | Dependências técnicas / responsável único |
 |---|---|---|---|
 | E0 — Reconciliação | Preparação, L*/D*, estado atual | Relê `AGENTS.md`, workflow, contratos, runbook, handoff e Git; trackers antigos permanecem obsoletos e referências históricas são proveniência, não fonte de execução. Atualiza baseline SHA/worktree e distingue evidência local, externa e histórica. | Bill é owner e decisor único. Acompanhar dependências reais no plano; não criar handoffs ou aceite adicional entre projetos de Bill. |
-| E1 — Contratos e ADR | S2-C01, S2-C02, S2-C03; habilita A-009/A-010/X01 | Estado-base desta etapa: C01/C03 com conteúdo aprovado por Bill no SHA IaC local `bf9c25201453f1f9c89b9a49030def4b2a053599`; C02 aprovado sem exigir SHA agora. O índice local tinha schemas, seis manifests draft e catálogo vazio. | **Atualização:** integração dos perfis/schema 0.2 ao manager/broker foi implementada e testada localmente em E14/E15. Permanecem sem remote, release OCI/digests, claim autenticado e pipeline; ver E14 e §8.3 item 19 para estado atual. |
+| E1 — Contratos e ADR | S2-C01, S2-C02, S2-C03; habilita A-009/A-010/X01 | Estado-base desta etapa: C01/C03 com conteúdo aprovado por Bill no SHA IaC local `bf9c25201453f1f9c89b9a49030def4b2a053599`; C02 aprovado sem exigir SHA agora. O índice local tinha schemas, seis manifests draft e catálogo vazio. | **Atualização:** integração dos perfis/schema 0.2 ao manager/broker foi implementada e testada localmente em E14/E15. Permanecem sem release OCI/digests, claim autenticado e pipeline; ver E14 e §8.3 item 19 para estado atual. **[Corrigido em 2026-11-30]** O índice passou a ter remote `bill-kopp-ai-dev/pblabs-mcp-index` e foi publicado. |
 | E2 — A-007 + trackers | A-007, NB-11 | A→B, `notes_get_status`, rollback B→A e confirmação pós-rollback passaram. Estado final: pin A, running/connected, CAS 20/6, 12 tools observadas, backup do pin B com checksum válido. | A-007 verificada após o ciclo. A elevação falhou previamente com mensagem de senha rejeitada; UI mapeia erros HTTP distintos para esse texto. Gateway/broker não mostram restart durante a janela observada. Duplicidade de eventos audit `committed` em cada update-image permanece anomalia de auditoria separada. |
 | E3 — A-004 residual + A-002 residual | A-004/B13; A-002/CI | Estado observado naquela coleta: Bun 1.4.4 e materiais alinhados; mapa Git file/hunk de `51a5d382` (91 arquivos/2.516 hunks) em `docs/provenance/tui-lineage-51a5d382.md`; build/PTY TUI e CI remoto ainda pendentes naquele momento. O mapa não é avaliação jurídica. | **Reconciliação posterior:** build/PTY local passou (E6), CI #67 passou TUI/WebUI para `5e6b2b68` (E15) e o candidato limpo atual está em E16. B13 continua pendente. Os gates ambientais e #52 descritos aqui são histórico daquela coleta, não estado atual. |
 | E4 — A-008 + S2-NB-X02 | Gate de segurança/distribuição | Registro-base de `51a5d382`: Trivy encontrou 1 MEDIUM no gateway e 0 no broker; código contém fix upstream `545294c`; VEX foi então draft e sem decisão. | **Atualização E21:** hardening broker e candidato clean Debian stable/OpenSSH 10.6p1 passaram Remote SSH e I2 DinD. SBOM/rescan exatos em E21. VEX draft PURL-scoped foi validado pelo Trivy para os novos IDs, mas aguarda decisão de Bill; VEX aprovado em E20 não se transfere. CVEs restantes, 100/74 findings de licença OS, B13 e distribuição seguem abertos. |
-| E5 — Broker e consumidor | S2-NB-X01; A-009 | Fundação canônica local do índice no commit `6a23188`; worktree atualizado com schema 0.2, seis manifests draft, nomes candidatos `io.github.p-bean-labs/*`, matriz de perfis e `catalog.schema.1.0` com hashes do snapshot. `catalog.yaml` permanece vazio. Manager/broker agora consomem snapshot local somente sob hash registrado, validam schema 0.2 e `server.json`, mapeiam mounts/env por consumidor e protegem aquisição por policy independente + digest/plataforma exatos. `tests/test_catalog.py`: 9 passed; manager/broker/rotas: 269 passed; build local do broker e gateway passou. Evidência de contrato em `docs/mcp-manager-contract.md`. | Decisões de Bill: GitHub oficial `p-bean-labs`, Docker Hub `pbeanlabs`; AgentMail usa env `secret` tipado até suporte a arquivo; catálogo local por enquanto; policy independente em arquivo read-only. O índice não tem remoto nem release OCI/digest, portanto o catálogo não oferece instalação real; o arquivo de policy de exemplo é vazio e aquisição fica desabilitada até provisionamento explícito. Namespace Registry permanece candidato até autenticação/claim. Sem mutação de runtime ou pull de MCP. |
+| E5 — Broker e consumidor | S2-NB-X01; A-009 | Fundação canônica local do índice no commit `6a23188`; worktree atualizado com schema 0.2, seis manifests draft, nomes candidatos `io.github.p-bean-labs/*`, matriz de perfis e `catalog.schema.1.0` com hashes do snapshot. `catalog.yaml` permanece vazio. Manager/broker agora consomem snapshot local somente sob hash registrado, validam schema 0.2 e `server.json`, mapeiam mounts/env por consumidor e protegem aquisição por policy independente + digest/plataforma exatos. `tests/test_catalog.py`: 9 passed; manager/broker/rotas: 269 passed; build local do broker e gateway passou. Evidência de contrato em `docs/mcp-manager-contract.md`. | Decisões de Bill: GitHub oficial `p-bean-labs`, Docker Hub `pbeanlabs`; AgentMail usa env `secret` tipado até suporte a arquivo; catálogo local por enquanto; policy independente em arquivo read-only. O índice não tem release OCI/digest, portanto o catálogo não oferece instalação real; o arquivo de policy de exemplo é vazio e aquisição fica desabilitada até provisionamento explícito. **[Corrigido em 2026-11-30: o índice passou a ter remote `bill-kopp-ai-dev/pblabs-mcp-index` e foi publicado; release OCI/digest seguem ausentes.]** Namespace Registry permanece candidato até autenticação/claim. Sem mutação de runtime ou pull de MCP. |
 | E6 — A-010 bridge | A-010 | Broker/MCPProvider mantêm `resources/list/read` e `prompts/list/get` para Notes, com descoberta paginada condicionada a capabilities, validação de IDs e allowlist de URI/nome descoberto. O código da bridge não foi alterado pelo trabalho de catálogo. | Baseline limpo em `b3e25d73` tinha apenas alterações documentais sobre `9735441c`; suíte focada então passou (189). Na revisão atual, após mudanças adjacentes no broker, `tests/mcp_docker/test_broker.py`, `test_contract.py` e `tests/tools/test_mcp_tool.py`: 190 passed. I2 DinD Engine 27.5.1 existente validou Notes: tools `notes_write`/`notes_read`, resource estático, dois prompts concorrentes, cleanup, restart/hydrate e ausência de attach órfão. Sem deploy ou runtime ativo; validação pós-deploy permanece pendente de alvo e autorização que Bill confirmará depois. Streaming, resource templates e cancelamento seguem fora do escopo. |
 | E7 — A-011 preflight | A-011 | `scripts/preflight.py`/`docs/preflight.md` na IaC (`79cb3ad`) e fixture consumidora no Percival (`22b9e33`); integração posterior ao entrypoint `bootstrap/install.sh` registrada em E15. O wrapper reserva claim durável por daemon e lock temporário de writer durante o comando. | Unidade com Docker fake e teste de integração do entrypoint passaram (E15); DinD descartável Docker 27.5.1: concorrência exit 0/2, segunda instalação recusada antes do comando sem alterar daemon. O bootstrap não busca, autentica nem valida bundles e não instala no host; bundle P0-C completo permanece ausente. |
 | E8 — A-012 shutdown/recovery | A-012 | Ensaio autorizado executado em DinD descartável com broker e fixture MCP sintética: chamada em voo, SIGTERM, drain, restart/reconcile e verificação de uma única instância. Nenhum container/runtime ativo do Percival foi tocado. | Conteúdo C01 aprovado no SHA IaC `bf9c25201453f1f9c89b9a49030def4b2a053599`; evidência local de fixture agora registrada abaixo. Permanece sem homologar runtime real; o timeout máximo de 25 s não foi consumido integralmente no ensaio. |
@@ -1055,6 +1070,10 @@ autorizou commits locais separados após a verificação; não houve push.
   será tratado apenas no futuro. O índice `pblabs-mcp-index` permanece local, sem
   publicação ou migração para remoto. Publicar imagens/releases MCP e testar pull ou
   instalação também ficam fora deste plano e requerem novo escopo/autorização.
+  **[Corrigido em 2026-11-30]** O índice **passou a ter** remote
+  `bill-kopp-ai-dev/pblabs-mcp-index` e foi publicado; a decisão acima permanece
+  válida quanto a claim no Registry, publicação de imagens/releases MCP e teste de
+  pull/instalação, que seguem fora de escopo. Ver §8.13.
 - Bill aprovou o conteúdo dos seis manifests locais: AgentMail 0.4.0, Deep Research
   3.0.1, Khan Calendar 0.4.0, Notes 0.1.5, OSM 0.5.0 e Weather 0.9.0. O estado
   `review.status: manifest-approved` registra somente aprovação do conteúdo do
@@ -1065,6 +1084,11 @@ autorizou commits locais separados após a verificação; não houve push.
   sincronizada. O `catalog.yaml` permanece sem entries; `public/catalog.json` é apenas
   o snapshot local hash-pinado. Nenhum Registry claim, remote, OCI release/digest,
   pull, instalação ou alteração de runtime foi realizado.
+  **[Corrigido em 2026-11-30]** **Cinco** dos seis manifests estão em
+  `manifest-approved`; `servers/agentmail/pblabs.app.yaml` está em
+  `review.status: draft` desde `ea9b8e4` e não declara referência `*_FILE` para
+  `AGENTMAIL_API_KEY`/`AGENTMAIL_INBOX_ID` — a própria regra de
+  `nanobot/mcp_docker/catalog.py:264-283` a rejeitaria. Ver W-24/D-7.
 - A-009/X01 fica concluído nesta fase no que se refere a contratos locais, profiles e
   aprovação de metadata. Itens externos de distribuição e teste com artefatos reais
   não são pendências desta fase; só devem ser retomados em plano futuro autorizado.
@@ -1421,7 +1445,10 @@ anteriores incompatíveis. Permanecem abertas somente as ações técnicas indic
     implementados/testados localmente. A lista não tem remote, server.json/release
     entries ou digest real; nenhum pull/instalação foi autorizado ou executado. A
     decisão posterior de Bill sobre aprovação de conteúdo e status separado está no
-    item 26/E22.
+    item 26/E22. **[Corrigido em 2026-11-30]** O índice **passou a ter** remote
+    `bill-kopp-ai-dev/pblabs-mcp-index` e foi publicado; `server.json`, release
+    entries e digest real seguem ausentes, e nenhum pull/instalação foi autorizado
+    ou executado.
 20. **A-004 / materiais de distribuição TUI — decisão de Bill em 2026-10-30:**
     retirar do código-fonte do Percival qualquer compromisso de oferta escrita de
     código-fonte dessa natureza. Foram removidos `tui/SOURCE_OFFER.md` e
@@ -1474,13 +1501,21 @@ anteriores incompatíveis. Permanecem abertas somente as ações técnicas indic
     O índice permanece local. Bill aprovou o conteúdo dos seis manifests; `manifest-approved`
     registra esse aceite de metadata/perfil, não aprovação de release. As seis aprovações
     e a separação de estados estão detalhadas em E22; nenhum digest ou instalação real foi
-    aprovado por essa decisão.
+    aprovado por essa decisão. **[Corrigido em 2026-11-30]** O índice passou a ter remote
+    e foi publicado; o `AgentMail` está em `review.status: draft`, com **cinco** de seis
+    manifests em `manifest-approved` (ver E22).
 
 **Pendências técnicas e condições de retomada:** X02 foi reconciliado em E15; run #52
 falhou no startup por problema do arquivo de workflow, enquanto run #67 no SHA
-`5e6b2b68` passou inclusive TUI/WebUI. A-011 integrou preflight ao entrypoint
+`5e6b2b68` passou inclusive TUI/WebUI. **[Corrigido em 2026-11-30]** Esse estado de
+CI é histórico: o último run verde é `43009954018` (2026-11-11, SHA `2e7d7f74`),
+6 dos 10 últimos agendados falharam no job `MCP Docker broker smoke (Engine
+27.5.1)` e não há run desde 2026-11-11. A-011 integrou preflight ao entrypoint
 `bootstrap/install.sh`; o bundle P0-C completo (aquisição/autenticação/validação) ainda
-não existe e não foi instalado. A-012 está encerrada nesta fase em fixture-only pela
+não existe e não foi instalado. **[Corrigido em 2026-11-30]** `scripts/bundle.py`
+**existe** na IaC (HEAD `0cf089b`), com fetch, verificação de attestation e
+extração segura; o que não existe é a instalação em host real. A-012 está encerrada
+nesta fase em fixture-only pela
 decisão de Bill. E16 registra o novo par local, o VEX owner-approved do gateway
 `sha256:5303c329…` e o smoke integrado DinD concluído. `V-PILOT` está parcial: a
 primeira rodada em sessão ativa foi inconclusiva (E25); falta repetir no candidato E16
@@ -1577,6 +1612,9 @@ IaC da Positronic Bean Labs. Contato: `bill.kopp.dev@gmail.com`; website:
   o broker em execução permanece em `sha256:1d90f1357345e85acc55ddca3bc6b7ba35d41a1c59a7664b80958f90c579295e`.
   O checkout Percival está limpo no commit `e4630dc46c1ecce9081349d6bfd4a9dd126566c2`,
   que inclui suporte a secrets de app por arquivo ainda ausente do gateway ativo.
+  **[Corrigido em 2026-11-30]** Este é um snapshot de 2026-11-01. O gateway em
+  execução na auditoria estava na revision `2e7d7f74` (`sha256:c84f8845dee3…`), e
+  o checkout local estava em `558370f4`. Ver §8.13.
 - O MCP AgentMail da Percival continua pinado em
   `sha256:e104ac7549510d4fff5c103c66f60ddc105b297dc4ee430801cd0bb6e1ecc104`.
   O candidato local novo, source tree `b89a97f866714878d328abdc0bdc9111f9d79858`,
@@ -1730,7 +1768,9 @@ IaC da Positronic Bean Labs. Contato: `bill.kopp.dev@gmail.com`; website:
   bem-sucedido, nunca como retry após timeout.
 - Testes locais: `tests/mcp_docker/test_broker.py`, `test_contract.py`,
   `tests/tools/test_mcp_tool.py` e `tests/agent/test_mcp_transient_retry.py`:
-  **272 passed**; Ruff nos arquivos alterados passou; BasedPyright dos módulos
+  **272 passed**; **[Corrigido em 2026-11-30] — a contagem não reproduz: em
+  `558370f4`, com exatamente esses quatro arquivos, são 227 passed** (53 + 25 +
+  120 + 29). Ruff nos arquivos alterados passou; BasedPyright dos módulos
   gateway/broker: **0 errors, 0 warnings**. Suíte completa Nanobot neste QA,
   antes do refinamento final do reader: **8.795 passed, 61 skipped, 7 failed**.
   Seis falhas decorreram de dependências opcionais ausentes (`nh3`, `bun`/`npm`,
@@ -1755,7 +1795,9 @@ IaC da Positronic Bean Labs. Contato: `bill.kopp.dev@gmail.com`; website:
   adjudicação, e a comparação não os resolve.
 - Pós-Compose, `docker inspect` confirmou gateway `sha256:ba98f612aabbfe0c2a7d9454a55ace2e2f01827a6f713eac1bc2eb285d115b79`
   e broker `sha256:5f449a092238634323ea735937e6ea0cec85b81f8a38318cbf9eb7599b7ddf0f`,
-  ambos `healthy`. Smoke MCP read-only através do gateway conectou ao Deep
+  ambos `healthy`. **[Corrigido em 2026-11-30]** Este par é o de 2026-11-01; o
+  runtime em execução na auditoria estava na revision `2e7d7f74`. Ver §8.13.
+  Smoke MCP read-only através do gateway conectou ao Deep
   Research b44a, antes da pinagem final: 5 tools nativas, 4 prompts e 1 wrapper
   de template; não chamou
   ferramentas de pesquisa nem `resources/read`.
@@ -1835,3 +1877,116 @@ efeito imediato do teto vem do valor de deployment do broker. A decisão do
 owner sobre reativar os contêineres em execução, sobre a nota de memória do
 WebUI e sobre o `memory.high` (não exposto por Compose nem por `docker
 update`) permanece em aberto.
+
+### 8.13 Auditoria de issues e planos e plano de remediação (2026-11-30)
+
+Uma auditoria de todo o conteúdo de `docs/issues/` e `docs/plans/` foi executada
+contra o estado real do código em `558370f4`, com inspeção read-only do daemon
+local, do workspace IaC (`0cf089b`) e do índice `pblabs-mcp-index` (`df0828f`),
+e consulta read-only ao GitHub Actions. Relatório completo em
+[docs/audits/2026-11-30-issues-and-plans-audit.md](../audits/2026-11-30-issues-and-plans-audit.md).
+
+**Veredito da auditoria.** Nenhuma ação foi refutada: não há alegação de
+implementação que o código contradiga. As divergências são de evidência
+desatualizada, de lacuna objetiva e de instabilidade de gate não registrada. A-001,
+A-003, A-005 e A-006 confirmadas; A-002, A-004, A-007, A-008, A-009, A-010,
+A-011, A-012 e S2-NB-X01 parciais; S2-NB-X02 não verificável neste checkout. O
+guia de ações do owner está executado.
+
+**Achado de causa para a issue da WebUI.** A issue permanece aberta e a auditoria
+localizou no código o mecanismo compatível com o sintoma relatado: a observação
+de um servidor adquire o mesmo `server.lock` retido por até 150 s durante uma
+`tools/call` (`broker.py:715` e `broker.py:73-104`), sem timeout, e o cache de
+10 s só é consultado depois de adquirir o lock (`broker.py:715-720`). O cliente
+WebUI aborta em 20 s (`webui/src/lib/api.ts:54`) antes do cliente do broker
+(30 s, `nanobot/mcp_docker/client.py:55`), e `DockerMcpService.list()` observa
+os servidores em sequência (`nanobot/mcp_docker/service.py:108-125`).
+
+**Achado de instabilidade do gate remoto.** Dos 10 últimos runs agendados, 6
+falharam no job `MCP Docker broker smoke (Engine 27.5.1)`, o gate que sustenta
+A-002 e A-010; em 3 deles a assinatura é `409 Conflict` em
+`POST /mcp/f2weather`, originado da chave de requisição em voo
+`(server_id, Mcp-Session-Id, request_id)` (`broker.py:78-84`) colidir entre
+connects concorrentes disparados pelo hot reload após mutação
+(`settings_routes.py:451,544,560`). Não há run desde 2026-11-11, com Actions
+habilitado e workflow `active`. O caminho de CI também relaxa o gate de Engine
+(`scripts/percival-f2-docker-smoke.sh:52,70,78`), contrariando o critério de
+A-002. Os 4 commits locais, inclusive o §8.12, nunca foram enviados.
+
+**Afirmações deste tracker que não reproduzem mais.** A contagem de "272
+passed" do §8.11 é 227 com exatamente os quatro arquivos nomeados; E22 afirma
+que os seis manifests usam `manifest-approved` e o `AgentMail` está em `draft`;
+o "bundle P0-C completo ainda não existe" foi implementado na IaC
+(`scripts/bundle.py`); o índice e a IaC passaram a ter remote; o cabeçalho §1 e
+o runtime registrado em §8.7/§8.11 estão desatualizados. A lista completa está
+em §4.2 da auditoria.
+
+**Encaminhamento.** O plano de execução dos achados é o
+[plano de remediação da auditoria](2026-11-30-audit-remediation-plan.md), com 28
+itens em 6 lotes e 8 decisões reservadas ao owner. Este tracker permanece o
+registro mestre da campanha e o lugar de decisão e evidência; o plano de
+remediação é subordinado e não o substitui. Nada foi executado nesta auditoria:
+nenhum arquivo de runtime alterado, nenhuma imagem construída ou publicada, e
+nenhuma decisão de owner antecipada.
+
+#### Revisão conjunta dos três documentos de plano (2026-11-30)
+
+Uma segunda passagem, conjuntos sobre `docs/plans/`, `docs/issues/` e o tracker,
+buscou redundância e incoerência de escopo entre os quatro documentos vivos: o
+tracker, o [guia do owner](2026-10-29-stage-2-owner-actions-guide.md), o
+[plano de remediação](2026-11-30-audit-remediation-plan.md) e a
+[issue da WebUI](../issues/2026-11-01-mcp-docker-ui-status-load-error.md).
+
+**Redundâncias encontradas.** O guia do owner mantinha uma §1 que registrava o
+gate de CI remoto como reconciliado em 2026-10-30, quando a auditoria mediu o
+oposto; a §2 do guia repetia, com hashes de imagem, o que o tracker já registra
+em §8.9/§8.10/E27; a §3 do guia mantinha uma lista própria de decisões já
+tomadas que duplicava §8.3 deste tracker; a §5 do guia e a §7 do plano de
+remediação repetiam a política de escopo que este tracker já é a fonte; e a
+issue da WebUI mantinha "causa ainda não determinada" e uma lista de investigação
+que o Lote 1 do plano de remediação já executa como itens rastreáveis.
+
+**Divisão fixada.** Cada documento tem um papel e nenhum tem dois: o **tracker**
+é o registro mestre de decisão, evidência e estado por ação; o **guia do owner**
+tem apenas ações que exigem conta, organização, política ou decisão dele; o
+**plano de remediação** tem os itens de execução técnica, com as decisões
+pendentes apontadas para o tracker; a **issue** guarda o defeito e seus critérios,
+e aponta para o plano em vez de duplicar a investigação. A regra de escalonamento
+ficou explícita: a decisão pendente fica no plano e, quando tomada, é registrada
+uma única vez em §8.3 deste tracker.
+
+**Movimentações e correções aplicadas nesta revisão.**
+
+- **W-11 (agenda de CI parada) saiu do plano de remediação** e passou a morar no
+  guia do owner §1.4: a verificação de quota, faturamento e política de
+  organização exige acesso do owner, que o executor técnico não tem. O item
+  permanece listado no plano, marcado como movido, e a dependência com o Lote 3
+  continua explícita.
+- **A §1 do guia foi reaberta** com o estado medido em 2026-11-30 (último run
+  verde `43009954018`; 6 de 10 agendados vermelhos; nenhum run desde 2026-11-11;
+  4 commits locais não enviados) e ganhou a seção de ação do owner. A
+  reconciliação de 2026-10-30 foi preservada como histórico.
+- **Narrativa histórica do guia comprimida:** §2 (manager) agora resume o
+  resultado e aponta para §8.9/§8.10/E27; §3 (contratos) aponta para §8.3 deste
+  tracker em vez de manter a lista própria de decisões; §6 deixou de ser um
+  modelo de retorno para uma rodada que já terminou e passou a listar o que
+  resta com o owner.
+- **Afirmações defasadas corrigidas, sem apagar a evidência histórica:** o
+  cabeçalho §1 deste tracker (revisão 2.2); o estado do índice e da IaC (§6,
+  E7, E22, §8.2 E1/E5, §8.3 itens 19 e 26 e as pendências técnicas); a contagem
+  "272 passed" do §8.11 (227 passed reproduzido com os mesmos quatro arquivos);
+  o par de runtime de §8.7 e §8.11 (a revision real era `2e7d7f74`). Cada
+  correção é marcada no ponto original com `[Corrigido em 2026-11-30]` e o valor
+  verificável.
+- **W-25, W-26 e W-28 passam a concluídos** no plano de remediação; W-25 ficou
+  fechado porque as oito afirmações da §4.2 da auditoria foram corrigidas neste
+  passe.
+- **Issue da WebUI atualizada** com a causa provável identificada pela auditoria e
+  com ponteiro para W-01…W-05; ela **continua aberta**, porque os critérios de
+  resolução ainda não são verificados.
+
+Nenhum arquivo de runtime foi alterado, nenhuma imagem foi construída ou
+publicada, nenhum contêiner foi recriado e nenhuma decisão de owner foi
+antecipada. As correções de registro não substituem evidência: a causa da parada
+da agenda de CI (W-11) continua **não investigada** e as oito decisões D-1…D-8
+continuam pendentes do owner.

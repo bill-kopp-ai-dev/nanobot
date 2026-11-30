@@ -1,49 +1,74 @@
 # Stage-2 Percival — guia do owner para destravar dependências
 
-**Data:** 2026-10-29
+**Data / revisão:** 2026-11-30 / 2.0 — revisão conjunta dos documentos de plano.
 **Para:** Bill Kopp, owner do Percival e responsável pelas decisões do produto
 **Objetivo:** indicar as ações do owner necessárias para retomar os itens de S2-NB
 que dependem de CI remoto, manager autenticado, contratos comuns e execução da IaC.
 
-Este guia é operacional e não concede autorização para publicação, deploy, operação
-em dados reais ou mutação de runtime. As decisões já dadas nesta campanha estão
-resumidas abaixo; não é necessário repeti-las.
+**Papel deste documento.** Este guia é **operacional**: contém apenas ações que
+exigem conta, organização, política ou decisão do **owner**. Não é um tracker, não
+decide e não é onde a evidência mora.
+
+| Onde está o quê | Documento |
+|---|---|
+| Decisões, evidência, estado por ação | [tracker Stage-2](2026-10-27-stage-2-remediation-plan.md) — §8.3 para decisões, E1–E27 para evidência |
+| Tarefas de execução técnica | [plano de remediação da auditoria](2026-11-30-audit-remediation-plan.md) — W-01…W-28 |
+| Verificação das afirmações contra o código | [auditoria de 2026-11-30](../audits/2026-11-30-issues-and-plans-audit.md) |
+
+Este guia não concede autorização para publicação, deploy, operação em dados
+reais ou mutação de runtime. As decisões já dadas nesta campanha estão resumidas
+abaixo; não é necessário repeti-las.
 
 ## Resumo rápido
 
-As ações imediatas são:
+**As seis ações da versão 1.0 deste guia foram executadas ou superadas** — CI
+remoto reconciliado, manager testado, C01/C03 aprovados, A-011 implementada na
+IaC, C02 em ADR, índice criado e publicado. O registro está no tracker (§8.3,
+E15, E22, §8.9–§8.11) e na auditoria §6. **Não repita nenhuma delas.**
 
-1. Acompanhar a execução `Test Suite` já disparada em `main` e compartilhar o link,
-   o SHA completo e o resultado por job.
-2. Manager Percival: consulta manual adiada por decisão de Bill até a atualização
-   do agente e confirmação da nova imagem em execução.
-3. C01/C03: conteúdo aprovado por Bill em 2026-10-29 na revisão IaC
-   `bf9c25201453f1f9c89b9a49030def4b2a053599`; vincular essa revisão aos consumidores.
-4. A-011: Bill já é o responsável pela IaC; não há nomeação ou handoff adicional.
-    Resta implementar e provar o preflight técnico.
- 5. C02 foi aprovado por Bill em 2026-10-29. A-010 passou localmente em DinD
-   descartável Engine 27.5.1, incluindo Notes `resources/list/read` e
-   `prompts/list/get`, chamadas concorrentes e cleanup do manager. Ainda faltam
-   candidato limpo/CI remoto; isso não aprova runtime, piloto ou release.
-6. Bill decidiu deferir o índice `pblabs-mcp-index` até identificar seu owner/path.
-   Não criar repo nem escolher uma cópia por inferência.
+**Há uma ação aberta:** a agenda de CI está parada desde 2026-11-11 e o job
+`MCP Docker broker smoke (Engine 27.5.1)` falhou em 6 dos 10 últimos runs
+agendados. Ver §1.1 para o estado medido e §1.4 para a ação — ela exige
+quota/faturamento e política de organização, que só o owner enxerga.
 
-Não compartilhe senhas, tokens, chaves, valores de secrets ou arquivos de credencial
-no chat, neste guia ou nos artefatos de CI. Configure acesso somente pelo mecanismo
-protegido do serviço correspondente.
+**Oito decisões estão pendentes** (D-1…D-8) na §6 do
+[plano de remediação](2026-11-30-audit-remediation-plan.md): recriar os
+contêineres em execução sob o teto de memória, o default de `log_content`, o
+contrato do 409 residual, a política de falha do Trivy na CI, o push dos commits
+locais, o valor do teto no compose da IaC, a promoção do manifest do AgentMail e
+a causa da parada da agenda. Cada uma destrava um item do plano; nenhuma exige
+reabrir decisão já registrada.
 
-## 1. CI remoto do Percival e matriz Python 3.14
+Não compartilhe senhas, tokens, chaves, valores de secrets ou arquivos de
+credencial no chat, neste guia ou nos artefatos de CI. Configure acesso somente
+pelo mecanismo protegido do serviço correspondente.
 
-### O que já foi verificado
+## 1. CI remoto do Percival
+
+### 1.1 Estado verificado em 2026-11-30
 
 O checkout local contém `.github/workflows/ci.yml`, com o workflow `Test Suite` e
-gatilhos `workflow_dispatch`, push em `main`, pull request e agenda. A matriz Python
-já declara Python 3.12 e **Python 3.14**. O workflow também contém jobs de WebUI,
-TUI, build/smoke Docker e MCP broker. A matriz no arquivo não prova que o workflow
-remoto tenha passado no SHA candidato. O relatório stage-2 registra o estado anterior,
-quando CI remoto ainda não havia sido observado; a execução iniciada consta abaixo.
+gatilhos `workflow_dispatch`, push em `main`, pull request e agenda diária
+(`23 3 * * *`, `ci.yml:6`). A matriz Python já declara Python 3.12 e **Python
+3.14**. O workflow também contém jobs de WebUI, TUI, build/smoke Docker e
+`MCP Docker broker smoke (Engine 27.5.1)`.
 
-### O que fazer
+O estado do gate remoto, verificado por API de Actions:
+
+| Fato | Valor |
+|---|---|
+| Último run **verde** | `43009954018`, 2026-11-11, SHA `2e7d7f74` (= HEAD de `origin/main`), todos os jobs aprovados |
+| Runs agendados | **6 dos 10 últimos falharam**, todos no job `MCP Docker broker smoke (Engine 27.5.1)` |
+| Assinatura da falha | `httpx.HTTPStatusError: 409 Conflict` em `POST /mcp/f2weather`, em 3 deles |
+| Agenda | **nenhum run desde 2026-11-11** — 0 runs em qualquer branch ou evento após `2026-11-11T12:00Z`, com Actions habilitado e workflow `active` |
+| Commits locais | 4 commits à frente de `origin/main` (`558370f4`, `9d48c9c8`, `73cfe894`, `25fc908b`), **nunca enviados** — 0 runs para qualquer um deles |
+
+A reconciliação de 2026-10-30 (run #52 `startup_failure`; #64 e o agendado #65
+verdes em `9735441c`; #67 `41069478879` verde em `5e6b2b68`) é **histórico**. O
+gate remoto voltou a ser instável e depois parou; o aceite registrado em
+2026-10-30 não vale como estado atual.
+
+### 1.2 O que fazer: disparar a execução
 
 1. Abra o repositório Percival no GitHub (`bill-kopp-ai-dev/nanobot`) e entre em
    **Actions**.
@@ -61,49 +86,59 @@ quando CI remoto ainda não havia sido observado; a execução iniciada consta a
    com o candidato e atualizar a evidência. Se a UI não permitir `Run workflow`, diga
    qual erro/permissão aparece; não compartilhe token.
 
-### Execução iniciada em 2026-10-29
-
-Bill disparou manualmente `Test Suite` em `main`. A captura da página da execução
-`#52` mostra o run [40862581288](https://github.com/bill-kopp-ai-dev/nanobot/actions/runs/40862581288)
-na fila (`Queued`), com o SHA abreviado exibido como `fead9`. A captura não mostra
-conclusão nem resultados dos jobs; portanto, a execução continua pendente de
-acompanhamento e ainda não fecha o aceite. Registrar o SHA completo, conclusão,
-resultado por job e artifacts depois que o run terminar.
-
-### Atualização reportada por Bill
-
-Bill informou que o item foi executado, mas falhou. A imagem encaminhada mostra o
-diff de um commit (`fead9d9`), não a página do GitHub Actions; ela não identifica o
-run concluído, os jobs com falha nem a causa. Portanto, registramos a falha como
-reportada pelo owner, mas ainda não confirmada contra o run `#52` (`40862581288`).
-O aceite permanece aberto até conferir a execução e registrar o SHA completo, a
-conclusão, o job/log de falha e os artifacts pertinentes. Não inferir causa nem
-tratar o estado inicial `Queued` como resultado final.
-
 **Aceite para a pendência:** execução remota completa no SHA pertinente, com logs e
 artifacts disponíveis e resultado por job registrado. Uma execução de outro SHA é
 histórico útil, mas precisa de análise de aplicabilidade; não fecha automaticamente
 o gate do candidato atual.
 
-### Reconciliação em 2026-10-30
+> Um `workflow_dispatch` manual **não** prova que a agenda voltou a disparar. O
+> item §1.4 é o que fecha o gate de agenda.
 
-Run #52 é o ID `40862581288` (corrige a transposição `4086251288` em registros
-anteriores),
-workflow_dispatch no SHA `feadab9d9d4f822353edca40a02d7a9a65d29d5d`. GitHub concluiu como
-`startup_failure` em um segundo; `gh run view` informa problema no arquivo de workflow
-e a API não apresenta jobs, portanto não houve execução de testes nem logs de job para
-diagnosticar além do erro de inicialização. As tentativas #53–#63 também tiveram
-falhas; #64 e o run agendado #65 passaram no SHA `9735441c`. O run #67
-(`41069478879`) no SHA `5e6b2b68` passou em todos os jobs, incluindo Terminal UI e
-WebUI; assim os skips por filtro observados em #64 foram cobertos em execução posterior.
-Detalhes e limitações estão no tracker Stage-2, E15.
+### 1.3 Para quem for ler o log vermelho
+
+A falha observada é do **produto**, não do runner: o job de smoke do broker
+recebe `409 Conflict` quando dois connects concorrentes colidem na chave de
+requisição em voo do broker. A análise e a correção estão em
+[W-06…W-08](2026-11-30-audit-remediation-plan.md); o caminho de CI que relaxa o
+gate de Engine está em W-09. Nenhuma das duas está fechada — por isso o job
+continua vermelho e intermitente.
+
+### 1.4 Reabertura: agenda de CI parada desde 2026-11-11 (W-11)
+
+Esta é a **única ação aberta que depende de acesso do owner** na campanha. A
+investigação da causa tem duas partes: o que só o owner pode ver (conta,
+organização, plano) e o que o executor técnico pode verificar (API de Actions,
+estado do workflow). As duas se juntam aqui.
+
+1. Verificar **quota e faturamento de Actions** da conta e da organização — é a
+   causa mais comum de agenda silenciosamente parada.
+2. Verificar **política da organização** e se alguma regra impede execuções
+   agendadas ou excede o consumo allowance.
+3. Verificar o **estado de inatividade do repositório** — o GitHub desabilita
+   workflows agendados em repositórios sem atividade por um período prolongado.
+4. Verificar a **validade do cron** no workflow (`ci.yml:6`) e qualquer evento
+   de organização que possa ter suspenso o workflow.
+5. Se nada disso explicar, disparar um `workflow_dispatch` manual e comparar: a
+   agenda está morta ou o runner é que está indisponível?
+6. **Registrar a causa** no tracker Stage-2, com o que foi verificado e o que
+   foi descartado.
+
+**Aceite:** um run agendado dispara e conclui; a causa está registrada no tracker.
+
+**Se a causa for uma decisão de política** (plano, quota, organização), ela sobe
+para a lista de decisões do plano de remediação (D-8) e é registrada uma única
+vez em §8.3 do tracker.
+
+**Limites:** este item autoriza diagnóstico e restauração da agenda. Não
+autoriza alteração de código, de workflow ou de configuração do repositório, nem
+publicação — o push dos commits locais é D-5, e a correção do job vermelho é
+W-06…W-09.
 
 ## 2. Acesso autenticado ao manager Percival
 
-Bill havia autorizado a consulta e aceitado os efeitos incidentais possíveis de
-`recover_pending()`. Em 2026-10-29, decidiu adiar o teste manual até que as atualizações
-do agente Percival estejam concluídas e a imagem atualizada esteja efetivamente em
-execução. A autorização anterior não é instrução para consultar o manager agora.
+**Estado: executado.** O teste manual que estava adiado foi retomado e
+registrado no tracker (§8.9, §8.10 e E27). Este item não está pendente; o que
+resta são duas pendências residuais, registradas abaixo.
 
 ### Onde está
 
@@ -111,7 +146,7 @@ O manager é uma página integrada ao Percival WebUI, chamada **Contêineres MCP
 acessível pela barra lateral ou por **Configurações → Apps**. A rota da página é
 `#/mcp-containers`; na instalação Compose local padrão, o endereço é
 `http://127.0.0.1:18790/#/mcp-containers`. Não há um servidor MCP independente nem
-uma ferramenta de chat chamada “Percival Native MCP Manager” para instalar.
+uma ferramenta de chat chamada "Percival Native MCP Manager" para instalar.
 
 A página chama a API autenticada do próprio gateway
 (`/api/settings/mcp-docker/list`). Ao abrir, e depois a cada 30 segundos, ela
@@ -119,59 +154,15 @@ carrega a intenção/configuração salva, consulta o broker para observar Docke
 faz handshake MCP (`initialize` e `tools/list`) nos servidores configurados. O
 broker, e não o gateway, é o único componente com acesso ao Docker Engine.
 
-### Decisão do owner — adiado em 2026-10-29
+### Decisão do owner — adiado em 2026-10-29, superada em 2026-10-31
 
-O teste será retomado somente depois das atualizações do agente e quando a instalação
-alvo estiver rodando a nova imagem. Antes de abrir o manager, identificar essa
-instalação e confirmar a versão/SHA ou image ID em execução. A versão atualmente
-ativa é antiga/desatualizada e não é evidência adequada para confirmar o agente
-atualizado.
+O teste foi adiado até que as atualizações do agente Percival estivessem
+concluídas e a imagem nova estivesse efetivamente em execução. Essa condição foi
+atingida em 2026-10-31 e o teste foi executado; a pinagem do AgentMail e o teste
+funcional estão registrados no tracker (§8.9, §8.10) e em E27. A instrução
+original de não abrir a página até lá está superada.
 
-**Até essa condição ser atendida, não abra nem atualize a página Contêineres MCP.**
-Ao carregar, a página chama `list()` automaticamente e continua atualizando a cada
-30 segundos; `list()` pode executar recuperação pelo broker. Não configurar integração
-MCP no chat, iniciar/alterar o broker ou modificar o deploy para antecipar o teste.
-
-### Retomada local — 2026-10-31
-
-- Bill autorizou preparar e atualizar o gateway local antes do teste. O container ativo
-  agora usa `percival-gateway:0.1.0-4e947c3`, image ID
-  `sha256:c62a5203209f92b613758a816c315ecac1930c0a2ef0b0623ccbe923153c1abe`, revision
-  `4e947c3fe732b815db1b700ccc8372a1a1aff6a1`; o healthcheck do gateway passa. O broker
-  permaneceu no image ID `sha256:1d90f1357345e85acc55ddca3bc6b7ba35d41a1c59a7664b80958f90c579295e`
-  e está healthy com o override Engine 29 local já usado neste host. Smoke I2 em
-  DinD 27.5.1 passou; resultado em
-  `/home/bill/.positronic/runtime/tmp/opencode/i2-3khe37_a/results.json`.
-- Novo candidato Khan preparado: tag
-  `percival-khan-calendar:0.4.0-5b4698b-f2-0c139187cd1e`, image ID
-  `sha256:0c4d7b334fc5a1c949019ffa466489e352fc67a69132eb95c99739461afea49d`; Trivy
-  0.76.1/DB 2026-10-31 encontrou 0 CVEs. MCP initialize/tools/list (12) e
-  `khan_get_status` passaram em tmpfs sintético.
-- Bill forneceu screenshots da WebUI após a pinagem. Eles mostram Khan no image ID
-  `sha256:0c4d7b334fc5a1c949019ffa466489e352fc67a69132eb95c99739461afea49d`,
-  `running`, MCP `connected` e 12 tools observadas. Inventário read-only confirma
-  o mesmo ID na configuração, container Percival `percival-mcp-khan-calendar`
-  em execução, versão `0.4.0`, revisão do servidor 5 e revisão global 28. O audit
-  registra `update-image` `started` em 27 → `committed` em 28, correlation ID
-  `b88132f9a2f443f38364c274bfe1cc75`, em 2026-10-31 22:06:57–22:07:01 UTC.
-- Bill informou que, após o pin, passaram sem erro as leituras
-  `khan_get_status`, `khan_list_calendars`, `khan_view_agenda(period="today")`,
-  `khan_list_events` e `khan_view_calendar`; sem escrita, update, delete ou export.
-  Resultado reportado: Khal config/layout coerente, lock ativo, um calendário
-  (`nanobot`), nenhum evento hoje e grade mensal vazia. TZ/offset não é exposto,
-  lacuna de observabilidade de baixa severidade, não evidência de falha de fuso.
-  A mensagem de Bill diz “4 chamadas”, mas enumera cinco tools distintas; não
-  inferir o total de invocações. Nenhum dado de evento foi copiado para o registro.
-- Após confirmar zero referências ativas/config para o pin antigo Percival
-  `sha256:55cd5a038d22e253693d1d0681e108f57b41f060ecbeb231dad3e2f7edd51914`, Bill
-  solicitou removê-lo para liberar espaço. Ele foi removido; rollback local para
-  esse image ID exige reconstrução. Também foram removidos os staging images
-  `sha256:bc7e18b0c8208b3a43790179f22c0721571491cbe0cc1cc33350a3faddbb86b2` e
-  `sha256:fccf598a6122d95e2a985ec7ad7d8e07b52c8c0e50ad3ec49ff08354b22e2524`.
-  O pin Khan `sha256:e67abbecf0be2c39da607a547dfdf67d0779b47e711b04f33598975ef85d6ac2`
-  no Positronic segue ativo e foi preservado. Sem publicação.
-
-### O que fazer quando o teste for retomado
+### O que fazer se o teste for retomado
 
 1. Abra a página WebUI da mesma instalação Percival que será consultada e entre
    normalmente. Use **Contêineres MCP** na barra lateral, ou **Configurações → Apps**.
@@ -195,41 +186,36 @@ observada, distinção entre estado salvo/observado/conectividade e registro de 
 recovery, sem expor segredos. Não substituir o manager por edição manual de
 `config.json`, journal, audit ou registry.
 
+### Pendências residuais
+
+- **Anomalia de audit** — dois eventos `committed` para um `started` — permanece
+  registrada e **sem correção no código**. Não é item de aceite de issue aberta;
+  está na lista de lacunas do plano de remediação.
+- **Teto de memória sem efeito no runtime** — os contêineres em execução estão
+  sem limite (`HostConfig.Memory = 0`); o §8.12 do tracker só passa a valer em
+  um `restart`/`update-image` explícito, que recria o container. A decisão sobre
+  recriar a frota está em D-1.
+
 ## 3. Revisão e versionamento dos contratos
 
-Os documentos submetidos à revisão no checkout IaC eram:
+**Estado: executado.** C01 e C03 foram aprovados em conteúdo por Bill em
+2026-10-29 e registrados no commit da IaC
+`bf9c25201453f1f9c89b9a49030def4b2a053599`; C02 está em ADR aprovado. Verificado
+em 2026-11-30 na IaC (HEAD `0cf089b`): `docs/agent-runtime-contract.md` e
+`docs/mcp-app-contract.md` declaram "base content approved by Bill on
+2026-10-29", revision `0.2-approved`.
 
-- `positronic-bean-IaC/docs/agent-runtime-contract.md` — S2-C01, status draft 0.1.
-- `positronic-bean-IaC/docs/mcp-app-contract.md` — S2-C01/S2-C03, status draft 0.1.
+**Decisões já tomadas — não reabrir.** As decisões que valem para estes contratos
+estão registradas em §8.3 do tracker (itens 8, 10, 12, 19 e 26) e em §8.5
+(R-10). Em resumo, sem reabrir: R-02 foi supersedida por R-10 (default do broker
+é acesso host amplo, com as exclusões de superfície de controle/estado/credencial);
+schema externo `server.json` com extensão operacional versionada
+`pblabs.app.yaml`; `pblabs-mcp-index` como destino dos manifests; Docker MCP
+Catalog fora; cancelamento e deadline declarados por transporte, método e
+deadline, sem obrigação geral de implementar cancelamento. Não reabra essas
+escolhas — reabra apenas **evidência de implementação**, que tem gate próprio.
 
-**Aprovação do owner — 2026-10-29:** Bill aprovou o conteúdo dos contratos C01 e
-C03. A revisão de conteúdo está concluída. Essa aprovação não altera, por si só,
-o status formal de adoção por deployments, não prova implementação de schemas e
-não autoriza publicação ou mudanças em runtime.
-
-O conteúdo aprovado corresponde às versões registradas no commit local IaC
-`bf9c25201453f1f9c89b9a49030def4b2a053599` (`docs(iac): clarify PBLabs approval
-authority`). Use esse SHA como referência imutável desta aprovação; não o trate
-como evidência de publicação remota ou adoção em deployment.
-
-O C03 registra `server.json` conforme R-06 e `pblabs.app.yaml` como extensão
-operacional versionada; não reabra a seleção desses formatos. O conteúdo aprovado
-deve ser preservado ao vincular essa revisão aos consumidores. Lacunas de
-implementação/validação continuam sendo gates próprios, não motivo para reabrir
-a aprovação do texto.
-
-### Decisões já tomadas — não reabrir
-
-- R-02 (`mounts=[]` por default) foi supersedida por R-10 em 2026-10-29: o default
-  do broker Percival é acesso host amplo conforme B14/B22/B23–B25. Apps devem
-  configurar explicitamente `[]` ou binds estreitos conforme seu perfil; ampliar um
-  perfil reduzido exige confirmação/auditoria.
-- Schema externo `server.json`, extensão operacional versionada `pblabs.app.yaml`,
-  Docker MCP Catalog fora e `pblabs-mcp-index` como destino dos manifests (R-06).
-- Suporte/limitação de cancelamento e deadline declarados por transporte, método e
-  deadline; não há obrigação geral de implementar cancelamento (R-09).
-
-### Ação do owner
+**Ação do owner**
 
 1. **Concluído em 2026-10-29:** Bill aprovou o conteúdo de C01 e C03, incluindo os
    requisitos de runtime, lifecycle, metadata e as decisões R-06/R-09/R-10 acima.
@@ -241,17 +227,17 @@ a aprovação do texto.
 3. A aprovação dos documentos não equivale à implementação/validação dos schemas,
    à adoção por um deployment ou à autorização para publicar, implantar ou mutar
    runtime.
-4. Bill decidiu deferir o índice até haver evidência do owner/path. “Checkout
-   canônico” significa a única cópia Git/repo designada como fonte de verdade para
-   manifests e schemas, com owner e revisão rastreáveis; `~/.nanobot` é estado/runtime
-   (verificado como não Git), não o índice. `~/Projects/pblabs-mcp-index` não existe
-   localmente. Não criar repo remoto sem autorização própria.
-5. **Destino C02 escolhido por Bill em 2026-10-29:** IaC `docs/decisions/`.
-   Bill aprovou em conteúdo o ADR
-   `docs/decisions/2026-10-29-iac-c02-percival-executor-transport.md` (revision
-   0.2-approved), incluindo implementar resources/prompts na bridge Notes. O arquivo
-   ainda não tem SHA commitado para vínculo imutável e aprovação não equivale a adoção
-   em deployment nem autorização operacional.
+4. **Corrigido em 2026-11-30.** A instrução original ("`~/Projects/pblabs-mcp-index`
+   não existe localmente"; "não criar repo remoto sem autorização própria") está
+   **superada**: o path e o owner foram definidos por Bill e registrados no tracker
+   (§8.3 item 14). O índice existe em `/home/bill/Projects/pblabs-mcp-index`, tem
+   remote `bill-kopp-ai-dev/pblabs-mcp-index` (HEAD `df0828f`) e está publicado,
+   com 6 manifests e `catalog.yaml` com `entries: []`. O `AgentMail` segue em
+   `review.status: draft` — ver W-24 e D-7.
+5. **Concluído:** C02 está em `docs/decisions/` da IaC, no ADR
+   `2026-10-29-iac-c02-percival-executor-transport.md`, revision `0.2-approved`.
+   O workspace IaC não tem repositório GitHub até a migração posterior dos
+   projetos pessoais; a aprovação C02 não adota C01/C03 em deployments.
 
 **Aceite para a pendência:** C02 está aprovado; após obter commit SHA, vinculá-lo ao
 Percival e ao consumidor. Executar testes de capabilities no candidato limpo e CI
@@ -264,28 +250,29 @@ segunda instalação ou writer concorrente deve ser recusado **antes de qualquer
 mutação**. Mudar o nome do projeto Compose não conta como isolamento. O Percival
 fornece fixture/teste de consumidor; a IaC é dona do preflight do bundle/instalação.
 
-### Estado e execução
+### Estado verificado em 2026-11-30
 
-Bill é o responsável pelos projetos e pela IaC; não há nomeação nem handoff
-adicional a fazer. Na inspeção read-only em 2026-10-29, a árvore da IaC contém
-documentação e evidências, mas não contém `scripts/`, `bootstrap/`, `compose/` ou
-`tests/` executáveis de preflight. O `AGENTS.md` da IaC descreve esses diretórios
-como estrutura recomendada, não como implementação presente; também adverte que o
-workspace local não deve ser presumido como o repositório público `pblabs-iac`.
-Não foi encontrada fixture consumidora específica de A-011 no Percival. **Ainda
-não há comando para executar este teste.**
+- A IaC tem remote `bill-kopp-ai-dev/positronic-bean-IaC` (HEAD `0cf089b`) e
+  **contém** `scripts/preflight.py`, `scripts/bundle.py`, `bootstrap/install.sh`,
+  `tests/test_preflight.py` e `tests/test_bundle.py`. A afirmação de 2026-10-29
+  de que a árvore "não contém `scripts/`, `bootstrap/` ou `tests/`" era uma
+  **inspeção pontual daquele dia**, não o estado atual.
+- `python -m unittest discover -s tests -p 'test_preflight.py' -v` → **5 passed**
+  (o registro de 2026-10-30 falava em 2).
+- O **bundle P0-C existe**: `scripts/bundle.py` faz fetch, verificação de
+  attestation e extração segura, com o ADR
+  `2026-10-30-iac-a011-bundle-provenance.md`. O que continua não feito é a
+  **instalação em host real** — é esse o sentido correto da frase "o bundle
+  ainda não existe" que o tracker repetiu.
+- A condição "produto testa o contrato que controla" está **pela metade**: nenhum
+  teste do Percival consome `tests/mcp_docker/fixtures/a011/consumer.py`. Ver
+  W-22 no plano de remediação.
 
-Antes de implementar, fechar em uma especificação curta dois detalhes técnicos que
-determinam o desenho correto: (a) identidade do daemon Docker, para que nomes de
-projeto Compose distintos não contornem a detecção; (b) coordenação atômica e
-durável entre processos concorrentes, de modo que uma recusa ocorra antes de
-qualquer escrita/ação no daemon. O preflight deve falhar fechado se não puder
-estabelecer essas propriedades. Esta restrição de instalação única vale para o
-aceite A-011 desta campanha; não altera por si só a arquitetura geral, que prevê
-segregação de instalações onde suportada.
+### Critérios de validação do preflight
 
-Quando esses artefatos existirem, execute-os somente em fixture descartável ou
-ambiente isolado, nunca contra o daemon/runtime real. A validação deve demonstrar:
+Quando executados, os artefatos devem ser rodados **somente em fixture
+descartável ou ambiente isolado, nunca contra o daemon/runtime real**. A
+validação deve demonstrar:
 
 1. Uma instalação única no daemon de teste é aceita.
 2. Uma segunda instalação no mesmo daemon é recusada antes de qualquer escrita,
@@ -308,40 +295,63 @@ não mutaram o estado.
 IaC nos SHAs correspondentes. A descrição do requisito neste guia, sem a implementação
 e os resultados dos testes, não fecha o item.
 
-**Atualização em 2026-10-30:** a IaC criou `bootstrap/install.sh` como entrypoint
-canônico e o integrou ao `scripts/preflight.py`. O teste IaC com Docker fake verifica
+### Registro histórico (2026-10-29/30)
+
+Bill é o responsável pelos projetos e pela IaC; não há nomeação nem handoff
+adicional a fazer. Na inspeção read-only de 2026-10-29 a árvore da IaC não
+tinha os artefatos acima, e o `AGENTS.md` da IaC os descrevia como estrutura
+recomendada, não como implementação presente. Antes de implementar, fechar em uma
+especificação curta dois detalhes técnicos que determinam o desenho correto:
+(a) identidade do daemon Docker, para que nomes de projeto Compose distintos não
+contornem a detecção; (b) coordenação atômica e durável entre processos
+concorrentes, de modo que uma recusa ocorra antes de qualquer escrita/ação no
+daemon. O preflight deve falhar fechado se não puder estabelecer essas
+propriedades. Esta restrição de instalação única vale para o aceite A-011 desta
+campanha; não altera por si só a arquitetura geral, que prevê segregação de
+instalações onde suportada.
+
+Em 2026-10-30 a IaC criou `bootstrap/install.sh` como entrypoint canônico e o
+integrou ao `scripts/preflight.py`. O teste IaC com Docker fake verifica
 encaminhamento de argumentos, retenção/limpeza do writer lock e recusa da segunda
 identidade antes da execução do bundle; a fixture consumidora Percival já cobre a
-interface. `python -m unittest discover -s tests -p 'test_preflight.py' -v`: 2 passed;
-`bash -n bootstrap/install.sh`: passou. A-011 está atendida em fixture. O fetch,
-validação e instalação de bundle P0-C seguem fora da implementação atual; nenhum host
-real foi tocado.
+interface. `bash -n bootstrap/install.sh`: passou.
 
 ## 5. O que não é necessário fazer agora
 
+A política de escopo da campanha é a do tracker Stage-2 (§1, §8.1 e as pendências
+de §8.3). O recorte abaixo é o que se aplica às ações do owner.
+
 - Não publicar imagem, wheel, pacote ou código-fonte.
 - Não fazer deploy, cutover, piloto ou mudança de pins no runtime.
-- Não executar ainda o teste manual do manager; ele depende da atualização do agente e
-  da confirmação da nova imagem em execução.
+- Não executar o teste manual do manager: ele foi retomado (§2).
 - Não fornecer Docker Hub push token nem segredo do manager ao agente por chat.
 - Não restaurar trackers legados obsoletos.
 - Não redecidir schema, destino de metadata ou formato de cancelamento/deadline já
   aprovados. O default de mounts foi atualizado por R-10; perfis por app continuam
   sujeitos à configuração e prova explícitas.
+- Não corrigir as afirmações desatualizadas do tracker e do guia por conta
+  própria: quem faz isso é o item W-25/W-26 do plano de remediação, para que o
+  registro e a evidência fiquem em um só lugar.
 
 Publicação, piloto e qualquer operação em runtime ativo continuam exigindo as
 autorizações próprias já previstas no plano stage-2.
 
-## 6. Retorno simples para destravar a próxima rodada
+## 6. O que resta com você
+
+| # | Ação | Onde está o detalhe |
+|---|---|---|
+| 1 | **Restaurar a agenda de CI** e registrar a causa | §1.4 deste guia (W-11) |
+| 2 | **Decidir D-1…D-8** | §6 do plano de remediação; o registro definitivo vai para §8.3 do tracker |
+| 3 | **Autorizar ou não o push** dos 4 commits locais | D-5; gate de CI para o §8.12 depende disso |
+| 4 | **Vincular o SHA dos contratos** (`bf9c252…`) aos consumidores | §3 item 2 |
 
 Quando concluir as ações que dependem de você, basta retornar com:
 
 ```text
-CI: X02 reconciliado; run #67 no SHA `5e6b2b68` passou inclusive TUI/WebUI; ver E15
-Manager: adiado até a nova imagem do agente estar em execução; depois registrar imagem/SHA e resultado sanitizado de list()
-Contratos: C01/C03 aprovados por Bill em 2026-10-29; SHAs/revisões canônicas e vínculo aos consumidores
-Índice: checkout/path e owner de pblabs-mcp-index (ou confirmar que falta criar)
-IaC A-011: entrypoint `bootstrap/install.sh` integrado ao preflight; testes locais passaram; bundle P0-C ainda não implementado
+CI: agenda restaurada e causa registrada em <ref do tracker>; ou causa escalada para D-8
+Decisões: D-NEARING=<id> decisão=<texto>, artefatos=<lista explícita>
+Manager: pendente residual=<anomalia de audit | teto de memória | nenhum>
+Contratos: SHA bf9c252… vinculado aos consumidores=<lista>
 ```
 
 Não inclua tokens, credenciais ou valores de configuração secretos nesse retorno.

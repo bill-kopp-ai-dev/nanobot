@@ -1,9 +1,10 @@
 # WebUI não consegue carregar o status dos servidores MCP Docker
 
-- **Status:** aberta; causa ainda não determinada
+- **Status:** aberta; causa provável identificada em 2026-11-30, ainda não corrigida
 - **Reportado em:** 2026-11-01
 - **Severidade proposta:** média — falha a observabilidade/gestão visual, sem evidência de que os MCPs tenham parado
 - **Área:** WebUI, rota de snapshot MCP Docker e observação do broker
+- **Correção:** [plano de remediação da auditoria](../plans/2026-11-30-audit-remediation-plan.md) Lote 1 (W-01…W-05); causa em [auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md)
 
 ## Sintoma
 
@@ -74,37 +75,67 @@ dessas causas está confirmada.
 
 ## Investigação necessária
 
-1. Reproduzir com os image IDs acima e registrar, para o mesmo refresh,
-   timestamp, duração, status HTTP, corpo sanitizado, erro do browser e
-   correlation/request ID do gateway/broker. Não incluir bearer, tokens, env ou
-   conteúdo de configuração sensível.
-2. Confirmar se falha a requisição inicial, o polling, o retry manual ou mais de
-   uma requisição concorrente. Correlacionar Network/Console do browser com os
-   logs do gateway e broker.
-3. Medir a rota autenticada sob chamadas simultâneas e comparar com o limite de
-   leitura de 20 s. Verificar contenção entre observações, discovery MCP,
-   inspeção Docker e serialização do snapshot.
-4. Distinguir falha total de observação parcial: estados guardados não devem ser
-   apresentados como atuais quando a leitura falhou; ao mesmo tempo, um MCP
-   conectado não deve desaparecer da UI por erro transitório sem diagnóstico
-   suficiente.
-5. Corrigir a causa e adicionar regressões para a rota e para o comportamento
-   da página em timeout/5xx/transporte, incluindo refresh manual e polling.
+A investigação passou a ser executada como item rastreável no
+[plano de remediação da auditoria](../plans/2026-11-30-audit-remediation-plan.md),
+Lote 1. Esta issue guarda o defeito e os critérios; o plano guarda o trabalho.
+
+| # | Passo | Item |
+|---|---|---|
+| 1 | Reproduzir com os image IDs acima e registrar, para o mesmo refresh, timestamp, duração, status HTTP, corpo sanitizado, erro do browser e correlation/request ID do gateway/broker. Não incluir bearer, tokens, env ou conteúdo de configuração sensível. | W-05 |
+| 2 | Confirmar se falha a requisição inicial, o polling, o retry manual ou mais de uma requisição concorrente. Correlacionar Network/Console do browser com os logs do gateway e broker. | W-05, W-04 |
+| 3 | Medir a rota autenticada sob chamadas simultâneas e comparar com o limite de leitura de 20 s. Verificar contenção entre observações, discovery MCP, inspeção Docker e serialização do snapshot. | W-01, W-05 |
+| 4 | Distinguir falha total de observação parcial: estados guardados não devem ser apresentados como atuais quando a leitura falhou; ao mesmo tempo, um MCP conectado não deve desaparecer da UI por erro transitório sem diagnóstico suficiente. | W-01, W-03 |
+| 5 | Corrigir a causa e adicionar regressões para a rota e para o comportamento da página em timeout/5xx/transporte, incluindo refresh manual e polling. | W-02, W-04 |
+
+### Atualização — causa provável identificada (2026-11-30)
+
+A auditoria de 2026-11-30 localizou no código um caminho de contenção que
+produz exatamente o sintoma relatado — MCPs `running`/`connected`, gateway e
+broker saudáveis e a página no alerta genérico. Detalhe em
+[auditoria §3.2](../audits/2026-11-30-issues-and-plans-audit.md).
+
+A cadeia: `_admit_mcp_request` (`broker.py:73-104`) serializa as chamadas MCP por
+servidor e retém `server.lock` por até 150 s durante uma `tools/call`; a
+observação do mesmo servidor adquire **o mesmo** lock (`broker.py:715`) sem
+timeout de aquisição, e o cache de 10 s só é consultado **depois** de adquirir o
+lock (`broker.py:715-720`), de modo que uma observação bloqueada nem consegue
+servir o snapshot em cache; `DockerMcpService.list()` observa os servidores
+**sequencialmente** (`service.py:108-125`); e o cliente WebUI aborta em 20 s
+(`webui/src/lib/api.ts:54`), antes do cliente do broker (30 s,
+`nanobot/mcp_docker/client.py:55`).
+
+Isso é compatível com as respostas 200 de 4.997–6.583 ms registradas acima — o
+caminho que não estoura — e com o alerta aparecer mesmo com tudo saudável.
+
+**Ainda não há teste cobrindo "observação bloqueada atrás de uma `tools/call` em
+voo"**: `test_wait_for_server_lock_is_inside_deadline`
+(`tests/mcp_docker/test_broker_call_lifecycle.py:97`) cobre o lado da requisição,
+não o lado da observação. A regressão correspondente é o item W-04.
+
+A issue permanece **aberta**: a causa provável foi localizada, mas nenhum dos
+critérios de resolução abaixo foi verificado.
 
 ## Critérios de resolução
 
 - A rota autenticada responde com snapshot coerente e status/erro diagnóstico
-  sanitizado; estados obsoletos são identificados explicitamente.
+  sanitizado; estados obsoletos são identificados explicitamente. → W-01, W-03
 - Refresh inicial, polling e retry não deixam a página presa no alerta quando a
   API retorna com sucesso, e exibem estado de falha preciso quando não retorna.
+  → W-02
 - Chamadas concorrentes permanecem abaixo do timeout de 20 s no runtime de
-  teste, com latência e quantidade de discoveries documentadas.
+  teste, com latência e quantidade de discoveries documentadas. → W-01, W-05
 - Testes focados da rota e da WebUI passam; nenhuma alteração de pin/configuração
-  dos MCPs é necessária para encobrir a falha.
+  dos MCPs é necessária para encobrir a falha. → W-04
+
+A issue só é fechada quando **todos** os critérios estiverem verificados e
+registrados no tracker Stage-2, com W-01…W-05 concluídos.
 
 ## Próxima ação
 
-Reproduzir a rota com DevTools Network/Console aberto na sessão autenticada e
-correlacionar a requisição que falha com logs do gateway/broker. A pesquisa real
-de Deep Research continua como validação separada e não deve ser repetida
-automaticamente por causa desta falha de UI.
+O próximo passo é a execução do Lote 1 do
+[plano de remediação](../plans/2026-11-30-audit-remediation-plan.md), começando
+pela contenção (W-01) e pelo teste de regressão (W-04). A medição de latência e
+discoveries (W-05) fecha a evidência do critério de 20 s.
+
+A pesquisa real de Deep Research continua como validação separada e não deve ser
+repetida automaticamente por causa desta falha de UI.
