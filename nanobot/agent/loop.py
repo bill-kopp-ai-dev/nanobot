@@ -1050,7 +1050,24 @@ class AgentLoop:
                 except asyncio.QueueEmpty:
                     break
 
-            async def _to_user_message(pending_msg: InboundMessage) -> dict[str, Any]:
+            async def _to_user_message(pending_msg: InboundMessage) -> dict[str, Any] | None:
+                metadata_value = cast(object, pending_msg.metadata)
+                metadata = (
+                    pending_msg.metadata
+                    if isinstance(metadata_value, dict)
+                    else {}
+                )
+                scope = None
+                if pending_msg.is_user_input:
+                    # Compare before any scope-dependent context is built.
+                    # A divergent entry stays at the head of the FIFO.
+                    scope = self.workspace_scopes.for_turn(
+                        channel=pending_msg.channel,
+                        message_metadata=metadata,
+                        session_metadata=session.metadata if session is not None else None,
+                    )
+                    if scope != effective_scope:
+                        return None
                 content = pending_msg.content
                 image_paths = pending_msg.media if pending_msg.media else None
                 if image_paths:
@@ -1066,18 +1083,8 @@ class AgentLoop:
                 row: dict[str, Any] = {"role": "user", "content": user_content}
                 if HIDDEN_HISTORY_META in pending_msg.metadata:
                     row[HIDDEN_HISTORY_META] = pending_msg.metadata[HIDDEN_HISTORY_META]
-                metadata_value = cast(object, pending_msg.metadata)
-                metadata = (
-                    pending_msg.metadata
-                    if isinstance(metadata_value, dict)
-                    else {}
-                )
                 if pending_msg.is_user_input:
-                    scope = self.workspace_scopes.for_turn(
-                        channel=pending_msg.channel,
-                        message_metadata=metadata,
-                        session_metadata=session.metadata if session is not None else None,
-                    )
+                    assert scope is not None
                     pending_request = RequestContext(
                         channel=pending_msg.channel,
                         chat_id=pending_msg.chat_id,
@@ -1128,7 +1135,10 @@ class AgentLoop:
                     # owns completion, command dispatch, and control metadata.
                     if not self._can_inject_message(pending_msg):
                         break
-                    converted.append(await _to_user_message(pending_msg))
+                    row = await _to_user_message(pending_msg)
+                    if row is None:
+                        break
+                    converted.append(row)
                 goal_inputs.consume_inputs(pending_messages[:len(converted)])
                 consumed = len(converted)
                 return converted
