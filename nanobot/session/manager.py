@@ -1705,8 +1705,11 @@ class SessionManager:
             self._jsonl_store.save_runtime_checkpoint(session)
             self._remember(session)
             return
-        # Third-party stores keep their existing all-or-nothing semantics until
-        # they opt into a dedicated checkpoint primitive.
+        save_checkpoint = getattr(self._store, "save_runtime_checkpoint", None)
+        if callable(save_checkpoint):
+            save_checkpoint(session)
+            self._remember(session)
+            return
         self.save(session)
 
     def rename_model_preset(self, old_name: str, new_name: str) -> int:
