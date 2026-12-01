@@ -442,6 +442,52 @@ async def test_attach_exposes_the_session_canonical_model_preset(bus, tmp_path) 
 
 
 @pytest.mark.asyncio
+async def test_authenticated_attach_lists_live_turns_not_retired_markers(bus, tmp_path) -> None:
+    sessions = SessionManager(tmp_path)
+    sessions.get_or_create("websocket:live-attach").metadata["webui"] = True
+    sessions.save(sessions.get_or_create("websocket:live-attach"))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]},
+        bus,
+        gateway=_basic_handler(bus, session_manager=sessions, workspace_path=tmp_path),
+    )
+    connection = AsyncMock()
+    channel._webui_connections.add(connection)
+    owner = wth.register_queued_websocket_turn_if_idle("live-attach", "turn-live")
+    assert owner is not None
+    try:
+        await channel._dispatch_envelope(
+            connection,
+            "webui-client",
+            {"type": "attach", "chat_id": "live-attach"},
+        )
+        payload = json.loads(connection.send.await_args_list[0].args[0])
+        assert payload["live_turn_ids"] == ["turn-live"]
+
+        assert wth.mark_websocket_turn_transcript_persistence_failed("live-attach", owner)
+        assert wth.clear_websocket_turn_if_current(
+            "live-attach",
+            owner,
+            preserve_persistence_failure=True,
+        ) is False
+        assert wth.latest_live_websocket_turn("live-attach") is None
+        assert wth.websocket_turn_id("live-attach") == "turn-live"
+        assert wth.register_queued_websocket_turn_if_idle("live-attach", "turn-next") is not None
+
+        connection.send.reset_mock()
+        await channel._dispatch_envelope(
+            connection,
+            "webui-client",
+            {"type": "attach", "chat_id": "live-attach"},
+        )
+        retired = json.loads(connection.send.await_args_list[0].args[0])
+        assert retired["live_turn_ids"] == ["turn-next"]
+        assert "turn-live" not in retired["live_turn_ids"]
+    finally:
+        wth.clear_websocket_turns("live-attach")
+
+
+@pytest.mark.asyncio
 async def test_temporary_chat_is_transient_and_discarded(bus, tmp_path) -> None:
     sessions = SessionManager(tmp_path)
     selected_project = tmp_path / "selected-project"

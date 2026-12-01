@@ -96,6 +96,7 @@ export type InboundEvent =
       model_preset?: string | null
       usage?: TokenUsage
       recovery_state?: RecoveryState
+      live_turn_ids?: string[]
     }
   | {
       event: "message_accepted"

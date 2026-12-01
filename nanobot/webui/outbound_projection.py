@@ -212,21 +212,19 @@ class WebUIOutboundProjector:
             current_turn_id = turn_id if isinstance(turn_id, str) else None
             turn_owner = (msg.metadata or {}).get(WEBSOCKET_TURN_OWNER_METADATA_KEY)
             current_turn_owner = turn_owner if isinstance(turn_owner, str) else None
-            try:
-                if conns and event.status in ("running", "idle"):
-                    await self._transport.send_goal_status(
-                        msg.chat_id,
-                        event.status,
-                        started_at=event.started_at,
-                        turn_id=current_turn_id,
-                    )
-            finally:
-                if event.status == "idle":
-                    clear_websocket_turn_if_current(
-                        msg.chat_id,
-                        current_turn_owner,
-                        preserve_persistence_failure=True,
-                    )
+            if event.status == "idle":
+                clear_websocket_turn_if_current(
+                    msg.chat_id,
+                    current_turn_owner,
+                    preserve_persistence_failure=True,
+                )
+            if conns and event.status in ("running", "idle"):
+                await self._transport.send_goal_status(
+                    msg.chat_id,
+                    event.status,
+                    started_at=event.started_at,
+                    turn_id=current_turn_id,
+                )
             return
         if isinstance(event, TurnEndEvent):
             turn_id = (msg.metadata or {}).get(WEBUI_TURN_METADATA_KEY)

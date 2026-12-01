@@ -584,6 +584,69 @@ describe("NanobotClient", () => {
     expect(handler).toHaveBeenLastCalledWith("chat-stop", null);
   });
 
+  it("retires an accepted owner missing from live_turn_ids and keeps an uncertain send", async () => {
+    const client = new NanobotClient({
+      url: "ws://test",
+      reconnect: true,
+      maxBackoffMs: 10,
+      socketFactory: (url) => new FakeSocket(url) as unknown as WebSocket,
+    });
+    client.connect();
+    const socket = lastSocket();
+    socket.fakeOpen();
+    client.attach("alpha");
+    client.attach("beta");
+    client.sendMessage("alpha", "seen", undefined, { turnId: "accepted-turn" });
+    socket.fakeMessage({
+      event: "message_accepted",
+      chat_id: "alpha",
+      turn_id: "accepted-turn",
+      starts_turn: true,
+      active_turn_id: "accepted-turn",
+      started_at: 10,
+    });
+    client.sendMessage("alpha", "still out", undefined, { turnId: "unknown-turn" });
+    client.sendMessage("beta", "other", undefined, { turnId: "beta-turn" });
+    socket.fakeMessage({
+      event: "message_accepted",
+      chat_id: "beta",
+      turn_id: "beta-turn",
+      starts_turn: true,
+      active_turn_id: "beta-turn",
+      started_at: 11,
+    });
+
+    socket.close();
+    await vi.advanceTimersByTimeAsync(20);
+    const next = lastSocket();
+    next.fakeOpen();
+    next.fakeMessage({
+      event: "attached",
+      chat_id: "alpha",
+      live_turn_ids: [],
+    });
+    next.fakeMessage({
+      event: "delta",
+      chat_id: "alpha",
+      text: "late",
+      turn_id: "accepted-turn",
+    });
+
+    expect(client.hasUnsettledRun("alpha")).toBe(true);
+    expect(client.getRunTurnId("alpha")).toBe("unknown-turn");
+    expect(client.hasUnsettledRun("beta")).toBe(true);
+
+    next.fakeMessage({ event: "attached", chat_id: "alpha" });
+    expect(client.getRunTurnId("alpha")).toBe("unknown-turn");
+    next.fakeMessage({
+      event: "attached",
+      chat_id: "beta",
+      live_turn_ids: ["beta-turn"],
+    });
+    expect(client.hasUnsettledRun("beta")).toBe(true);
+    expect(client.getRunTurnId("beta")).toBe("beta-turn");
+  });
+
   it("clears stale run strip when reconnecting after a dropped socket", async () => {
     const client = new NanobotClient({
       url: "ws://test",

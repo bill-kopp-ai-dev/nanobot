@@ -775,6 +775,12 @@ describe("gateway protocol", () => {
         data: JSON.stringify({ event: "attached", chat_id: "one", model_preset: 42 }),
       })
       socket.emit("message", {
+        data: JSON.stringify({ event: "attached", chat_id: "one", live_turn_ids: [""] }),
+      })
+      socket.emit("message", {
+        data: JSON.stringify({ event: "attached", chat_id: "one", live_turn_ids: [] }),
+      })
+      socket.emit("message", {
         data: JSON.stringify({ event: "turn_end", chat_id: "one", goal_state: [] }),
       })
       socket.emit("message", {
@@ -790,7 +796,12 @@ describe("gateway protocol", () => {
       socket.emit("message", { data: JSON.stringify({ event: "future_gateway_event" }) })
       socket.emit("message", { data: JSON.stringify({ event: "error", detail: "global failure" }) })
       expect(statuses).toContain("error:gateway sent an invalid event")
-      expect(statuses.filter((status) => status.includes("invalid event"))).toHaveLength(9)
+      expect(statuses.filter((status) => status.includes("invalid event"))).toHaveLength(10)
+      expect(events).toContainEqual({
+        event: "attached",
+        chat_id: "one",
+        live_turn_ids: [],
+      })
       expect(events).toContainEqual({
         event: "session_updated",
         chat_id: "one",

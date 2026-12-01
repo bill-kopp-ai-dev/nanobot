@@ -45,6 +45,11 @@ export function optional(value: unknown, type: "boolean" | "number" | "string"):
   return value === undefined || typeof value === type
 }
 
+function isLiveTurnIds(value: unknown): boolean {
+  return Array.isArray(value)
+    && value.every((item) => typeof item === "string" && item.length > 0)
+}
+
 function isToolEvent(value: unknown): value is ToolProgressEvent {
   if (!isRecord(value)) return false
   return optional(value.version, "number")
@@ -165,7 +170,8 @@ export function decodeInboundEvent(value: unknown): InboundEvent | null | undefi
       && record.model_preset !== null
       && typeof record.model_preset !== "string")
       || (record.usage !== undefined && !isTokenUsage(record.usage))
-      || (record.recovery_state !== undefined && !isRecoveryState(record.recovery_state)))
+      || (record.recovery_state !== undefined && !isRecoveryState(record.recovery_state))
+      || (record.live_turn_ids !== undefined && !isLiveTurnIds(record.live_turn_ids)))
   ) return null
   if (
     ["user_message", "message", "delta", "reasoning_delta"].includes(name)

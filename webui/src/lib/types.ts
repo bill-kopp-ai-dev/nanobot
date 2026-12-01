@@ -1401,6 +1401,8 @@ export type InboundEvent =
       temporary?: boolean;
       recovery_state?: RecoveryState;
       usage?: TurnUsage;
+      /** Absent on an older gateway. Empty means no named live owners. */
+      live_turn_ids?: string[];
     }
   | {
       event: "message_accepted";

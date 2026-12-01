@@ -221,6 +221,8 @@ export class NanobotClient {
   private lastSocketMessageSendKey: string | null = null;
   /** Canonically completed turns whose delayed websocket frames must be ignored. */
   private canonicalCompletedTurnIdsByChatId = new Map<string, Set<string>>();
+  /** Accepted or observed owners to confirm against the next authenticated attach. */
+  private liveCheckTurnIdsByChatId = new Map<string, Set<string>>();
   /** Closed run identities; output/ACKs can still arrive after idle or local stop. */
   private closedRunTurnIdsByChatId = new Map<string, Set<string>>();
   private static readonly COMPLETED_TURN_FENCE_MAX = 256;
@@ -727,6 +729,43 @@ export class NanobotClient {
   private isRunCompleted(chatId: string, turnId: string): boolean {
     return this.closedRunTurnIdsByChatId.get(chatId)?.has(turnId) === true
       || this.canonicalCompletedTurnIdsByChatId.get(chatId)?.has(turnId) === true;
+  }
+
+  private markLiveChecksForReconnect(): void {
+    const checking = new Map<string, Set<string>>();
+    for (const [chatId, turns] of this.unsettledRunTurnIdsByChatId) {
+      for (const turnId of turns) {
+        const pending = this.pendingMessageSends.get(this.runSendKey(chatId, turnId));
+        // A send the server has not accepted stays uncertain. Absence of
+        // live_turn_ids must not invent its outcome.
+        if (pending && pending.state !== "accepted") continue;
+        const ids = checking.get(chatId) ?? new Set<string>();
+        ids.add(turnId);
+        checking.set(chatId, ids);
+      }
+    }
+    this.liveCheckTurnIdsByChatId = checking;
+  }
+
+  private applyLiveTurnSnapshot(chatId: string, liveTurnIds: readonly string[]): void {
+    const checking = this.liveCheckTurnIdsByChatId.get(chatId);
+    this.liveCheckTurnIdsByChatId.delete(chatId);
+    if (!checking || checking.size === 0) return;
+    const live = new Set(liveTurnIds);
+    for (const turnId of checking) {
+      if (live.has(turnId)) continue;
+      this.rememberRunCompletion(chatId, turnId);
+      this.settleRunTurn(chatId, turnId);
+      if (this.latestRunTurnIdByChatId.get(chatId) === turnId) {
+        this.latestRunTurnIdByChatId.delete(chatId);
+      }
+    }
+    if (
+      !this.hasUnsettledRun(chatId)
+      && this.runStartedAtByChatId.delete(chatId)
+    ) {
+      this.emitRunStatus(chatId, null);
+    }
   }
 
   private rememberRunCompletion(chatId: string, turnId: string): void {
@@ -1239,6 +1278,13 @@ export class NanobotClient {
       } else {
         this.knownChats.add(parsed.chat_id);
       }
+      const live = parsed.live_turn_ids;
+      if (
+        Array.isArray(live)
+        && live.every((id) => typeof id === "string" && id.length > 0)
+      ) {
+        this.applyLiveTurnSnapshot(parsed.chat_id, live);
+      }
       if (
         this.pendingNewChat
         && this.pendingNewChat.temporary === (parsed.temporary === true)
@@ -1492,6 +1538,7 @@ export class NanobotClient {
   }
 
   private scheduleReconnect(): void {
+    this.markLiveChecksForReconnect();
     this.clearRunStatusesForReconnect();
     this.setStatus("reconnecting");
     const attempt = this.reconnectAttempts++;

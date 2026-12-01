@@ -64,12 +64,8 @@ def test_hydration_events_restore_goal_and_running_turn(
         }
     }
     monkeypatch.setattr(
-        "nanobot.webui.session_projection.websocket_turn_wall_started_at",
-        lambda _chat_id: 42.5,
-    )
-    monkeypatch.setattr(
-        "nanobot.webui.session_projection.websocket_turn_id",
-        lambda _chat_id: "turn-1",
+        "nanobot.webui.session_projection.latest_live_websocket_turn",
+        lambda _chat_id: (42.5, "turn-1"),
     )
 
     events = WebUISessionProjection(sessions).hydration_events(
@@ -104,7 +100,7 @@ def test_hydration_events_are_quiet_without_actionable_state(
     sessions = MagicMock()
     sessions.read_session_metadata.return_value = {"metadata": {}}
     monkeypatch.setattr(
-        "nanobot.webui.session_projection.websocket_turn_wall_started_at",
+        "nanobot.webui.session_projection.latest_live_websocket_turn",
         lambda _chat_id: None,
     )
 
