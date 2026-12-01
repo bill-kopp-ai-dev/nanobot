@@ -4,17 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "cf04ac83e3d75fe9",
+        "id": "16f0f8ce6a2dc16a",
         "type": "tabs",
         "children": [
           {
-            "id": "fe035c0eb56028a1",
+            "id": "a0dd2a2eb1c62874",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "docs/plans/03-2026-11-30-upstream-turn-continuity.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "New tab"
+              "title": "03-2026-11-30-upstream-turn-continuity"
             }
           }
         ]
@@ -79,7 +83,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 354.2578125
+    "width": 354.2578125,
+    "collapsed": true
   },
   "right": {
     "id": "11561ca457065b8a",
@@ -181,27 +186,37 @@
       "bases:Create new base": false
     }
   },
-  "active": "f6b981214e2c1358",
+  "active": "a0dd2a2eb1c62874",
   "lastOpenFiles": [
+    "webui/vite.config.ts.timestamp-1796147833885-5916d891811e98.mjs",
+    "tests/agent/__pycache__/test_codex_context_pressure.cpython-312-pytest-9.1.1.pyc.190100",
+    "tests/agent/__pycache__/test_codex_context_pressure.cpython-312-pytest-9.1.1.pyc.55930",
+    "tests/agent/__pycache__/test_loop_save_turn.cpython-312-pytest-9.1.1.pyc.49672",
+    "nanobot/session/__pycache__/recovery.cpython-312.pyc.139817765707312",
+    "nanobot/agent/__pycache__/runner.cpython-312.pyc.139817767547312",
+    "nanobot/agent/__pycache__/loop.cpython-312.pyc.139817768692016",
+    "nanobot/providers/__pycache__/base.cpython-312.pyc.139817783039792",
+    "webui/vite.config.ts.timestamp-1796129890388-48ccc49942adc8.mjs",
+    "nanobot/channels/websocket/tests/__pycache__/test_websocket_channel.cpython-312-pytest-9.1.1.pyc.200105",
+    "webui/vite.config.ts.timestamp-1796128940614-85e215bbbc63a8.mjs",
+    "docs/plans/02-2026-11-30-upstream-shell-webui-isolation.md",
+    "docs/plans/03-2026-11-30-upstream-turn-continuity.md",
+    "docs/plans/01-2026-11-30-upstream-tls-network.md",
+    "docs/plans/05-2026-11-30-upstream-sqlite-migration.md",
+    "docs/plans/04-2026-11-30-upstream-client-ux.md",
+    "docs/reports/2026-11-30-nanobot-upstream-release-review.md",
+    "docs/plans/03-2026-11-30-audit-remediation-plan.md",
+    "docs/issues/closed/2026-11-01-mcp-docker-ui-status-load-error.md",
+    "docs/plans/closed/03-2026-11-30-audit-remediation-plan.md",
+    "docs/plans/02-2026-10-29-stage-2-owner-actions-guide.md",
+    "docs/plans/closed/02-2026-10-29-stage-2-owner-actions-guide.md",
+    "docs/plans/01-2026-10-27-stage-2-remediation-plan.md",
     "docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md",
-    "docs/plans/closed",
-    "tests/__pycache__/test_ci_path_filters.cpython-312-pytest-9.1.1.pyc",
-    "tests/mcp_docker/__pycache__/test_a011_consumer.cpython-312-pytest-9.1.1.pyc",
-    "tests/mcp_docker/__pycache__/test_inventory.cpython-312-pytest-9.1.1.pyc.153371",
-    "tests/mcp_docker/test_a011_consumer.py",
-    "scripts/percival-a012-drain-smoke.py",
-    "tests/test_ci_path_filters.py",
-    "webui/vite.config.ts.timestamp-1796058074729-51311a36fa6f3.mjs",
-    "webui/vite.config.ts.timestamp-1796057802498-3c4b6423850878.mjs",
-    "webui/vite.config.ts.timestamp-1796057787142-a6e176f4afd97.mjs",
     "test_onboard_data/workspace/USER.md",
     "test_onboard_data/workspace/SOUL.md",
     "test_onboard_data/workspace/HEARTBEAT.md",
     "test_onboard_data/workspace/AGENTS.md",
     "docs/plans/2026-11-30-audit-remediation-plan.md",
-    "docs/plans/03-2026-11-30-audit-remediation-plan.md",
-    "docs/plans/02-2026-10-29-stage-2-owner-actions-guide.md",
-    "docs/plans/01-2026-10-27-stage-2-remediation-plan.md",
     "docs/plans/2026-10-29-stage-2-owner-actions-guide.md",
     "docs/plans/2026-10-27-stage-2-remediation-plan.md",
     "docs/audits/2026-11-30-issues-and-plans-audit.md",
@@ -209,17 +224,7 @@
     "webui/node_modules/@isaacs/cliui/node_modules/strip-ansi/node_modules/ansi-regex/readme.md",
     "webui/node_modules/@isaacs/cliui/node_modules/string-width/node_modules/emoji-regex/README.md",
     "webui/node_modules/d3-sankey/node_modules/d3-shape/node_modules/d3-path/README.md",
-    "webui/node_modules/d3-sankey/node_modules/d3-array/node_modules/internmap/README.md",
     "webui/node_modules/cytoscape-fcose/node_modules/cose-base/node_modules/layout-base/layout-schema.png",
-    "webui/node_modules/cytoscape-fcose/node_modules/cose-base/node_modules/layout-base/README.md",
-    "webui/node_modules/mdast-util-find-and-replace/node_modules/escape-string-regexp/readme.md",
-    "webui/node_modules/yargs/node_modules/find-up/node_modules/locate-path/node_modules/p-locate/node_modules/p-limit/readme.md",
-    "webui/node_modules/yargs/node_modules/find-up/node_modules/locate-path/node_modules/p-locate/readme.md",
-    "webui/node_modules/yargs/node_modules/find-up/node_modules/locate-path/readme.md",
-    "webui/node_modules/tinyglobby/node_modules/picomatch/README.md",
-    "test_onboard_data/workspace/prompts/README.md",
-    "nanobot/web/dist/assets/star-invitation-DWPfRhkx.webp",
-    "docs/mcp-manager-contract.md",
-    "docs/provenance/tui-lineage-51a5d382.md"
+    "nanobot/web/dist/assets/star-invitation-DWPfRhkx.webp"
   ]
 }
