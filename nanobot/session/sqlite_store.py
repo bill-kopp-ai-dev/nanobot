@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -41,6 +42,29 @@ class ImportReport:
     imported: tuple[str, ...] = ()
     skipped: tuple[str, ...] = ()
     details: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class BackupReport:
+    """Consistent copy taken while the history writer is stopped."""
+
+    integrity: str
+    bytes: int
+    required_free_bytes: int
+    elapsed_ms: float
+    mode: int
+    uid: int
+    gid: int
+
+
+@dataclass(frozen=True)
+class ExportReport:
+    """JSONL written for the previous runtime. The candidate database is unchanged."""
+
+    sessions: int
+    display_files: int
+    bytes: int
+    elapsed_ms: float
 
 
 def _digest(path: Path) -> str:
@@ -685,6 +709,212 @@ class SqliteSessionStore:
             (key,),
         ).fetchall()
         return [json.loads(row["body_json"]) for row in rows]
+
+    def display_page(self, key: str, *, limit: int) -> dict[str, Any]:
+        """Return the latest display events and whether older rows remain."""
+        if limit < 1:
+            raise SqliteHistoryError("display page limit must be positive")
+        events = self.display_events(key)
+        older = max(0, len(events) - limit)
+        return {"events": events[older:], "before_cursor": older > 0}
+
+    def append_display_event(self, key: str, event: dict[str, Any]) -> None:
+        """Append one visible event after import. This does not touch JSONL."""
+        if self.load(key) is None:
+            raise SqliteHistoryError(f"unknown session {key}")
+        row = self._connection.execute(
+            """
+            SELECT COALESCE(MAX(ordinal), -1) AS last_ordinal
+            FROM display_events
+            WHERE session_key = ? AND origin = 'active'
+            """,
+            (key,),
+        ).fetchone()
+        self._connection.execute(
+            """
+            INSERT INTO display_events (session_key, origin, ordinal, body_json)
+            VALUES (?, 'active', ?, ?)
+            """,
+            (key, int(row["last_ordinal"]) + 1, json.dumps(event, ensure_ascii=False)),
+        )
+
+
+def _acquire(path: Path) -> FileLock:
+    lock = _lock(path)
+    try:
+        lock.acquire()
+    except Timeout as exc:
+        raise SqliteHistoryError("history writer is already active") from exc
+    return lock
+
+
+def _write_private(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.export")
+    temporary.write_text(text, encoding="utf-8")
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, path)
+    os.chmod(path, 0o600)
+
+
+def backup_history(source: Path, destination: Path) -> BackupReport:
+    """Copy a completed database with the SQLite backup API.
+
+    The writer lock is taken with no wait. Call this only after the store
+    process has closed the database. The copy is one file, so a live WAL is
+    not part of the restored artifact.
+    """
+    if destination.exists():
+        raise SqliteHistoryError("backup destination already exists")
+    lock = _acquire(source)
+    started = time.perf_counter()
+    try:
+        destination.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        source_connection = _connect(source)
+        try:
+            if _version(source_connection) != SCHEMA_VERSION:
+                raise SqliteHistoryError("refusing to back up an unreadable history database")
+            if _run_status(source_connection) != "complete":
+                raise SqliteHistoryError("history import is incomplete")
+            target = sqlite3.connect(destination)
+            try:
+                source_connection.backup(target)
+            finally:
+                target.close()
+        finally:
+            source_connection.close()
+        os.chmod(destination, 0o600)
+        source_stat = source.stat()
+        os.chown(destination, source_stat.st_uid, source_stat.st_gid)
+        check = sqlite3.connect(destination)
+        try:
+            integrity = str(check.execute("PRAGMA integrity_check").fetchone()[0])
+            version = int(check.execute("PRAGMA user_version").fetchone()[0])
+        finally:
+            check.close()
+        if integrity != "ok" or version != SCHEMA_VERSION:
+            destination.unlink(missing_ok=True)
+            raise SqliteHistoryError("backup failed integrity check")
+        size = destination.stat().st_size
+        info = destination.stat()
+        return BackupReport(
+            integrity=integrity,
+            bytes=size,
+            required_free_bytes=size,
+            elapsed_ms=(time.perf_counter() - started) * 1000,
+            mode=info.st_mode & 0o777,
+            uid=info.st_uid,
+            gid=info.st_gid,
+        )
+    finally:
+        lock.release()
+
+
+def export_history(database: Path, sessions_dir: Path, webui_dir: Path) -> ExportReport:
+    """Write the candidate back into JSONL session files and WebUI transcripts.
+
+    Session metadata keeps ``runtime_checkpoint`` so the previous runtime can
+    see it without opening this database. Display segments use the same
+    six-digit names the transcript reader already scans.
+    """
+    if any(sessions_dir.glob("*.jsonl")):
+        raise SqliteHistoryError("export directory already has session files")
+    lock = _acquire(database)
+    started = time.perf_counter()
+    sessions = 0
+    display_files = 0
+    try:
+        connection = _connect(database)
+        try:
+            if _version(connection) != SCHEMA_VERSION or _run_status(connection) != "complete":
+                raise SqliteHistoryError("history import is incomplete")
+            rows = connection.execute("SELECT * FROM sessions ORDER BY key").fetchall()
+            for row in rows:
+                session = _session_from_row(connection, row)
+                _write_private(sessions_dir / f"{JsonlSessionStore.storage_key(session.key)}.jsonl", _jsonl_text(session))
+                checkpoint = session.metadata.get("runtime_checkpoint")
+                if isinstance(checkpoint, dict):
+                    _write_private(
+                        sessions_dir / f"{JsonlSessionStore.storage_key(session.key)}.checkpoint.json",
+                        json.dumps(_checkpoint_payload(session, checkpoint), ensure_ascii=False) + "\n",
+                    )
+                sessions += 1
+            display_files = _export_display(connection, webui_dir)
+        finally:
+            connection.close()
+    finally:
+        lock.release()
+    written = sessions_dir.rglob("*")
+    visible = webui_dir.rglob("*") if webui_dir.exists() else []
+    size = sum(path.stat().st_size for path in written if path.is_file())
+    size += sum(path.stat().st_size for path in visible if path.is_file())
+    return ExportReport(
+        sessions=sessions,
+        display_files=display_files,
+        bytes=size,
+        elapsed_ms=(time.perf_counter() - started) * 1000,
+    )
+
+
+def _jsonl_text(session: Session) -> str:
+    metadata_line = {
+        "_type": "metadata",
+        "key": session.key,
+        "created_at": session.created_at.isoformat(),
+        "updated_at": session.updated_at.isoformat(),
+        "metadata": session.metadata,
+        "last_archived": session.last_archived,
+        "last_consolidated": session.last_consolidated,
+    }
+    lines = [json.dumps(metadata_line, ensure_ascii=False)]
+    if session.provider_state is not None:
+        lines.append(
+            json.dumps(
+                {"_type": "provider_state", "state": session.provider_state.to_private_record()},
+                ensure_ascii=False,
+            )
+        )
+    lines.extend(json.dumps(message, ensure_ascii=False) for message in session.messages)
+    return "\n".join(lines) + "\n"
+
+
+def _checkpoint_payload(session: Session, checkpoint: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "version": 1,
+        "session_key": session.key,
+        "base_updated_at": session.updated_at.isoformat(),
+        "base_message_count": len(session.messages),
+        "checkpoint": checkpoint,
+        "provider_state": (
+            session.provider_state.to_private_record() if session.provider_state is not None else None
+        ),
+    }
+
+
+def _export_display(connection: sqlite3.Connection, webui_dir: Path) -> int:
+    grouped: dict[tuple[str, str], list[str]] = {}
+    rows = connection.execute(
+        """
+        SELECT session_key, origin, body_json FROM display_events
+        ORDER BY session_key, origin = 'active', origin, ordinal
+        """
+    ).fetchall()
+    for row in rows:
+        grouped.setdefault((str(row["session_key"]), str(row["origin"])), []).append(
+            str(row["body_json"])
+        )
+    written = 0
+    for (key, origin), bodies in grouped.items():
+        stem = JsonlSessionStore.safe_key(key)
+        if origin == "active":
+            path = webui_dir / f"{stem}.jsonl"
+        elif len(origin) == 6 and origin.isdigit():
+            path = webui_dir / f"{stem}.segments" / f"{origin}.jsonl"
+        else:
+            continue
+        _write_private(path, "\n".join(bodies) + "\n")
+        written += 1
+    return written
 
 
 def candidate_is_active(path: Path) -> bool:
