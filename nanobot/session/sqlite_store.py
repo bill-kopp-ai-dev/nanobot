@@ -15,7 +15,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from filelock import FileLock, Timeout
 
@@ -165,12 +165,18 @@ def _set_status(connection: sqlite3.Connection, status: str, detail: str = "") -
     )
 
 
+def _as_dict(value: object) -> dict[str, Any] | None:
+    if isinstance(value, dict):
+        return cast(dict[str, Any], value)
+    return None
+
+
 def _json_line(line: str) -> dict[str, Any] | None:
     try:
         value: object = json.loads(line)
     except json.JSONDecodeError:
         return None
-    return value if isinstance(value, dict) else None
+    return _as_dict(value)
 
 
 def _parse_session_file(path: Path) -> dict[str, Any]:
@@ -196,9 +202,9 @@ def _parse_session_file(path: Path) -> dict[str, Any]:
                 continue
             record_type = record.get("_type")
             if record_type == "metadata":
-                raw_metadata = record.get("metadata")
-                if isinstance(raw_metadata, dict):
-                    metadata = raw_metadata
+                loaded_metadata = _as_dict(record.get("metadata"))
+                if loaded_metadata is not None:
+                    metadata = loaded_metadata
                 stored_key = record.get("key")
                 if isinstance(stored_key, str) and stored_key:
                     key = stored_key
@@ -212,8 +218,8 @@ def _parse_session_file(path: Path) -> dict[str, Any]:
                 if isinstance(archived, int):
                     last_archived = archived
             elif record_type == "provider_state":
-                state = record.get("state")
-                if isinstance(state, dict):
+                state = _as_dict(record.get("state"))
+                if state is not None:
                     provider = state
             else:
                 messages.append(record)
@@ -275,10 +281,10 @@ def _apply_checkpoint(connection: sqlite3.Connection, sessions_dir: Path, key: s
     if not path.is_file():
         return
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = _as_dict(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError):
         return
-    if not isinstance(payload, dict):
+    if payload is None:
         return
     row = connection.execute(
         "SELECT updated_at, message_count FROM sessions WHERE key = ?",
@@ -523,13 +529,11 @@ def _session_from_row(connection: sqlite3.Connection, row: sqlite3.Row) -> Sessi
             (row["key"],),
         )
     ]
-    metadata = json.loads(row["metadata_json"])
-    if not isinstance(metadata, dict):
-        metadata = {}
+    metadata = _as_dict(json.loads(row["metadata_json"])) or {}
     checkpoint = row["checkpoint_json"]
     if isinstance(checkpoint, str):
-        loaded = json.loads(checkpoint)
-        if isinstance(loaded, dict):
+        loaded = _as_dict(json.loads(checkpoint))
+        if loaded is not None:
             metadata["runtime_checkpoint"] = loaded
     provider = None
     if isinstance(row["provider_state_json"], str):
@@ -577,14 +581,20 @@ class SqliteSessionStore:
         if self._lock.is_locked:
             self._lock.release()
 
+    def _db(self) -> sqlite3.Connection:
+        connection = self._connection
+        if connection is None:
+            raise SqliteHistoryError("history store is closed")
+        return connection
+
     def load(self, key: str) -> Session | None:
-        row = self._connection.execute(
+        row = self._db().execute(
             "SELECT * FROM sessions WHERE key = ?",
             (key,),
         ).fetchone()
         if row is None:
             return None
-        return _session_from_row(self._connection, row)
+        return _session_from_row(self._db(), row)
 
     def read(self, key: str) -> dict[str, Any] | None:
         session = self.load(key)
@@ -599,26 +609,26 @@ class SqliteSessionStore:
         }
 
     def read_metadata(self, key: str) -> dict[str, Any] | None:
-        row = self._connection.execute(
+        row = self._db().execute(
             "SELECT key, created_at, updated_at, metadata_json FROM sessions WHERE key = ?",
             (key,),
         ).fetchone()
         if row is None:
             return None
-        metadata = json.loads(row["metadata_json"])
         return {
             "key": row["key"],
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
-            "metadata": metadata if isinstance(metadata, dict) else {},
+            "metadata": _as_dict(json.loads(row["metadata_json"])) or {},
         }
 
     def save(self, session: Session, *, fsync: bool = False) -> None:
         del fsync
-        self._connection.execute("BEGIN IMMEDIATE")
+        connection = self._db()
+        connection.execute("BEGIN IMMEDIATE")
         try:
             _replace_session(
-                self._connection,
+                connection,
                 {
                     "key": session.key,
                     "metadata": session.metadata,
@@ -633,9 +643,9 @@ class SqliteSessionStore:
                     "messages": session.messages,
                 },
             )
-            self._connection.execute("COMMIT")
+            connection.execute("COMMIT")
         except Exception:
-            self._connection.execute("ROLLBACK")
+            connection.execute("ROLLBACK")
             raise
 
     def save_runtime_checkpoint(self, session: Session) -> None:
@@ -645,7 +655,7 @@ class SqliteSessionStore:
             if session.provider_state is not None
             else None
         )
-        self._connection.execute(
+        self._db().execute(
             """
             UPDATE sessions
             SET checkpoint_json = ?, provider_state_json = ?
@@ -665,28 +675,29 @@ class SqliteSessionStore:
             return False
         metadata = dict(current["metadata"])
         metadata.update(updates)
-        self._connection.execute(
+        self._db().execute(
             "UPDATE sessions SET metadata_json = ? WHERE key = ?",
             (json.dumps(metadata, ensure_ascii=False), key),
         )
         return True
 
     def delete(self, key: str) -> bool:
-        self._connection.execute("DELETE FROM messages WHERE session_key = ?", (key,))
-        self._connection.execute("DELETE FROM display_events WHERE session_key = ?", (key,))
-        cursor = self._connection.execute("DELETE FROM sessions WHERE key = ?", (key,))
+        connection = self._db()
+        connection.execute("DELETE FROM messages WHERE session_key = ?", (key,))
+        connection.execute("DELETE FROM display_events WHERE session_key = ?", (key,))
+        cursor = connection.execute("DELETE FROM sessions WHERE key = ?", (key,))
         return cursor.rowcount > 0
 
     def list_sessions(self) -> list[dict[str, Any]]:
-        rows = self._connection.execute(
+        rows = self._db().execute(
             "SELECT key, created_at, updated_at, metadata_json FROM sessions ORDER BY updated_at DESC"
         ).fetchall()
         listed: list[dict[str, Any]] = []
         for row in rows:
-            metadata = json.loads(row["metadata_json"])
-            title = ""
-            if isinstance(metadata, dict) and isinstance(metadata.get("title"), str):
-                title = metadata["title"]
+            metadata = _as_dict(json.loads(row["metadata_json"])) or {}
+            title = metadata.get("title")
+            if not isinstance(title, str):
+                title = ""
             listed.append(
                 {
                     "key": row["key"],
@@ -700,7 +711,7 @@ class SqliteSessionStore:
         return listed
 
     def display_events(self, key: str) -> list[dict[str, Any]]:
-        rows = self._connection.execute(
+        rows = self._db().execute(
             """
             SELECT body_json FROM display_events
             WHERE session_key = ?
@@ -722,7 +733,7 @@ class SqliteSessionStore:
         """Append one visible event after import. This does not touch JSONL."""
         if self.load(key) is None:
             raise SqliteHistoryError(f"unknown session {key}")
-        row = self._connection.execute(
+        row = self._db().execute(
             """
             SELECT COALESCE(MAX(ordinal), -1) AS last_ordinal
             FROM display_events
@@ -730,7 +741,7 @@ class SqliteSessionStore:
             """,
             (key,),
         ).fetchone()
-        self._connection.execute(
+        self._db().execute(
             """
             INSERT INTO display_events (session_key, origin, ordinal, body_json)
             VALUES (?, 'active', ?, ?)
@@ -810,6 +821,12 @@ def backup_history(source: Path, destination: Path) -> BackupReport:
         lock.release()
 
 
+def _directory_bytes(path: Path) -> int:
+    if not path.exists():
+        return 0
+    return sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
+
+
 def export_history(database: Path, sessions_dir: Path, webui_dir: Path) -> ExportReport:
     """Write the candidate back into JSONL session files and WebUI transcripts.
 
@@ -832,8 +849,8 @@ def export_history(database: Path, sessions_dir: Path, webui_dir: Path) -> Expor
             for row in rows:
                 session = _session_from_row(connection, row)
                 _write_private(sessions_dir / f"{JsonlSessionStore.storage_key(session.key)}.jsonl", _jsonl_text(session))
-                checkpoint = session.metadata.get("runtime_checkpoint")
-                if isinstance(checkpoint, dict):
+                checkpoint = _as_dict(session.metadata.get("runtime_checkpoint"))
+                if checkpoint is not None:
                     _write_private(
                         sessions_dir / f"{JsonlSessionStore.storage_key(session.key)}.checkpoint.json",
                         json.dumps(_checkpoint_payload(session, checkpoint), ensure_ascii=False) + "\n",
@@ -844,10 +861,7 @@ def export_history(database: Path, sessions_dir: Path, webui_dir: Path) -> Expor
             connection.close()
     finally:
         lock.release()
-    written = sessions_dir.rglob("*")
-    visible = webui_dir.rglob("*") if webui_dir.exists() else []
-    size = sum(path.stat().st_size for path in written if path.is_file())
-    size += sum(path.stat().st_size for path in visible if path.is_file())
+    size = _directory_bytes(sessions_dir) + _directory_bytes(webui_dir)
     return ExportReport(
         sessions=sessions,
         display_files=display_files,
