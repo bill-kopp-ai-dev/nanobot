@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { MessageBlockMenuActions, MessageBubble } from "@/components/MessageBubble";
@@ -1218,6 +1219,116 @@ describe("MessageBubble", () => {
     expect(screen.getByRole("button", { name: /view image: growth.svg/i })).toBeInTheDocument();
     expect(container.querySelector('img[src="/api/media/sig/svg"]')).toBeInTheDocument();
     expect(screen.queryByLabelText("File attachment")).not.toBeInTheDocument();
+  });
+
+  describe("long message collapse", () => {
+    function mockTextHeight(height: number) {
+      return vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(height);
+    }
+
+    const longText = `Review the log.\n${"detail line\n".repeat(30)}END-SENTINEL`;
+
+    it("leaves a short user message open", () => {
+      const height = mockTextHeight(48);
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+      try {
+        render(<MessageBubble message={{ id: "short", role: "user", content: "hello", createdAt: 1 }} />);
+        expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+        expect(screen.getByText("hello").closest("[data-user-message-body]")).toHaveClass("[overflow-wrap:anywhere]");
+      } finally {
+        height.mockRestore();
+      }
+    });
+
+    it("collapses a long user message, keeps the full text, and toggles from the keyboard", async () => {
+      const height = mockTextHeight(900);
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+      const user = userEvent.setup();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+      try {
+        const message: UIMessage = {
+          id: "long-user",
+          role: "user",
+          content: longText,
+          createdAt: 1,
+          images: [{ name: "shot.png" }],
+          processingStatus: "pending",
+        };
+        render(
+          <>
+            <MessageBubble message={message} />
+            <MessageBlockMenuActions message={message} />
+          </>,
+        );
+        expect(screen.getByText("shot.png")).toBeInTheDocument();
+        expect(screen.getByText("Waiting to be processed")).toBeInTheDocument();
+        const toggle = screen.getByRole("button", { name: "Show more" });
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+        expect(document.body).toHaveTextContent("END-SENTINEL");
+        fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+        expect(writeText).toHaveBeenCalledWith(longText);
+        toggle.focus();
+        expect(toggle).toHaveFocus();
+        await user.keyboard("{Enter}");
+        expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+      } finally {
+        height.mockRestore();
+        Reflect.deleteProperty(navigator, "clipboard");
+      }
+    });
+
+    it("collapses a long cross-session message and resets when the message identity changes", async () => {
+      const height = mockTextHeight(900);
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+      const user = userEvent.setup();
+      const session = {
+        message_id: "m1",
+        session: { id: "handle_0123456789abcdef0123456789abcdef", name: "nori" },
+      };
+      try {
+        const { rerender } = render(
+          <MessageBubble message={{
+            id: "session-message:m1",
+            role: "user",
+            content: `**Notes**\n\n${longText}`,
+            createdAt: 1,
+            sessionMessage: session,
+          }} />,
+        );
+        expect(screen.getByText("@nori")).toBeInTheDocument();
+        const toggle = screen.getByRole("button", { name: "Show more" });
+        expect(document.body).toHaveTextContent("END-SENTINEL");
+        await user.click(toggle);
+        expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+        rerender(
+          <MessageBubble message={{
+            id: "session-message:m2",
+            role: "user",
+            content: `**Notes**\n\n${longText}`,
+            createdAt: 2,
+            sessionMessage: { ...session, message_id: "m2" },
+          }} />,
+        );
+        expect(screen.getByRole("button", { name: "Show more" })).toHaveAttribute("aria-expanded", "false");
+      } finally {
+        height.mockRestore();
+      }
+    });
+
+    it("opens the message when a resize drops it under the threshold", () => {
+      const height = mockTextHeight(900);
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+      try {
+        render(<MessageBubble message={{ id: "resize", role: "user", content: longText, createdAt: 1 }} />);
+        expect(screen.getByRole("button", { name: "Show more" })).toBeInTheDocument();
+        Object.defineProperty(window, "innerHeight", { configurable: true, value: 4000 });
+        fireEvent(window, new Event("resize"));
+        expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+      } finally {
+        height.mockRestore();
+      }
+    });
   });
 
 });
