@@ -23,11 +23,17 @@
 
 ## Fase 1 — Executar o shell selecionado dentro do sandbox
 
-- [ ] Validar o shell escolhido no preparo e montar o lançador como processo externo nos backends POSIX aplicáveis. Colocar o shell e seus argumentos de execução dentro do isolamento. Preservar o comando em argv como argumentos e evitar reinterpretar seus conteúdos como sintaxe em uma etapa externa.
-- [ ] Manter `cwd` efetivo, binds de leitura e gravação, ambiente e flags de login conforme os contratos atuais. Garantir erro explícito se o lançador configurado falhar. Verificar as rotas sem sandbox e as adaptações de sintaxe existentes de outros backends sem atribuir qualificação de plataforma.
-- [ ] Reusar os testes de composição, plataforma e processo. No Linux descartável com `bwrap` disponível, ensaiar comando inofensivo pelo shell padrão e pelo selecionado, diretório de trabalho, binds de leitura e escrita, recusa fora das raízes permitidas e timeout ou cancelamento. Conferir `exec_session` quando o preparo é compartilhado. [Sandbox](../../tests/tools/test_sandbox.py) · [Plataforma](../../tests/tools/test_exec_platform.py) · [Sessões de execução](../../tests/tools/test_exec_session_tools.py) · [Processos filhos](../../tests/tools/test_shell_reap.py).
+- [x] Validar o shell escolhido no preparo e montar o lançador como processo externo nos backends POSIX aplicáveis. Colocar o shell e seus argumentos de execução dentro do isolamento. Preservar o comando em argv como argumentos e evitar reinterpretar seus conteúdos como sintaxe em uma etapa externa.
+- [x] Manter `cwd` efetivo, binds de leitura e gravação, ambiente e flags de login conforme os contratos atuais. Garantir erro explícito se o lançador configurado falhar. Verificar as rotas sem sandbox e as adaptações de sintaxe existentes de outros backends sem atribuir qualificação de plataforma.
+- [x] Reusar os testes de composição, plataforma e processo. No Linux descartável com `bwrap` disponível, ensaiar comando inofensivo pelo shell padrão e pelo selecionado, diretório de trabalho, binds de leitura e escrita, recusa fora das raízes permitidas e timeout ou cancelamento. Conferir `exec_session` quando o preparo é compartilhado. [Sandbox](../../tests/tools/test_sandbox.py) · [Plataforma](../../tests/tools/test_exec_platform.py) · [Sessões de execução](../../tests/tools/test_exec_session_tools.py) · [Processos filhos](../../tests/tools/test_shell_reap.py).
 
 **Saída da fase.** O lançador é o processo externo no modo isolado, o cenário Linux demonstra o limite de acesso e a execução normal e em sessão mantém seu ciclo de vida. Registrar mock e ensaio real como evidências distintas.
+
+**Registro da fase, 2026-12-01.** Origem `4dd3fbecb` (v0.4.1, MIT). Adaptação: o shell escolhido, o `-l` de `bash`/`zsh` e o `export PATH` entram no comando interno; o processo externo é o lançador resolvido só em `os.defpath`. Argv continua um `shlex.join` visto pelo `sh -c` interno, sem shell externo. Lançador ausente devolve `sandbox launcher not found` e não executa o comando. Windows segue sem sandbox. Seatbelt permanece coberto por composição, sem ensaio nativo nesta fase.
+
+- Mock: `tests/tools/test_exec_platform.py` e `tests/tools/test_rg_tool.py`. O spawn recebe a lista cujo primeiro item é o lançador absoluto.
+- Ensaio real, Linux, `bwrap` 0.13.1: `tests/tools/test_sandbox_shell_boundary.py`. Shell padrão e `sh` selecionado, `cwd`, binds de leitura e escrita, escrita recusada no bind somente leitura, timeout, argv literal, perfil de login, `PATH` que não substitui o lançador, lançador ausente e `exec_session` pelo mesmo preparo.
+- Suítes reusadas: sandbox, plataforma, rg, sessão e reap. 212 passed e 6 skipped antes do ajuste final do ensaio; o ensaio corrigido passou com 18 testes focados. `ruff check` nos arquivos tocados passou. `basedpyright` em `nanobot/agent/tools/shell.py` ficou limpo. CPython 3.12.14 em `/tmp/percival-phase1-venv`.
 
 ## Fase 2 — Preservar a autoridade de cada entrada na fila
 
