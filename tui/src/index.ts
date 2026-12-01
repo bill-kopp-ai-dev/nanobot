@@ -1,6 +1,14 @@
-import { NanobotTui, sessionExitMessage, type AppOptions } from "./app"
-import { loginWithPassword, promptInstancePassword } from "./client/instance-login"
-import { desktopConnectionSource } from "./platform/desktop"
+import type { AppOptions, NanobotTui as NanobotTuiApp } from "./app"
+
+if (process.argv.slice(2).join(" ") === "--render-mermaid") {
+  const { runDiagramWorker } = await import("./rendering/mermaid/worker")
+  await runDiagramWorker()
+  process.exit(0)
+}
+
+const { NanobotTui, sessionExitMessage } = await import("./app")
+const { loginWithPassword, promptInstancePassword } = await import("./client/instance-login")
+const { desktopConnectionSource } = await import("./platform/desktop")
 
 if (process.argv.slice(2).join(" ") === "--desktop-protocol") {
   process.stdout.write("1\n")
@@ -65,7 +73,7 @@ const options: AppOptions = {
   },
 }
 
-let app: NanobotTui | undefined
+let app: NanobotTuiApp | undefined
 let shuttingDown = false
 
 const shutdown = (code = 0) => {
