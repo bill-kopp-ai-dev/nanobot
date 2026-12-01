@@ -6,6 +6,9 @@ if (process.argv.slice(2).join(" ") === "--render-mermaid") {
   process.exit(0)
 }
 
+// Initialize OpenTUI before the UI graph. A compiled async cycle otherwise
+// exposes an uninitialized CliRenderer binding. The raster child exits above.
+await import("@opentui/core")
 const { NanobotTui, sessionExitMessage } = await import("./app")
 const { loginWithPassword, promptInstancePassword } = await import("./client/instance-login")
 const { desktopConnectionSource } = await import("./platform/desktop")
