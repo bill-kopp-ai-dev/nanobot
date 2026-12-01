@@ -176,6 +176,8 @@ export interface UIMessage {
   deliveryStatus?: MessageDeliveryStatus;
   /** Structured rejection reason shown with a failed optimistic message. */
   deliveryErrorKind?: MessageDeliveryErrorKind;
+  /** Live queue hint. Absent on history and after the hint is cleared. */
+  processingStatus?: "pending" | "consumed";
 }
 
 export interface UICliAppAttachment {
@@ -1411,6 +1413,7 @@ export type InboundEvent =
       starts_turn?: boolean;
       active_turn_id?: string;
       started_at?: number;
+      waiting_for_model?: true;
     }
   | {
       event: "user_message";
@@ -1420,6 +1423,7 @@ export type InboundEvent =
       active_turn_id?: string;
       starts_turn: boolean;
       started_at?: number;
+      waiting_for_model?: true;
       created_at_ms?: number;
       media_urls?: UIMediaAttachment[];
       cli_apps?: UICliAppAttachment[];

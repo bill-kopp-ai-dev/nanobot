@@ -1,5 +1,5 @@
 import { acceptsCompactionPhase } from "../../../packages/client-events/notifications";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useThreadVisibility } from "@/hooks/useThreadVisibility";
 
@@ -175,6 +175,7 @@ export function useNanobotStream(
   const { t } = useTranslation();
   const initialRunStartedAt = chatId ? client.getRunStartedAt(chatId) : null;
   const [messages, setRenderedMessages] = useState<UIMessage[]>(initialMessages);
+  const [waitingTurnIds, setWaitingTurnIds] = useState<ReadonlySet<string>>(new Set());
   const messagesRef = useRef(messages);
   // Keep received state ahead of React's batched render: navigation can unmount
   // this hook after a stream flush but before the queued render commits.
@@ -515,6 +516,7 @@ export function useNanobotStream(
   useEffect(() => {
     const restoredRunStartedAt = chatId ? client.getRunStartedAt(chatId) : null;
     setMessages(initialMessages);
+    setWaitingTurnIds(new Set());
     setMessageOwnerChatId(chatId);
     setIsStreaming(
       hasPendingAgentActivity(initialMessages)
@@ -587,6 +589,19 @@ export function useNanobotStream(
       const turnId = eventTurnId(ev);
       if (turnId) {
         setMessages((prev) => transitionTurnDelivery(prev, turnId, "accepted"));
+      }
+      if (
+        (ev.event === "message_accepted" || ev.event === "user_message")
+        && ev.turn_id
+      ) {
+        const ownsTurn = ev.starts_turn === true || ev.active_turn_id === ev.turn_id;
+        const trackedTurnId = ev.turn_id;
+        setWaitingTurnIds((prev) => {
+          const next = new Set(prev);
+          if (ev.waiting_for_model === true && !ownsTurn) next.add(trackedTurnId);
+          else next.delete(trackedTurnId);
+          return next;
+        });
       }
       if (ev.event === "message_accepted") return;
       if (ev.event === "user_message") {
@@ -735,6 +750,15 @@ export function useNanobotStream(
       }
 
       if (ev.event === "goal_status") {
+        if (ev.status === "running" && ev.turn_id) {
+          const runningTurnId = ev.turn_id;
+          setWaitingTurnIds((prev) => {
+            if (!prev.has(runningTurnId)) return prev;
+            const next = new Set(prev);
+            next.delete(runningTurnId);
+            return next;
+          });
+        }
         if (ev.status === "running" && typeof ev.started_at === "number") {
           setStreamError(null);
           setRunStartedAt(ev.started_at);
@@ -777,6 +801,7 @@ export function useNanobotStream(
       }
 
       if (ev.event === "turn_end") {
+        setWaitingTurnIds(new Set());
         if (typeof ev.turn_id === "string") sideChannelTurnIdsRef.current.delete(ev.turn_id);
         if ("goal_state" in ev && ev.goal_state != null && typeof ev.goal_state === "object") {
           setGoalState(ev.goal_state);
@@ -892,9 +917,14 @@ export function useNanobotStream(
       }
     };
 
+    const unsubStatus = client.onStatus((status) => {
+      if (status !== "open") setWaitingTurnIds(new Set());
+    });
     const unsub = client.onChat(chatId, handle);
     return () => {
+      unsubStatus();
       unsub();
+      setWaitingTurnIds(new Set());
       // Navigation may happen before the throttled paint. Snapshot the pending
       // deltas synchronously while they still belong to this subscription.
       const pending = pendingStreamEventsRef.current;
@@ -1002,6 +1032,7 @@ export function useNanobotStream(
   const stop = useCallback(() => {
     if (!chatId) return;
     flushPendingStreamEvents();
+    setWaitingTurnIds(new Set());
     setIsStreaming(false);
     setRetryStatus(null);
     setMessages((prev) => {
@@ -1015,6 +1046,7 @@ export function useNanobotStream(
   }, [chatId, clearActivitySegment, client, flushPendingStreamEvents, setMessages]);
 
   const reconcileTurnComplete = useCallback(() => {
+    setWaitingTurnIds(new Set());
     clearPendingStreamWork();
     projectionRef.current = resetThreadProjectionCursor(projectionRef.current);
     setRunStartedAt(null);
@@ -1045,8 +1077,17 @@ export function useNanobotStream(
     [recoveryAction],
   );
 
+  const visibleMessages = useMemo(() => {
+    if (waitingTurnIds.size === 0) return messages;
+    return messages.map((row) => (
+      row.role === "user" && row.turnId && waitingTurnIds.has(row.turnId)
+        ? { ...row, processingStatus: "pending" as const }
+        : row
+    ));
+  }, [messages, waitingTurnIds]);
+
   return {
-    messages,
+    messages: visibleMessages,
     messagesReady: messageOwnerChatId === chatId,
     isStreaming,
     runStartedAt,

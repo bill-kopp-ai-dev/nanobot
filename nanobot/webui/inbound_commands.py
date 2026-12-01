@@ -230,6 +230,7 @@ class WebUICommandRouter:
         *,
         turn_id: str | None,
         starts_turn: bool,
+        waiting_for_model: bool,
         media_paths: list[str],
         media_names: list[str | None],
         cli_apps: list[dict[str, Any]],
@@ -256,6 +257,8 @@ class WebUICommandRouter:
             body["mcp_presets"] = mcp_presets
         if session_mentions:
             body["session_mentions"] = session_mentions
+        if waiting_for_model:
+            body["waiting_for_model"] = True
         live_turn = latest_live_websocket_turn(chat_id)
         if live_turn is not None and live_turn[1] is not None:
             body["started_at"], body["active_turn_id"] = live_turn
@@ -658,6 +661,16 @@ class WebUICommandRouter:
             if queued_owner is not None:
                 metadata[WEBSOCKET_TURN_OWNER_METADATA_KEY] = queued_owner
 
+        # Live hint only: a follow-up accepted while another turn still owns the chat.
+        waiting_for_model = (
+            is_webui
+            and temporary_policy is None
+            and turn_id is not None
+            and not is_user_shell
+            and not content.lstrip().startswith("/")
+            and queued_owner is None
+            and latest_live_websocket_turn(chat_id) is not None
+        )
         accepted = False
         try:
             if is_webui and (
@@ -718,6 +731,7 @@ class WebUICommandRouter:
                 content,
                 turn_id=turn_id,
                 starts_turn=queued_owner is not None,
+                waiting_for_model=waiting_for_model,
                 media_paths=media_paths,
                 media_names=media_names,
                 cli_apps=cli_apps,
@@ -732,6 +746,7 @@ class WebUICommandRouter:
                 chat_id=chat_id,
                 turn_id=turn_id,
                 starts_turn=queued_owner is not None,
+                **({"waiting_for_model": True} if waiting_for_model else {}),
                 **(
                     {"active_turn_id": active_turn_id}
                     if active_turn_id is not None

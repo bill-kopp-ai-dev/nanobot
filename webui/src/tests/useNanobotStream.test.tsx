@@ -2539,6 +2539,86 @@ describe("useNanobotStream", () => {
     expect(result.current.isStreaming).toBe(true);
   });
 
+  it("shows a waiting hint only for the follow-up that is not the live owner", () => {
+    const fake = fakeClient();
+    const chat = "chat-processing";
+    const { result } = renderHook(() => useNanobotStream(chat, EMPTY_MESSAGES), { wrapper: wrap(fake.client) });
+    let followUp = "";
+    act(() => {
+      followUp = result.current.send("follow-up")!.turnId;
+    });
+    act(() => fake.emit(chat, {
+      event: "message_accepted",
+      chat_id: chat,
+      turn_id: followUp,
+      active_turn_id: "turn-a",
+      starts_turn: false,
+      waiting_for_model: true,
+    }));
+    expect(result.current.messages[0]).toMatchObject({
+      processingStatus: "pending",
+      deliveryStatus: "accepted",
+    });
+    act(() => fake.emit(chat, {
+      event: "delta",
+      chat_id: chat,
+      turn_id: "turn-a",
+      text: "still the first turn",
+    }));
+    expect(result.current.messages[0].processingStatus).toBe("pending");
+    act(() => fake.emit(chat, {
+      event: "goal_status",
+      chat_id: chat,
+      status: "running",
+      turn_id: followUp,
+      started_at: 20,
+    }));
+    expect(result.current.messages[0].processingStatus).toBeUndefined();
+  });
+
+  it("drops the waiting hint on stop, cancel, and disconnect", () => {
+    const fake = fakeClient();
+    const chat = "chat-processing";
+    const { result } = renderHook(() => useNanobotStream(chat, EMPTY_MESSAGES), { wrapper: wrap(fake.client) });
+    let turnId = "";
+    act(() => { turnId = result.current.send("follow-up")!.turnId; });
+    act(() => fake.emit(chat, {
+      event: "message_accepted",
+      chat_id: chat,
+      turn_id: turnId,
+      active_turn_id: "active",
+      waiting_for_model: true,
+    }));
+    expect(result.current.messages[0].processingStatus).toBe("pending");
+    act(() => { result.current.stop(); });
+    expect(result.current.messages[0].processingStatus).toBeUndefined();
+
+    act(() => fake.emit(chat, {
+      event: "message_accepted",
+      chat_id: chat,
+      turn_id: turnId,
+      active_turn_id: "active",
+      waiting_for_model: true,
+    }));
+    expect(result.current.messages[0].processingStatus).toBe("pending");
+    act(() => fake.emit(chat, {
+      event: "turn_end",
+      chat_id: chat,
+      turn_id: "active",
+      outcome: "cancelled",
+    }));
+    expect(result.current.messages[0].processingStatus).toBeUndefined();
+    act(() => fake.emit(chat, {
+      event: "message_accepted",
+      chat_id: chat,
+      turn_id: turnId,
+      active_turn_id: "active",
+      waiting_for_model: true,
+    }));
+    act(() => fake.emitStatus("reconnecting"));
+    expect(result.current.messages[0].processingStatus).toBeUndefined();
+  });
+
   it("ends the spinner and drops pending stream work when the only turn is rejected", async () => {
     const fake = fakeClient();
     const { result } = renderHook(

@@ -186,6 +186,7 @@ export function decodeInboundEvent(value: unknown): InboundEvent | null | undefi
       || !optional(record.starts_turn, "boolean")
       || !optional(record.active_turn_id, "string")
       || !optional(record.started_at, "number")
+      || !optional(record.waiting_for_model, "boolean")
     )
   ) return null
   if (

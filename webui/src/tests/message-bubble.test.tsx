@@ -319,6 +319,12 @@ describe("MessageBubble", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Sending…");
 
+    rerender(<MessageBubble message={{ ...message, deliveryStatus: "accepted", processingStatus: "pending" }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Waiting to be processed");
+
+    rerender(<MessageBubble message={{ ...message, deliveryStatus: "accepted", processingStatus: "consumed" }} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
     rerender(<MessageBubble message={{ ...message, deliveryStatus: "accepted" }} />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
 

@@ -485,6 +485,7 @@ export function MessageBubble({
     const hasText = userContent.trim().length > 0;
     const showDeliveryStatus =
       message.deliveryStatus === "sending" || message.deliveryStatus === "failed";
+    const showWaiting = !temporary && message.processingStatus === "pending" && !showDeliveryStatus;
     const quotedContext = parsedMessage.quotedContext;
     const slashCommand = matchingSlashCommand(userContent, slashCommands);
     const messageText = slashCommand ? (
@@ -530,10 +531,16 @@ export function MessageBubble({
               temporary
                 ? "border border-dashed border-muted-foreground/40 bg-transparent"
                 : "bg-secondary/70",
+              showWaiting && "border border-dashed border-muted-foreground/50",
             )}
           >
             {messageText}
           </p>
+        ) : null}
+        {showWaiting ? (
+          <span role="status" className="text-[12px] leading-none text-muted-foreground">
+            {t("message.delivery.waiting")}
+          </span>
         ) : null}
         {showDeliveryStatus ? (
           <TooltipProvider>
