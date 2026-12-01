@@ -1,6 +1,6 @@
 # RUNBOOK — incorporar melhorias selecionadas do HKUDS/nanobot ao Percival
 
-**Revisão:** 2026-10-06. Política B10/B11:
+**Revisão:** execução da campanha pré-lançamento. Política B10/B11:
 [governança do Percival](docs/percival-governance.md). Percival não mantém
 `main` como espelho do upstream. Desenvolvimento permanece no repositório
 privado até o operador aprovar um repositório público separado. Este runbook
@@ -18,11 +18,13 @@ não autoriza push, PR upstream nem publicação.
    específicos do Percival, especialmente KG, memória, SPA e MCP-in-Docker.
    Registre para cada candidata: origem (SHA/release), licença, motivo,
    decisão (importar/adiar/rejeitar), conflitos e gates afetados.
-3. Faça alterações apenas em branch/worktree de integração com árvore limpa,
-   preservando `.positronic/` e trabalho local. Prefira `cherry-pick` ou
-   patch de commits isolados, com adaptação explícita; não rebaseie `main`
-   publicado. Um merge amplo é exceção justificada por análise prévia de
-   conflitos, custo e revalidação completa.
+3. Para a campanha de cinco planos, aplique e valide as mudanças diretamente no
+   `main` privado, conforme a [exceção pré-lançamento em B11](docs/percival-governance.md#b11-selective-upstream-intake).
+   Para as demais campanhas, use branch ou worktree de integração. Em ambos os
+   casos, verifique a árvore de trabalho e preserve `.positronic/` e trabalho local.
+   Prefira `cherry-pick -x` ou patch de commits isolados com atribuição e adaptação
+   explícita. Preserve o histórico publicado de `main` e a independência do upstream.
+   Um merge amplo exige análise prévia de conflitos, custo e revalidação completa.
 
 ```bash
 git status --short --branch
@@ -31,15 +33,16 @@ git remote -v
 # git remote add upstream https://github.com/HKUDS/nanobot.git
 git fetch upstream
 git log --oneline -n 50 upstream/main  # Compare com o ultimo SHA triado registrado
-git switch -c chore/upstream-select-YYYYMMDD main
+# Campanha dos cinco planos: use o main privado do Percival.
+# Fora desta exceção: git switch -c chore/upstream-select-YYYYMMDD main
 # Revise cada commit antes de importar; exemplo para um commit escolhido:
 # git cherry-pick -x <sha-upstream>
 ```
 
 Se um commit não for separável, aplique a mudança por patch revisado,
 citando a origem. Se houver conflito de contrato, pare e decida como adaptar
-antes de continuar; não use `-X theirs/ours` como atalho. Integre em `main`
-após revisão e testes aplicáveis. PR para HKUDS só para correção genérica
+antes de continuar; não use `-X theirs/ours` como atalho. Conclua cada unidade
+com revisão, testes aplicáveis e o SHA correspondente no `main`. PR para HKUDS só para correção genérica
 separável e com aprovação do operador para divulgar. Documente SHAs,
 diferenças de comportamento e evidência da revisão.
 
@@ -57,8 +60,8 @@ diferenças de comportamento e evidência da revisão.
 - Teste migração e rollback em cópias com writers isolados quando mudar schema
   ou core; confira o guia [KG](docs/kg-migration.md).
 - CI do Percival, contrato de TUI/WebUI e release em
-  [`docs/releasing.md`](docs/releasing.md). Rode checks afetados na branch;
-  antes da tag, rode o gate completo no commit exato. O primeiro alvo de imagem
-  é `linux/amd64` com Debian stable slim; isso não qualifica todos os hosts Linux,
-  Windows ou macOS. O CI herdado ainda contém jobs Windows e precisa ser reconciliado;
-  um sync validado localmente não autoriza tag ou deploy.
+  [`docs/releasing.md`](docs/releasing.md). Rode os checks afetados em cada
+  unidade de integração. Antes da tag, rode o gate completo no commit exato.
+  O primeiro alvo de imagem é `linux/amd64` com Debian stable slim. Confira os
+  alvos de TUI e os jobs nos workflows vigentes. A autorização de tag ou deploy
+  segue a governança de release e as decisões de operação aplicáveis.

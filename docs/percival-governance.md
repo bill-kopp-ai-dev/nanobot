@@ -44,6 +44,12 @@ isolated patches or cherry-picks; use a broad merge only when its benefits
 outweigh the conflicts and full revalidation. Do not rebase published `main`.
 See [sync runbook](../RUNBOOK-sync-upstream.md) for the procedure.
 
+**Pre-release campaign exception.** Bill Kopp directed that the five
+Percival upstream intake plans be implemented directly on the private `main`.
+Percival has yet to launch and Bill is the sole contributor. This replaces
+the integration-branch step for this campaign. The remaining B11–B13 checks
+and authorities continue to apply. [Campaign, plan 01](plans/01-2026-11-30-upstream-tls-network.md).
+
 ## B12: Percival-owned verification
 
 Percival's own CI and release gates, on the exact candidate commit, are the

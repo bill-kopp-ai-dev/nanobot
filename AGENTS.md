@@ -160,10 +160,12 @@ The Python gateway owns agent execution, sessions, tools, memory, and security p
 - Treat HKUDS/nanobot as a source of selected improvements, not an automatic
   authority for Percival's `main`. Review releases monthly and relevant urgent
   fixes out of cycle; document accepted, deferred and rejected changes with
-  their source revisions. Import on a review branch by isolated patch or
-  cherry-pick where feasible. A broad merge needs a specific justification
-  and full revalidation. Never rebase published `main` or fast-forward it to
-  upstream. Follow the [runbook](RUNBOOK-sync-upstream.md).
+  their source revisions. Prefer isolated patches or cherry-picks on a review
+  branch. Follow the [B11 campaign exception](docs/percival-governance.md#b11-selective-upstream-intake)
+  for the five plans Bill directed to run on private `main`. A broad merge
+  needs a specific justification and full revalidation. Never rebase
+  published `main` or fast-forward it to upstream. Follow the
+  [runbook](RUNBOOK-sync-upstream.md).
 - Send upstream PRs only for separable, generic fixes after the operator
   approves disclosure. Keep Percival-specific UI, memory, Docker-MCP work and
   branding in this project. Preserve third-party attribution and licenses.
