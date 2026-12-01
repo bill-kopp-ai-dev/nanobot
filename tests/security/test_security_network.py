@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import socket
 from unittest.mock import patch
 from urllib.request import getproxies_environment
 
+import httpx
 import pytest
 
 from nanobot.security.network import (
+    PinnedDNSAsyncTransport,
     configure_ssrf_whitelist,
     contains_internal_url,
     env_proxy_applies_to_url,
@@ -200,6 +203,21 @@ def test_resolve_url_target_returns_validated_public_ips():
 
 
 @pytest.mark.parametrize(
+    "character",
+    ["\x00", "\t", " ", "\x7f"],
+    ids=["nul", "tab", "space", "del"],
+)
+def test_resolve_url_target_rejects_invalid_hostname_before_dns(character: str) -> None:
+    with patch("nanobot.security.network.socket.getaddrinfo") as getaddrinfo:
+        ok, error, resolved_ips = resolve_url_target(f"https://mail{character}host.invalid/")
+
+    assert not ok
+    assert error.startswith(("Invalid URL:", "Invalid hostname:"))
+    assert resolved_ips == ()
+    getaddrinfo.assert_not_called()
+
+
+@pytest.mark.parametrize(
     ("trust_remote_dns", "expected_ok"),
     [(False, False), (True, True)],
 )
@@ -240,15 +258,98 @@ def test_resolve_url_target_does_not_delegate_local_targets(url: str):
     assert not ok
 
 
-def test_pin_resolved_url_dns_prevents_second_resolution_rebind():
-    def _rebinding_resolver(hostname, port, family=0, type_=0):
+@pytest.mark.parametrize(
+    "host",
+    ["example.com", b"example.com", "EXAMPLE.COM.", b"EXAMPLE.COM."],
+)
+def test_pin_resolved_url_dns_prevents_second_resolution_rebind(host):
+    def _rebinding_resolver(hostname, port, family=0, type_=0, proto=0, flags=0):
         return [(socket.AF_INET, socket.SOCK_STREAM, 0, "", ("169.254.169.254", 0))]
 
-    with patch("nanobot.security.network.socket.getaddrinfo", _rebinding_resolver):
-        with pin_resolved_url_dns("http://example.com/page", ("93.184.216.34",)):
-            infos = socket.getaddrinfo("example.com", 80, socket.AF_UNSPEC, socket.SOCK_STREAM)
+    with patch(
+        "nanobot.security.network.socket.getaddrinfo", side_effect=_rebinding_resolver
+    ) as resolver:
+        with pin_resolved_url_dns("http://example.com/page", ("93.184.216.34", "2606:4700::1")):
+            v4 = socket.getaddrinfo(host, 80, socket.AF_INET, socket.SOCK_STREAM)
+            v6 = socket.getaddrinfo(host, 80, socket.AF_INET6, socket.SOCK_STREAM)
+        assert socket.getaddrinfo is resolver
+        resolver.assert_not_called()
 
-    assert infos[0][4][0] == "93.184.216.34"
+    assert v4[0][4][0] == "93.184.216.34"
+    assert v4[0][0] == socket.AF_INET
+    assert v6[0][4][0] == "2606:4700::1"
+    assert v6[0][0] == socket.AF_INET6
+
+
+@pytest.mark.parametrize("host", ["other.example", b"other.example"])
+def test_pin_resolved_url_dns_preserves_other_host_lookups(host):
+    expected = [(socket.AF_INET, socket.SOCK_STREAM, 0, "", ("93.184.216.35", 443))]
+    with patch(
+        "nanobot.security.network.socket.getaddrinfo", return_value=expected
+    ) as resolver:
+        with pin_resolved_url_dns("https://example.com/", ("93.184.216.34",)):
+            infos = socket.getaddrinfo(
+                host, 443, socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, socket.AI_CANONNAME
+            )
+        assert socket.getaddrinfo is resolver
+        resolver.assert_called_once_with(
+            host, 443, socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, socket.AI_CANONNAME
+        )
+    assert infos == expected
+
+
+@pytest.mark.asyncio
+async def test_pinned_dns_transport_uses_validated_address_not_rebound_one(monkeypatch):
+    public_ip = "93.184.216.34"
+    lookups: list[str | bytes] = []
+    connections: list[tuple[str, int]] = []
+    original_getaddrinfo = socket.getaddrinfo
+
+    def rebinding_resolver(host, port, family=0, type_=0, proto=0, flags=0):
+        if host in ("rebind.example", b"rebind.example"):
+            lookups.append(host)
+            ip = public_ip if len(lookups) == 1 else "127.0.0.1"
+            return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (ip, port or 0))]
+        return original_getaddrinfo(host, port, family, type_, proto, flags)
+
+    loop = asyncio.get_running_loop()
+
+    async def controlled_connection(protocol_factory, host, port, **kwargs):
+        connections.append((str(host), port))
+        raise OSError("fixture stopped the connection")
+
+    monkeypatch.setattr("nanobot.security.network._allowed_networks", [])
+    monkeypatch.setattr(socket, "getaddrinfo", rebinding_resolver)
+    monkeypatch.setattr(loop, "create_connection", controlled_connection)
+    async with httpx.AsyncClient(
+        transport=PinnedDNSAsyncTransport(), trust_env=False, timeout=3.0
+    ) as client:
+        with pytest.raises(httpx.ConnectError):
+            await client.get("http://rebind.example/secret")
+
+    assert socket.getaddrinfo is rebinding_resolver
+    assert connections == [(public_ip, 80)]
+    assert lookups == ["rebind.example"]
+
+
+def test_pin_resolved_url_dns_restores_resolver_after_error_and_cancellation():
+    sentinel = object()
+
+    def _resolver(*_args, **_kwargs):
+        return sentinel
+
+    with patch("nanobot.security.network.socket.getaddrinfo", _resolver):
+        installed = socket.getaddrinfo
+        with pytest.raises(RuntimeError, match="lookup failed"):
+            with pin_resolved_url_dns("https://example.com/", ("93.184.216.34",)):
+                raise RuntimeError("lookup failed")
+        assert socket.getaddrinfo is installed
+
+        context = pin_resolved_url_dns("https://example.com/", ("93.184.216.34",))
+        context.__enter__()
+        assert socket.getaddrinfo is not installed
+        context.__exit__(GeneratorExit, GeneratorExit(), None)
+        assert socket.getaddrinfo is installed
 
 
 def test_allows_normal_https():
