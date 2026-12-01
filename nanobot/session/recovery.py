@@ -42,7 +42,7 @@ PROVIDER_STATE_CHECKPOINT_VERSION = "v1"
 _RECOVERY_STATUSES = frozenset({"resuming", "awaiting_user", "recovered", "failed"})
 _UNCERTAIN_TOOL_PHASES = frozenset({"awaiting_tools"})
 _KNOWN_CHECKPOINT_PHASES = frozenset(
-    {"final_response", "tools_completed", "awaiting_tools", "error"}
+    {"model_input", "final_response", "tools_completed", "awaiting_tools", "error"}
 )
 
 
@@ -244,6 +244,12 @@ def _runtime_checkpoint_is_well_formed(checkpoint: Mapping[str, Any]) -> bool:
         return False
 
     phase = checkpoint.get("phase")
+    if phase == "model_input":
+        return (
+            checkpoint.get("assistant_message") is None
+            and checkpoint.get("completed_tool_results") == []
+            and checkpoint.get("pending_tool_calls") == []
+        )
     if phase == "final_response":
         content = cast(object, assistant.get("content"))
         return (
@@ -277,8 +283,8 @@ def restore_runtime_checkpoint(session: Session) -> bool:
     """Materialize the durable checkpoint exactly once and clear it.
 
     Pending tool calls become explicit interrupted tool results.  They are
-    never executed here.  Provider-native state is retained only for the two
-    checkpoint shapes known to be synchronized with persisted history.
+    never executed here. Provider-native state is retained only for checkpoint
+    shapes known to be synchronized with persisted history.
     """
     checkpoint = cast(object, session.metadata.get(RUNTIME_CHECKPOINT_KEY))
     if not isinstance(checkpoint, dict):
@@ -362,7 +368,13 @@ def restore_runtime_checkpoint(session: Session) -> bool:
         and assistant_data.get("role") == "assistant"
         and not data.get("pending_tool_calls")
     )
-    if not (synchronized and (exact_final or exact_tools)):
+    exact_input = (
+        phase == "model_input"
+        and data.get("assistant_message") is None
+        and data.get("completed_tool_results") == []
+        and data.get("pending_tool_calls") == []
+    )
+    if not (synchronized and (exact_input or exact_final or exact_tools)):
         session.provider_state = None
 
     session.metadata.pop(PENDING_USER_TURN_KEY, None)

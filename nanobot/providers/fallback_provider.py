@@ -20,6 +20,7 @@ from nanobot.providers.base import (
     LLMResponse,
     ProviderCallContext,
     ProviderConversationState,
+    ProviderStateCommitError,
     RetryEventCallback,
     RetryStatusCallback,
 )
@@ -581,7 +582,7 @@ class FallbackProvider(LLMProvider):
             }
             provider_context = fallback_kwargs.get("provider_context")
             if isinstance(provider_context, ProviderCallContext):
-                state = provider_context.conversation_state
+                state = provider_context.current_conversation_state
                 if state is not None and not fallback_provider.can_resume_conversation_state(
                     state,
                     fallback_model,
@@ -680,7 +681,7 @@ class FallbackProvider(LLMProvider):
         """Turn provider exceptions into error responses without swallowing cancellation."""
         try:
             return await call(provider, kwargs), None
-        except asyncio.CancelledError:
+        except (asyncio.CancelledError, ProviderStateCommitError):
             raise
         except Exception as exc:
             response = LLMProvider._error_response_from_exception(exc)

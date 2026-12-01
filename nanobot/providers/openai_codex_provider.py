@@ -25,6 +25,7 @@ from nanobot.providers.base import (
     LLMResponse,
     ProviderCallContext,
     ProviderConversationState,
+    ProviderStateCommitError,
     resolve_stream_idle_timeout_s,
 )
 from nanobot.providers.oauth_model_catalog import (
@@ -102,7 +103,12 @@ class OpenAICodexProvider(LLMProvider):
         model = model or self.default_model
         sanitized_messages = self._sanitize_empty_content(messages)
         sanitized_state = (
-            provider_context.conversation_state if provider_context is not None else None
+            provider_context.current_conversation_state
+            if provider_context is not None else None
+        )
+        accepted = (
+            provider_context.accepted_native_compaction
+            if provider_context is not None else None
         )
         if sanitized_state is not None:
             sanitized_state = sanitized_state.with_pending_messages(
@@ -150,8 +156,13 @@ class OpenAICodexProvider(LLMProvider):
         )
 
         stage = "oauth_token"
-        native_compaction_applied = False
-        native_compaction_state: ProviderConversationState | None = None
+        already_accepted = (
+            accepted is not None and accepted.matches(
+                provider_context.conversation_state if provider_context is not None else None
+            )
+        )
+        native_compaction_applied = already_accepted
+        native_compaction_state = accepted.summary if already_accepted and accepted is not None else None
         input_budget = (
             provider_context.compaction_input_budget if provider_context is not None else None
         )
@@ -200,7 +211,8 @@ class OpenAICodexProvider(LLMProvider):
                 max_tokens,
             )
             if (
-                self.supports_native_compaction(model)
+                not already_accepted
+                and self.supports_native_compaction(model)
                 and replayed
                 and sanitized_state is not None
                 and (
@@ -213,8 +225,8 @@ class OpenAICodexProvider(LLMProvider):
             ):
                 stage = "codex_compaction"
                 history_items = responses_state_items(sanitized_state) or []
-                delta_items = input_items[len(history_items):]
-                history_items, delta_items = _split_compaction_input(history_items, delta_items)
+                pending_items = input_items[len(history_items):]
+                history_items, delta_items = _split_compaction_input(history_items, pending_items)
                 compact_body = {
                     **body,
                     "input": [*history_items, {"type": "compaction_trigger"}],
@@ -232,15 +244,35 @@ class OpenAICodexProvider(LLMProvider):
                         "context_compaction",
                     }:
                         raise RuntimeError("Codex compaction returned no compaction item")
-                    body["input"] = [
+                    # Calls paired with pending outputs stay in the reusable
+                    # prefix. The summary is only the archive boundary.
+                    relocated_calls = delta_items[:len(delta_items) - len(pending_items)]
+                    prefix = [
                         *_retained_compaction_messages(history_items),
                         *compact_items,
-                        *delta_items,
+                        *relocated_calls,
                     ]
+                    body["input"] = [*prefix, *pending_items]
+                    continuation = build_responses_state(
+                        provider=self._responses_state_provider(),
+                        model=_strip_model_prefix(model),
+                        input_items=prefix,
+                        output_items=[],
+                    ).with_pending_messages(sanitized_state.pending_messages)
+                    continuation.payload["context_tokens"] = estimate_prompt_tokens([{
+                        "role": "user",
+                        "content": json.dumps({**body, "input": prefix}, ensure_ascii=False),
+                    }])
+                    continuation.payload["context_tokens_source"] = "estimated"
                     native_compaction_state = build_responses_compaction_state(
                         provider=self._responses_state_provider(),
                         model=_strip_model_prefix(model),
                         output_items=compact_items,
+                    )
+                    await _commit_native_compaction(
+                        provider_context,
+                        continuation,
+                        native_compaction_state,
                     )
                     native_compaction_applied = True
                 except Exception as compact_error:
@@ -281,13 +313,19 @@ class OpenAICodexProvider(LLMProvider):
                     )
             stage = "codex_request"
             result = await _send(body, emit_deltas=True)
-            result.provider_compaction_applied = (
-                result.provider_compaction_applied or native_compaction_applied
-            )
             if native_compaction_state is not None:
+                if result.finish_reason == "error":
+                    result.preserve_provider_state_on_error = True
+                result.provider_compaction_applied = (
+                    result.provider_compaction_applied or native_compaction_applied
+                )
                 result.provider_compaction_state = native_compaction_state
                 result.provider_compaction_scope = "prior_context"
+            elif native_compaction_applied:
+                result.provider_compaction_applied = True
             return result
+        except ProviderStateCommitError:
+            raise
         except Exception as e:
             response = _codex_error_response(e)
             if input_budget is not None and stage != "codex_request":
@@ -448,6 +486,25 @@ def _without_response_item_ids(
     body = dict(request_body)
     body["input"] = sanitized_input
     return body
+
+
+async def _commit_native_compaction(
+    provider_context: ProviderCallContext | None,
+    continuation: ProviderConversationState,
+    summary: ProviderConversationState | None,
+) -> None:
+    """Persist the accepted continuation before generation starts."""
+    callback = provider_context.on_native_compaction if provider_context is not None else None
+    try:
+        if callback is not None:
+            await callback(continuation)
+        if provider_context is not None:
+            provider_context.accepted_native_compaction.continuation = continuation
+            provider_context.accepted_native_compaction.summary = summary
+    except (ProviderStateCommitError, asyncio.CancelledError):
+        raise
+    except Exception as exc:
+        raise ProviderStateCommitError("Could not save compacted provider state") from exc
 
 
 def _split_compaction_input(

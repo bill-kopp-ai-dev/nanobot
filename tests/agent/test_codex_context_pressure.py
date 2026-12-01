@@ -15,14 +15,20 @@ from nanobot.agent.context_governance import (
 )
 from nanobot.agent.tools.registry import ToolRegistry
 from nanobot.config.schema import ModelPresetConfig
-from nanobot.providers.base import LLMResponse, LLMUsage, ProviderCallContext
+from nanobot.providers.base import (
+    LLMProvider,
+    LLMResponse,
+    LLMUsage,
+    ProviderCallContext,
+    ProviderStateCommitError,
+)
 from nanobot.providers.conversation_state import ProviderConversationStateController
 from nanobot.providers.fallback_provider import FallbackProvider
 from nanobot.providers.openai_codex_provider import OpenAICodexProvider, _CodexHTTPError
 from nanobot.providers.openai_responses import build_responses_state
 
 
-def _request_state(provider, *, prior_tokens=180_000, repetitions=12_000):
+def _request_state(provider, *, prior_tokens=180_000, repetitions=12_000, checkpoint_callback=None):
     model = "openai-codex/gpt-5.6-sol"
     accepted = [
         {"role": "system", "content": "Continue the coding task."},
@@ -59,6 +65,7 @@ def _request_state(provider, *, prior_tokens=180_000, repetitions=12_000):
         config=config, compaction=compaction,
         conversation=ProviderConversationStateController(
             provider=provider, model=model, messages=accepted, state=saved,
+            checkpoint_callback=checkpoint_callback,
         ),
     )
     return state, raw, consolidate
@@ -67,7 +74,7 @@ def _request_state(provider, *, prior_tokens=180_000, repetitions=12_000):
 @pytest.fixture
 def transport(monkeypatch):
     bodies = []
-    behavior = {"errors": [], "compacted_content": "compacted state"}
+    behavior = {"errors": [], "generation_errors": [], "compacted_content": "compacted state"}
     monkeypatch.setattr(
         "nanobot.providers.openai_codex_provider.get_codex_token",
         lambda **_kwargs: SimpleNamespace(account_id="acct", access="token"),
@@ -86,6 +93,8 @@ def transport(monkeypatch):
                 raise behavior["errors"].pop(0)
             output = [{"type": "compaction", "encrypted_content": behavior["compacted_content"]}]
         else:
+            if behavior["generation_errors"]:
+                raise behavior["generation_errors"].pop(0)
             output = [{"role": "assistant", "content": "done"}]
         return LLMResponse(
             content="done",
@@ -121,6 +130,7 @@ async def test_pressure_compacts_resumable_state_before_sending_tool_result(
         messages=prepared, model=state.config.model, max_tokens=8192, provider_context=context,
     )
 
+    before[-1]["_meta"] = {"provider_state_boundary": True}
     assert raw == before
     assert response.content == "done"
     assert response.provider_compaction_applied is True
@@ -260,7 +270,10 @@ async def test_compaction_that_still_exceeds_budget_stops_before_generation(tran
     assert response.error_should_retry is False
     state.conversation.observe_response(response, raw)
     assert context.conversation_state is not None
-    assert state.conversation.checkpoint(raw) == context.conversation_state
+    saved = state.conversation.checkpoint(raw)
+    assert saved is not None
+    assert saved.pending_messages == context.conversation_state.pending_messages
+    assert any(item.get("type") == "compaction" for item in saved.payload["items"])
     assert "after native compaction" in response.content
     assert len(transport[0]) == 1
     consolidate.assert_not_awaited()
@@ -319,4 +332,84 @@ async def test_fallback_cannot_discard_required_compaction(transport, mode):
             assert len(bodies) == 2
         state.conversation.observe_response(response, raw)
         assert context.conversation_state is not None
-        assert state.conversation.checkpoint(raw) == context.conversation_state
+        saved = state.conversation.checkpoint(raw)
+        if mode == "smaller_window":
+            assert saved is not None
+            assert any(item.get("type") == "compaction" for item in saved.payload["items"])
+        else:
+            assert saved == context.conversation_state
+
+
+async def test_successful_compaction_is_reused_after_generation_retry(transport, monkeypatch):
+    provider = OpenAICodexProvider()
+    state, raw, _ = _request_state(provider)
+    prepared, context = await ContextGovernor().prepare_request(
+        state, raw, tool_definitions=[], transcript=raw,
+    )
+    transport[1]["generation_errors"] = [httpx.ConnectError("synthetic generation failure")]
+    monkeypatch.setattr(provider, "_sleep_with_heartbeat", AsyncMock())
+
+    response = await provider.chat_with_retry(
+        prepared, model=state.config.model, max_tokens=8192, provider_context=context,
+    )
+
+    assert response.content == "done"
+    assert response.provider_compaction_applied is True
+    bodies, _ = transport
+    assert [body["input"][-1].get("type") for body in bodies] == [
+        "compaction_trigger", "function_call_output", "function_call_output",
+    ]
+    assert bodies[1]["input"] == bodies[2]["input"]
+    assert response.provider_compaction_state is not None
+    summary_items = response.provider_compaction_state.payload["items"]
+    assert [item.get("type") for item in summary_items] == ["compaction"]
+    assert any(item.get("type") == "function_call" for item in bodies[2]["input"])
+
+
+async def test_checkpoint_failure_is_not_retried_or_hidden(transport, monkeypatch):
+    provider = OpenAICodexProvider()
+
+    async def fail(_state):
+        raise OSError("synthetic checkpoint failure")
+
+    state, raw, _ = _request_state(provider, checkpoint_callback=fail)
+    prepared, context = await ContextGovernor().prepare_request(
+        state, raw, tool_definitions=[], transcript=raw,
+    )
+    monkeypatch.setattr(LLMProvider, "_sleep_with_heartbeat", AsyncMock())
+    with pytest.raises(ProviderStateCommitError):
+        await provider.chat_with_retry(
+            prepared, max_tokens=8192, provider_context=context,
+        )
+    assert len(transport[0]) == 1
+    assert state.conversation.checkpoint(raw) == context.conversation_state
+
+
+async def test_fallback_after_generation_receives_accepted_continuation(transport):
+    primary = OpenAICodexProvider()
+    fallback = OpenAICodexProvider()
+    fallback.chat_with_context = AsyncMock(wraps=fallback.chat_with_context)
+    provider = FallbackProvider(
+        primary=primary,
+        fallback_presets=[ModelPresetConfig(
+            model=primary.default_model, provider="openai_codex",
+            context_window_tokens=200_000, max_tokens=8192,
+        )],
+        provider_factory=lambda _preset: fallback,
+    )
+    state, raw, _ = _request_state(provider)
+    prepared, context = await ContextGovernor().prepare_request(
+        state, raw, tool_definitions=[], transcript=raw,
+    )
+    transport[1]["generation_errors"] = [_CodexHTTPError("unavailable", status_code=503)]
+
+    response = await provider.chat_with_context(
+        messages=prepared, max_tokens=8192, provider_context=context,
+    )
+
+    assert response.content == "done"
+    forwarded = fallback.chat_with_context.await_args.kwargs["provider_context"]
+    forwarded_items = forwarded.conversation_state.payload["items"]
+    assert any(item.get("type") == "compaction" for item in forwarded_items)
+    assert any(item.get("type") == "function_call" for item in forwarded_items)
+    assert forwarded.conversation_state.payload["items"] != context.conversation_state.payload["items"]

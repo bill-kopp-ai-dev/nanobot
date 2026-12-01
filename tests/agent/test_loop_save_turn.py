@@ -935,6 +935,53 @@ def test_restore_completed_tools_checkpoint_preserves_matching_provider_state() 
     assert session.provider_state is state
 
 
+def test_restore_model_input_checkpoint_keeps_provider_state_without_new_rows() -> None:
+    state = _provider_state()
+    session = Session(
+        key="test:model-input-checkpoint",
+        messages=[{"role": "user", "content": "continue"}],
+        provider_state=state,
+        metadata={
+            RUNTIME_CHECKPOINT_KEY: {
+                "phase": "model_input",
+                PROVIDER_STATE_CHECKPOINT_VERSION_KEY: PROVIDER_STATE_CHECKPOINT_VERSION,
+                "assistant_message": None,
+                "completed_tool_results": [],
+                "pending_tool_calls": [],
+            }
+        },
+    )
+
+    restored = restore_runtime_checkpoint(session)
+
+    assert restored is True
+    assert [row["role"] for row in session.messages] == ["user"]
+    assert session.provider_state is state
+    assert session.metadata.get(RUNTIME_CHECKPOINT_KEY) is None
+
+
+def test_restore_model_input_without_version_drops_provider_state() -> None:
+    session = Session(
+        key="test:legacy-model-input",
+        messages=[{"role": "user", "content": "continue"}],
+        provider_state=_provider_state(),
+        metadata={
+            RUNTIME_CHECKPOINT_KEY: {
+                "phase": "model_input",
+                "assistant_message": None,
+                "completed_tool_results": [],
+                "pending_tool_calls": [],
+            }
+        },
+    )
+
+    restored = restore_runtime_checkpoint(session)
+
+    assert restored is True
+    assert [row["role"] for row in session.messages] == ["user"]
+    assert session.provider_state is None
+
+
 def test_restore_runtime_checkpoint_dedupes_overlapping_tail() -> None:
     session = Session(
         key="test:checkpoint-overlap",

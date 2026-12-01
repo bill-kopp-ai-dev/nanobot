@@ -399,12 +399,26 @@ class AgentRunner:
         had_injections = False
         injection_cycles = 0
         pending_stream_content: str | None = None
+        iteration_box = [0]
+
+        async def checkpoint_compaction(state: ProviderConversationState) -> None:
+            await self._emit_checkpoint(spec, {
+                "phase": "model_input",
+                "iteration": iteration_box[0],
+                "model": spec.runtime.model,
+                "assistant_message": None,
+                "completed_tool_results": [],
+                "pending_tool_calls": [],
+                "provider_state": state,
+            })
+
         conversation_state = ProviderConversationStateController(
             provider=spec.runtime.provider,
             model=spec.runtime.model,
             messages=messages,
             state=spec.provider_state,
             session_id=spec.session_key,
+            checkpoint_callback=checkpoint_compaction,
         )
         governance_config = ContextGovernanceConfig(
             provider=spec.runtime.provider,
@@ -438,6 +452,7 @@ class AgentRunner:
                 await hook.on_stream_end(segment_context, resuming=True)
 
         for iteration in range(spec.max_iterations):
+            iteration_box[0] = iteration
             # A resumed iteration must not inherit a previous iteration's failure.
             stop_reason = "completed"
             error = None

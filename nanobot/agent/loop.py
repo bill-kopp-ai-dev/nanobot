@@ -1019,6 +1019,8 @@ class AgentLoop:
             public_payload = dict(payload)
             private_state = public_payload.pop("provider_state", None)
             public_payload.pop(self._PROVIDER_STATE_CHECKPOINT_VERSION_KEY, None)
+            previous_state = session.provider_state
+            previous_checkpoint = session.metadata.get(self._RUNTIME_CHECKPOINT_KEY)
             if "provider_state" in payload and (
                 private_state is None
                 or isinstance(private_state, ProviderConversationState)
@@ -1027,7 +1029,15 @@ class AgentLoop:
                 public_payload[self._PROVIDER_STATE_CHECKPOINT_VERSION_KEY] = (
                     self._PROVIDER_STATE_CHECKPOINT_VERSION
                 )
-            self._set_runtime_checkpoint(session, public_payload)
+            try:
+                self._set_runtime_checkpoint(session, public_payload)
+            except BaseException:
+                session.provider_state = previous_state
+                if previous_checkpoint is None:
+                    session.metadata.pop(self._RUNTIME_CHECKPOINT_KEY, None)
+                else:
+                    session.metadata[self._RUNTIME_CHECKPOINT_KEY] = previous_checkpoint
+                raise
 
         async def _drain_pending(
             *,

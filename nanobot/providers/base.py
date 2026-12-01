@@ -256,6 +256,26 @@ class ProviderConversationState:
         )
 
 
+@dataclass
+class AcceptedNativeCompaction:
+    """One request's accepted continuation, kept apart from the archive summary."""
+
+    continuation: ProviderConversationState | None = None
+    summary: ProviderConversationState | None = None
+
+    def matches(self, initial: ProviderConversationState | None) -> bool:
+        current = self.continuation
+        if initial is None or current is None:
+            return False
+        return (initial.kind, initial.provider, initial.model, initial.version) == (
+            current.kind, current.provider, current.model, current.version,
+        )
+
+
+class ProviderStateCommitError(RuntimeError):
+    """A local continuation commit failed; provider retry cannot repair it."""
+
+
 @dataclass(frozen=True)
 class ProviderCallContext:
     """Optional provider-owned continuation data for one model request.
@@ -276,6 +296,20 @@ class ProviderCallContext:
     response_is_fallback: bool = False
     # A pre-request compactor must fit this budget before sending the pending input.
     compaction_input_budget: int | None = None
+    # Shared by the retries of this request. The summary is not resumable state.
+    accepted_native_compaction: AcceptedNativeCompaction = field(
+        default_factory=AcceptedNativeCompaction, repr=False, compare=False,
+    )
+    on_native_compaction: Callable[[ProviderConversationState], Awaitable[None]] | None = field(
+        default=None, repr=False, compare=False,
+    )
+
+    @property
+    def current_conversation_state(self) -> ProviderConversationState | None:
+        accepted = self.accepted_native_compaction
+        if accepted.matches(self.conversation_state):
+            return accepted.continuation
+        return self.conversation_state
 
 
 @dataclass(frozen=True, slots=True)
@@ -1318,6 +1352,8 @@ class LLMProvider(ABC):
                 stream=False,
             )
             raise
+        except ProviderStateCommitError:
+            raise
         except Exception as exc:
             response = self._error_response_from_exception(exc)
         return self._observe_llm_call(
@@ -1462,6 +1498,8 @@ class LLMProvider(ABC):
                 started_at_ns=started_at_ns,
                 stream=True,
             )
+            raise
+        except ProviderStateCommitError:
             raise
         except Exception as exc:
             response = self._error_response_from_exception(exc)
