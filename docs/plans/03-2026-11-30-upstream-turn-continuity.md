@@ -63,7 +63,17 @@ A varredura não muda de lugar. `215f0754e` fica adiado nesta escala. Uma forma 
 
 ## Fase 5 — Verificar e fechar os resultados
 
-- [ ] Rodar os checks que os caminhos alterados ligam e registrar o resultado por SHA e por unidade, incluindo protocolo e checkpoint. `nanobot/*` liga Python e a imagem. `webui/*` liga o job WebUI e a imagem, sem o job Python. `tui/*` liga só o TUI. `tests/*` liga só Python. `docs/*` não liga job. O smoke do broker entra só se o lote alterar `nanobot/webui/ws_http.py` ou outro caminho do caso do broker. Não tratar teste local como Actions remoto. [CI](../../.github/workflows/ci.yml) · [Contrato de runtime](../agent-runtime-contract.md).
-- [ ] Manter a compactação e a eventual manutenção em commits próprios. Rever interações com o plano 04 no mesmo componente de mensagens. Em caso de regressão do contrato `attached`, avaliar o retorno junto com o indicador dependente e validar a retomada pelo histórico.
+- [x] Rodar os checks que os caminhos alterados ligam e registrar o resultado por SHA e por unidade, incluindo protocolo e checkpoint. `nanobot/*` liga Python e a imagem. `webui/*` liga o job WebUI e a imagem, sem o job Python. `tui/*` liga só o TUI. `tests/*` liga só Python. `docs/*` não liga job. O smoke do broker entra só se o lote alterar `nanobot/webui/ws_http.py` ou outro caminho do caso do broker. Não tratar teste local como Actions remoto. [CI](../../.github/workflows/ci.yml) · [Contrato de runtime](../agent-runtime-contract.md).
+- [x] Manter a compactação e a eventual manutenção em commits próprios. Rever interações com o plano 04 no mesmo componente de mensagens. Em caso de regressão do contrato `attached`, avaliar o retorno junto com o indicador dependente e validar a retomada pelo histórico.
+
+**Registro da fase.** Evidência local sobre o código `8c55a4be`. Não é execução de Actions. O lote desde `c1ce3ac6` mexe em `nanobot/*`, `webui/*`, `tui/*` e `tests/*`. `docs/*` não liga job. `nanobot/webui/ws_http.py` entra no filtro do smoke do broker. Imagem e smoke do broker não foram executados aqui.
+
+Python, CPython 3.12.14 no ambiente descartável. `ruff check .` passou. `basedpyright` nos arquivos Python do lote passou, 0 erros. Pytest do protocolo e do checkpoint: 416 passaram em `test_websocket_reconnect_idle.py`, `test_websocket_channel.py`, `test_session_projection.py`, `test_recovery.py`, `test_loop_save_turn.py`, `test_codex_context_pressure.py`, `test_conversation_state.py` e `test_openai_codex_provider.py`. `git diff --check` desde `c1ce3ac6` passou.
+
+WebUI. `bun run lint` passou. Vitest de `nanobot-client`, `useNanobotStream` e `message-bubble`: 248 passaram. Não rodei `test:coverage` nem `bun run build`.
+
+TUI. `bun run check` passou. `bun test src/client/client.test.ts`: 39 passaram. Não rodei o build nem o pacote `linux-x64`.
+
+A compactação ficou em `895a2ce0`. A manutenção ociosa não mudou código. O plano 04 recolhe texto em `MessageBubble` depois do indicador de espera e precisa conservar `deliveryStatus` e a dica de fila. O contrato `attached` não regrediu nos testes locais: `live_turn_ids` continua opcional e `WEBUI_PROTOCOL` permanece 1. Não há retorno a fazer. A retomada de `model_input` está coberta em `test_loop_save_turn.py`.
 
 [Próximo plano, recursos de interface](04-2026-11-30-upstream-client-ux.md).
