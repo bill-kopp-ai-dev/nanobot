@@ -1,6 +1,6 @@
 # Percival 02 — Isolamento do shell e da fila WebUI
 
-**Revisão 3 · Proposto · Sequência 02 de 05.** Base de execução `bdc9f9d4`. O runtime de shell e fila continua o analisado em `a78afed5`: o plano 01 alterou Codex, rede e documentação e não moveu esses arquivos. As duas correções vieram na v0.4.1 e têm verificação independente. O indicador de fila do plano 03 usa a autoridade por entrada verificada aqui e também a lista de donos vivos da fase 1 daquele plano. [Relatório, item 2](../reports/2026-11-30-nanobot-upstream-release-review.md#2-isolamento-do-shell-e-da-fila-webui) · [Preparação comum](01-2026-11-30-upstream-tls-network.md#fase-0--preparar-a-execução-e-o-registro).
+**Revisão 3 · Fechado · Sequência 02 de 05.** Base de execução `bdc9f9d4`. O runtime de shell e fila continua o analisado em `a78afed5`: o plano 01 alterou Codex, rede e documentação e não moveu esses arquivos. As duas correções vieram na v0.4.1 e têm verificação independente. O indicador de fila do plano 03 usa a autoridade por entrada verificada aqui e também a lista de donos vivos da fase 1 daquele plano. [Relatório, item 2](../reports/2026-11-30-nanobot-upstream-release-review.md#2-isolamento-do-shell-e-da-fila-webui) · [Preparação comum](01-2026-11-30-upstream-tls-network.md#fase-0--preparar-a-execução-e-o-registro).
 
 > **Comentário de execução.** Aplicar as atualizações diretamente no `main` privado do Percival, conforme a decisão de Bill Kopp para esta campanha pré-lançamento. Bill é a única pessoa trabalhando no projeto. [Exceção em B11](../percival-governance.md#b11-selective-upstream-intake).
 
@@ -51,7 +51,13 @@
 
 ## Fase 3 — Verificar e fechar o lote
 
-- [ ] Rodar as suítes focadas de shell, workspace, inbox e WebSocket e os checks Python comuns. No CI, `nanobot/agent/tools/shell.py`, `exec_session.py`, `loop.py`, `webui/workspaces.py` e `inbound_commands.py` ligam Python e o gate de imagem. `nanobot/webui/ws_http.py` liga também o smoke do broker no Engine 27.5.1. `webui/*` liga o job da WebUI e a imagem. `tui/*` liga o job do TUI. Só `tests/*` liga Python. Só `docs/*` não liga esses jobs. Se o contrato de evento mudar, documentar a forma nova e rodar localmente os checks dos clientes afetados, mesmo quando o path não selecionar o job correspondente. [CI](../../.github/workflows/ci.yml).
-- [ ] Registrar os dois commits ou resultados separados e seus cenários de aceite. Para regressão, corrigir ou reverter a unidade afetada e repetir sua verificação de fronteira e os cenários dependentes já integrados.
+- [x] Rodar as suítes focadas de shell, workspace, inbox e WebSocket e os checks Python comuns. No CI, `nanobot/agent/tools/shell.py`, `exec_session.py`, `loop.py`, `webui/workspaces.py` e `inbound_commands.py` ligam Python e o gate de imagem. `nanobot/webui/ws_http.py` liga também o smoke do broker no Engine 27.5.1. `webui/*` liga o job da WebUI e a imagem. `tui/*` liga o job do TUI. Só `tests/*` liga Python. Só `docs/*` não liga esses jobs. Se o contrato de evento mudar, documentar a forma nova e rodar localmente os checks dos clientes afetados, mesmo quando o path não selecionar o job correspondente. [CI](../../.github/workflows/ci.yml).
+- [x] Registrar os dois commits ou resultados separados e seus cenários de aceite. Para regressão, corrigir ou reverter a unidade afetada e repetir sua verificação de fronteira e os cenários dependentes já integrados.
+
+**Registro da fase, 2026-12-01.** Lote fechado. Nenhuma regressão pediu correção ou reversão. O contrato de evento não mudou, então os jobs de WebUI e TUI não entram neste lote. `ws_http.py` não mudou, então o smoke do broker não entra. `shell.py` e `loop.py` ligam Python e o gate de imagem quando esses commits forem enviados. O CI remoto ainda não foi consultado.
+
+- Shell, `002c1743`. O lançador é o processo externo. O ensaio Linux com `bwrap` 0.13.1 cobre shell padrão e selecionado, `cwd`, binds, timeout, argv literal, login, `PATH` e `exec_session`. Seatbelt permanece composição.
+- Fila, `4da1f130`. Escopo divergente não entra no turno ativo e espera como cabeça do FIFO. A/A/B/A executa A, depois B, depois A, cada um com o próprio projeto. O cancelamento durante a conversão devolve o prefixo. A autorização do gateway e `message_accepted` ficam inalterados.
+- Verificação desta fase: 296 passed, 6 skipped, 322 deselected nas suítes focadas de shell, inbox, workspace e WebSocket. `ruff check .` passou. `basedpyright` nos arquivos tocados ficou limpo. `basedpyright nanobot` continua com 1580 erros pré-existentes de imports opcionais; nenhum está em `shell.py` ou `loop.py`. CPython 3.12.14 em `/tmp/percival-phase1-venv`.
 
 [Próximo plano, continuidade de turnos e compactação](03-2026-11-30-upstream-turn-continuity.md).
