@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import io
 import ssl
+import subprocess
 from types import SimpleNamespace
 from typing import Any
 
@@ -49,12 +50,17 @@ def test_codex_default_model_matches_curated_flagship() -> None:
 
 
 @pytest.mark.asyncio
-async def test_codex_provider_reuses_tls_context_for_concurrent_requests(monkeypatch) -> None:
+@pytest.mark.parametrize("proxy", [None, "http://127.0.0.1:23458"])
+async def test_codex_provider_reuses_tls_context_for_concurrent_requests(
+    monkeypatch, proxy,
+) -> None:
     _mock_codex_token(monkeypatch)
-    proxy = "http://127.0.0.1:23458"
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = True
+    context.verify_mode = ssl.CERT_REQUIRED
     context_calls: list[tuple[bool, bool]] = []
     request_contexts: list[object] = []
+    request_proxies: list[object] = []
 
     def fake_create_ssl_context(
         *,
@@ -66,8 +72,9 @@ async def test_codex_provider_reuses_tls_context_for_concurrent_requests(monkeyp
         context_calls.append((verify, trust_env))
         return context
 
-    async def fake_request(_url, _headers, _body, *, verify, **_kwargs):
+    async def fake_request(_url, _headers, _body, *, verify, proxy=None, **_kwargs):
         request_contexts.append(verify)
+        request_proxies.append(proxy)
         await asyncio.sleep(0)
         return provider_base.LLMResponse(content="ok")
 
@@ -84,8 +91,98 @@ async def test_codex_provider_reuses_tls_context_for_concurrent_requests(monkeyp
     ))
 
     assert [response.content for response in responses] == ["ok", "ok", "ok"]
-    assert context_calls == [(True, False)]
+    assert context_calls == [(True, True)]
     assert request_contexts == [context, context, context]
+    assert request_proxies == [proxy, proxy, proxy]
+
+
+@pytest.mark.asyncio
+async def test_codex_explicit_proxy_still_loads_fixture_ca(monkeypatch, tmp_path) -> None:
+    _mock_codex_token(monkeypatch)
+    proxy = "http://127.0.0.1:23458"
+    cert_path = tmp_path / "fixture-ca.pem"
+    key_path = tmp_path / "fixture-ca.key"
+    subprocess.run(
+        [
+            "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+            "-keyout", str(key_path), "-out", str(cert_path),
+            "-days", "1", "-subj", "/CN=Percival Fixture CA",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    monkeypatch.setenv("SSL_CERT_FILE", str(cert_path))
+    seen: dict[str, object] = {}
+
+    async def fake_request(_url, _headers, _body, *, verify, proxy=None, **_kwargs):
+        seen["verify"] = verify
+        seen["proxy"] = proxy
+        return provider_base.LLMResponse(content="ok")
+
+    monkeypatch.setattr("nanobot.providers.openai_codex_provider._request_codex", fake_request)
+    response = await OpenAICodexProvider(proxy=proxy).chat(
+        [{"role": "user", "content": "hello"}],
+    )
+
+    context = seen["verify"]
+    assert response.content == "ok"
+    assert seen["proxy"] == proxy
+    assert isinstance(context, ssl.SSLContext)
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
+    assert any(
+        pair == ("commonName", "Percival Fixture CA")
+        for cert in context.get_ca_certs()
+        for rdn in cert["subject"]
+        for pair in rdn
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("during_compaction", [False, True])
+async def test_codex_certificate_failure_does_not_retry_without_verification(
+    monkeypatch, during_compaction,
+) -> None:
+    _mock_codex_token(monkeypatch)
+    capture = _capture_codex_warnings(monkeypatch)
+    request_contexts: list[ssl.SSLContext] = []
+
+    async def fake_request(_url, headers, _body, *, verify, **_kwargs):
+        request_contexts.append(verify)
+        assert headers["Authorization"] == "Bearer token"
+        if verify.verify_mode == ssl.CERT_NONE:
+            return provider_base.LLMResponse(content="untrusted response")
+        raise httpx.ConnectError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")
+
+    monkeypatch.setattr("nanobot.providers.openai_codex_provider._request_codex", fake_request)
+    context_kwargs: dict[str, Any] = {}
+    if during_compaction:
+        state = build_responses_state(
+            provider="openai_codex:https://chatgpt.com/backend-api/codex/responses",
+            model="gpt-5.6-sol",
+            input_items=[{"role": "user", "content": "old question"}],
+            output_items=[],
+        ).with_pending_messages([{"role": "user", "content": "new question"}])
+        context_kwargs["provider_context"] = provider_base.ProviderCallContext(
+            conversation_state=state,
+            compaction_input_budget=10000,
+        )
+    response = await OpenAICodexProvider().chat(
+        [{"role": "user", "content": "private prompt"}],
+        **context_kwargs,
+    )
+
+    assert response.finish_reason == "error"
+    assert response.content is not None
+    assert "CERTIFICATE_VERIFY_FAILED" in response.content
+    assert "untrusted response" not in response.content
+    assert len(request_contexts) == 1
+    assert request_contexts[0].verify_mode == ssl.CERT_REQUIRED
+    assert request_contexts[0].check_hostname is True
+    template, args = capture.calls[-1]
+    log = template.format(*args)
+    assert f"stage={'codex_compaction' if during_compaction else 'codex_request'}" in log
+    assert "private prompt" not in log
 
 
 class _WarningCaptureLogger:

@@ -74,18 +74,16 @@ class OpenAICodexProvider(LLMProvider):
         self.proxy = proxy or None
         self._extra_body = dict(extra_body or {})
         self._native_compaction_available = True
-        self._ssl_contexts: dict[bool, ssl.SSLContext] = {}
+        self._tls_context: ssl.SSLContext | None = None
 
-    def _ssl_context(self, *, verify: bool) -> ssl.SSLContext:
-        """Reuse synchronous TLS setup across requests on the shared event loop."""
-        context = self._ssl_contexts.get(verify)
-        if context is None:
-            context = httpx.create_ssl_context(
-                verify=verify,
-                trust_env=self.proxy is None,
+    def _ssl_context(self) -> ssl.SSLContext:
+        """Reuse one verified TLS context. CA trust is independent of proxy routing."""
+        if self._tls_context is None:
+            self._tls_context = httpx.create_ssl_context(
+                verify=True,
+                trust_env=True,
             )
-            self._ssl_contexts[verify] = context
-        return context
+        return self._tls_context
 
     async def _call_codex(
         self,
@@ -186,33 +184,16 @@ class OpenAICodexProvider(LLMProvider):
                 emit_deltas: bool,
             ) -> LLMResponse:
                 wire_body = _without_response_item_ids(request_body)
-                try:
-                    return await _request_codex(
-                        DEFAULT_CODEX_URL,
-                        headers,
-                        wire_body,
-                        verify=self._ssl_context(verify=True),
-                        proxy=self.proxy,
-                        on_content_delta=on_content_delta if emit_deltas else None,
-                        on_thinking_delta=on_thinking_delta if emit_deltas else None,
-                        on_tool_call_delta=on_tool_call_delta if emit_deltas else None,
-                    )
-                except Exception as exc:
-                    if "CERTIFICATE_VERIFY_FAILED" not in str(exc):
-                        raise
-                    logger.warning(
-                        "SSL verification failed for Codex API; retrying with verify=False"
-                    )
-                    return await _request_codex(
-                        DEFAULT_CODEX_URL,
-                        headers,
-                        wire_body,
-                        verify=self._ssl_context(verify=False),
-                        proxy=self.proxy,
-                        on_content_delta=on_content_delta if emit_deltas else None,
-                        on_thinking_delta=on_thinking_delta if emit_deltas else None,
-                        on_tool_call_delta=on_tool_call_delta if emit_deltas else None,
-                    )
+                return await _request_codex(
+                    DEFAULT_CODEX_URL,
+                    headers,
+                    wire_body,
+                    verify=self._ssl_context(),
+                    proxy=self.proxy,
+                    on_content_delta=on_content_delta if emit_deltas else None,
+                    on_thinking_delta=on_thinking_delta if emit_deltas else None,
+                    on_tool_call_delta=on_tool_call_delta if emit_deltas else None,
+                )
 
             compact_threshold = resolve_compact_threshold(
                 (provider_context.context_window_tokens if provider_context is not None else None),
