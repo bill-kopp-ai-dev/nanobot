@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -424,14 +425,21 @@ function IncomingSessionMessage({
         <div className="mb-1.5 flex items-center text-[12px] text-muted-foreground">
           <SessionHandleLabel id={handle.id}>{handleName}</SessionHandleLabel>
         </div>
-        <div data-assistant-selectable="true" className="min-w-0">
-          <MarkdownText
-            preserveStreamingLayout
-            onOpenFilePreview={onOpenFilePreview}
-          >
-            {message.content}
-          </MarkdownText>
-        </div>
+        <UserTextBubble
+          messageId={message.id}
+          contentKey={message.content}
+          align="start"
+          bodyClassName="min-w-0"
+        >
+          <div data-assistant-selectable="true" className="min-w-0">
+            <MarkdownText
+              preserveStreamingLayout
+              onOpenFilePreview={onOpenFilePreview}
+            >
+              {message.content}
+            </MarkdownText>
+          </div>
+        </UserTextBubble>
       </div>
     </div>
   );
@@ -523,9 +531,11 @@ export function MessageBubble({
           />
         ) : null}
         {hasText ? (
-          <p
-            data-temporary-message={temporary ? "true" : undefined}
-            className={cn(
+          <UserTextBubble
+            messageId={message.id}
+            contentKey={userContent}
+            temporary={temporary}
+            bodyClassName={cn(
               "ml-auto w-fit max-w-full min-w-0 rounded-floating px-4 py-2",
               "text-left text-[16px]/[1.75] whitespace-pre-wrap [overflow-wrap:anywhere]",
               temporary
@@ -535,7 +545,7 @@ export function MessageBubble({
             )}
           >
             {messageText}
-          </p>
+          </UserTextBubble>
         ) : null}
         {showWaiting ? (
           <span role="status" className="text-[12px] leading-none text-muted-foreground">
@@ -597,6 +607,206 @@ export function MessageBubble({
           {media.length > 0 ? <MessageMedia media={media} align="left" /> : null}
         </InlineImageProvider>
       )}
+    </div>
+  );
+}
+
+const USER_MESSAGE_COLLAPSE_THRESHOLD_RATIO = 0.5;
+const USER_MESSAGE_COLLAPSED_HEIGHT_RATIO = 0.38;
+const MIN_USER_MESSAGE_COLLAPSE_THRESHOLD_PX = 200;
+const MIN_USER_MESSAGE_COLLAPSED_BUBBLE_PX = 160;
+const MIN_USER_MESSAGE_COLLAPSED_TEXT_PX = 96;
+const DEFAULT_COLLAPSIBLE_PADDING_BOTTOM_PX = 40;
+const COLLAPSE_SCROLL_TOP_INSET_PX = 48;
+
+interface UserTextCollapseLayout {
+  collapsible: boolean;
+  fullTextHeight: number;
+  collapsedTextHeight: number;
+}
+
+function messageScroller(node: HTMLElement | null): HTMLElement | null {
+  const scroller = node?.closest("[data-testid='thread-message-region']");
+  return scroller instanceof HTMLElement ? scroller : null;
+}
+
+function UserTextBubble({
+  messageId,
+  contentKey,
+  temporary = false,
+  align = "end",
+  bodyClassName,
+  children,
+}: {
+  messageId: string;
+  contentKey: string;
+  temporary?: boolean;
+  align?: "start" | "end";
+  bodyClassName: string;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const contentId = useId();
+  const [layout, setLayout] = useState<UserTextCollapseLayout | null>(null);
+  const [expandedForId, setExpandedForId] = useState<string | null>(null);
+  const expanded = expandedForId === messageId;
+  const isCollapsible = layout?.collapsible ?? false;
+  const isCollapsed = isCollapsible && !expanded;
+
+  useLayoutEffect(() => {
+    const bubble = bubbleRef.current;
+    if (!bubble) return;
+
+    const measure = () => {
+      const currentBubble = bubbleRef.current;
+      if (!currentBubble) return;
+      const scroller = messageScroller(currentBubble);
+      const scrollerHeight = scroller?.clientHeight ?? 0;
+      const referenceHeight = scrollerHeight > 0 ? scrollerHeight : window.innerHeight;
+      if (!Number.isFinite(referenceHeight) || referenceHeight <= 0) return;
+
+      const style = getComputedStyle(currentBubble);
+      const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+      const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
+      const content = contentRef.current;
+      // Measure the unconstrained text. The clip height is derived from it and
+      // must not become the next measurement.
+      const fullTextHeight = content
+        ? content.scrollHeight
+        : Math.max(0, currentBubble.scrollHeight - paddingTop - paddingBottom);
+      if (fullTextHeight <= 0) return;
+
+      const naturalBubbleHeight = fullTextHeight + paddingTop * 2;
+      const collapseThreshold = Math.max(
+        MIN_USER_MESSAGE_COLLAPSE_THRESHOLD_PX,
+        Math.round(referenceHeight * USER_MESSAGE_COLLAPSE_THRESHOLD_RATIO),
+      );
+      const collapsible = naturalBubbleHeight > collapseThreshold;
+      const collapsedPaddingY = content
+        ? paddingTop + paddingBottom
+        : paddingTop + DEFAULT_COLLAPSIBLE_PADDING_BOTTOM_PX;
+      const targetBubbleHeight = Math.max(
+        MIN_USER_MESSAGE_COLLAPSED_BUBBLE_PX,
+        Math.round(referenceHeight * USER_MESSAGE_COLLAPSED_HEIGHT_RATIO),
+      );
+      const collapsedTextHeight = Math.min(
+        fullTextHeight,
+        Math.max(MIN_USER_MESSAGE_COLLAPSED_TEXT_PX, targetBubbleHeight - collapsedPaddingY),
+      );
+
+      setLayout((current) => (
+        current?.collapsible === collapsible
+        && current.fullTextHeight === fullTextHeight
+        && current.collapsedTextHeight === collapsedTextHeight
+          ? current
+          : { collapsible, fullTextHeight, collapsedTextHeight }
+      ));
+    };
+
+    measure();
+    const scroller = messageScroller(bubble);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(contentRef.current ?? bubble);
+    if (scroller) observer?.observe(scroller);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [contentKey, isCollapsible, messageId]);
+
+  const toggleCollapsed = useCallback(() => {
+    if (expanded) {
+      const bubble = bubbleRef.current;
+      const scroller = messageScroller(bubble);
+      if (bubble && scroller) {
+        const scrollerRect = scroller.getBoundingClientRect();
+        const bubbleRect = bubble.getBoundingClientRect();
+        if (bubbleRect.top < scrollerRect.top + COLLAPSE_SCROLL_TOP_INSET_PX) {
+          const targetTop = Math.max(
+            0,
+            scroller.scrollTop + (bubbleRect.top - scrollerRect.top) - COLLAPSE_SCROLL_TOP_INSET_PX,
+          );
+          scroller.scrollTo({ top: targetTop, behavior: "auto" });
+        }
+      } else if (bubble && bubble.getBoundingClientRect().top < 16) {
+        bubble.scrollIntoView({ block: "nearest" });
+      }
+      setExpandedForId(null);
+      return;
+    }
+    setExpandedForId(messageId);
+  }, [expanded, messageId]);
+
+  const clipHeight = layout
+    ? (isCollapsed ? layout.collapsedTextHeight : layout.fullTextHeight)
+    : undefined;
+
+  return (
+    <div
+      data-user-message-collapsible={isCollapsible ? "true" : undefined}
+      data-user-message-collapsed={isCollapsed ? "true" : undefined}
+      className={cn("relative max-w-full min-w-0", align === "end" && "ml-auto w-fit")}
+    >
+      <div
+        ref={bubbleRef}
+        id={isCollapsible ? contentId : undefined}
+        data-user-message-body
+        data-temporary-message={temporary ? "true" : undefined}
+        className={cn(bodyClassName, isCollapsible && "user-message-collapsible")}
+      >
+        {isCollapsible ? (
+          <span
+            data-user-message-clip
+            data-state={isCollapsed ? "closed" : "open"}
+            className={cn(
+              "user-message-collapsible-body block overflow-hidden",
+              isCollapsed && "user-message-collapsible-masked",
+            )}
+            style={clipHeight !== undefined ? { height: clipHeight } : undefined}
+          >
+            <span ref={contentRef} className="block">
+              {children}
+            </span>
+          </span>
+        ) : (
+          children
+        )}
+      </div>
+      {isCollapsible ? (
+        <>
+          <div
+            data-user-message-stack
+            data-state={isCollapsed ? "visible" : "hidden"}
+            data-temporary={temporary ? "true" : undefined}
+            aria-hidden="true"
+            className="user-message-stack pointer-events-none flex flex-col"
+          >
+            <span className="user-message-stack-sheet user-message-stack-sheet-first" />
+            <span className="user-message-stack-sheet user-message-stack-sheet-second" />
+          </div>
+          <div className="user-message-toggle-bar pointer-events-none absolute inset-x-0 z-[2] flex items-center justify-center px-3 pb-1.5 pt-1">
+            <button
+              type="button"
+              data-thread-disclosure=""
+              data-user-message-toggle
+              aria-expanded={!isCollapsed}
+              aria-controls={contentId}
+              onClick={toggleCollapsed}
+              className={cn(
+                "pointer-events-auto touch-target inline-flex h-7 items-center rounded-full px-3.5",
+                "text-[12px] text-muted-foreground transition-colors",
+                "hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-foreground/[0.09]",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              )}
+            >
+              {isCollapsed ? t("message.expandUserMessage") : t("message.collapseUserMessage")}
+            </button>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

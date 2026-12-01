@@ -2061,6 +2061,8 @@
       "sending": "Enviando…",
       "failed": "Não enviada"
     },
+    "expandUserMessage": "Mostrar mais",
+    "collapseUserMessage": "Mostrar menos",
     "assistantTyping": "Assistente está digitando",
     "toolSingle": "Usando uma ferramenta",
     "toolMany": "Foram usadas {{count}} ferramentas",

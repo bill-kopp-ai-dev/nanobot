@@ -1977,6 +1977,8 @@
       "sending": "Mengirim…",
       "failed": "Belum terkirim"
     },
+    "expandUserMessage": "Tampilkan lebih banyak",
+    "collapseUserMessage": "Tampilkan lebih sedikit",
     "assistantTyping": "Asisten sedang mengetik",
     "toolSingle": "Menggunakan sebuah alat",
     "toolMany": "Menggunakan {{count}} alat",

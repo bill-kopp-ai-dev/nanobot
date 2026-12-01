@@ -2247,6 +2247,8 @@
       "sending": "Sending…",
       "failed": "Not sent"
     },
+    "expandUserMessage": "Show more",
+    "collapseUserMessage": "Show less",
     "assistantTyping": "Assistant is typing",
     "toolSingle": "Using a tool",
     "toolMany": "Used {{count}} tools",

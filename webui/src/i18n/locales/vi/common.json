@@ -1977,6 +1977,8 @@
       "sending": "Đang gửi…",
       "failed": "Chưa gửi"
     },
+    "expandUserMessage": "Hiện thêm",
+    "collapseUserMessage": "Thu gọn",
     "assistantTyping": "Trợ lý đang nhập",
     "toolSingle": "Đang dùng một công cụ",
     "toolMany": "Đã dùng {{count}} công cụ",

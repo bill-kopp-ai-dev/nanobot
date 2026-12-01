@@ -1977,6 +1977,8 @@
       "sending": "送信中…",
       "failed": "未送信"
     },
+    "expandUserMessage": "もっと見る",
+    "collapseUserMessage": "閉じる",
     "assistantTyping": "アシスタントが入力中",
     "toolSingle": "ツールを使用中",
     "toolMany": "{{count}} 個のツールを使用",

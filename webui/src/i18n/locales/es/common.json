@@ -1978,6 +1978,8 @@
       "sending": "Enviando…",
       "failed": "No enviado"
     },
+    "expandUserMessage": "Mostrar más",
+    "collapseUserMessage": "Mostrar menos",
     "assistantTyping": "El asistente está escribiendo",
     "toolSingle": "Usando una herramienta",
     "toolMany": "Se usaron {{count}} herramientas",
