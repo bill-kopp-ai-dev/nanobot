@@ -188,6 +188,21 @@ notifications/streaming, cancellation, resources/prompts, pagination, arbitrary 
 MCP containers or multi-session servers follows from it. I6 validates selected apps.
 Spawn remains `--pull=never`; acquisition/catalog API are not implemented by I2.
 
+The rows above stay the I2 historical baseline (`eb4e3555` plus that working tree).
+The 2026-12-02 review of the current tree found later, conditional behavior.
+Schema 2 is reached only by an explicit migration with a mode-0600 snapshot,
+writer lock, expected revision and no unresolved transition. Downgrade is refused
+after catalog or app state changes, or when server configuration no longer matches
+the snapshot. Catalog acquisition still requires a pinned local index, an
+independent broker policy, local consent and an exact repo digest and platform;
+direct install keeps `--pull=never` on a local image ID or a locally present
+RepoDigest. The broker methods also include `resources/list`,
+`resources/templates/list`, `resources/read`, `prompts/list` and `prompts/get`,
+and only when that server advertises the capability. `notifications/cancelled`
+is accepted. `export-capabilities` writes `capabilities.lock` as a redacted
+projection and does not inspect Docker or claim readiness. This note does not
+replace the I2 evidence and does not authorize publication or deployment.
+
 The default image preinstalls WhatsApp's `neonize` and `segno`; built-in WebSocket
 uses core dependencies. `NANOBOT_CHANNELS` selects the comma-separated build-time
 channel set (include `whatsapp` explicitly when adding others). The image build
