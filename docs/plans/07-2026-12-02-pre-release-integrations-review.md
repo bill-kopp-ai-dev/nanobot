@@ -68,5 +68,13 @@ Não há P0/P1 neste escopo.
 
 ## Conclusão do plano 07
 
-- [ ] Fechar a cobertura das fases 4 a 6, revalidar correções P0/P1 deste escopo e registrar a disposição dos demais achados por integração.
-- [ ] Registrar o SHA de saída e indicar os contratos de streaming, capacidades, prontidão MCP e projeção de estado que os clientes vão exercitar. Vincular as evidências do broker e do KG com as suas condições de aplicação. [Plano 08 — Clientes, distribuição e candidato final](08-2026-12-02-pre-release-clients-and-candidate-review.md).
+- [x] Fechar a cobertura das fases 4 a 6, revalidar correções P0/P1 deste escopo e registrar a disposição dos demais achados por integração.
+- [x] Registrar o SHA de saída e indicar os contratos de streaming, capacidades, prontidão MCP e projeção de estado que os clientes vão exercitar. Vincular as evidências do broker e do KG com as suas condições de aplicação. [Plano 08 — Clientes, distribuição e candidato final](08-2026-12-02-pre-release-clients-and-candidate-review.md).
+
+**Registro do encerramento, 2026-12-02.** As tarefas das fases 4 a 6 estão marcadas. Não houve P0 nem P1 neste escopo, e nenhuma correção de código. A árvore ensaiada é `770d2f1ec98725689f8cb2330088f0c525088d12`. Este registro não altera código de produto. A verificação é local, em CPython 3.12.14 no ambiente `/tmp/percival-review-06-venv`, e não é GitHub Actions.
+
+- Fase 4. Seleção, fallback, stream, contexto, uso e ferramentas de núcleo passaram em fixture (2523 testes, 41 ignorados). TLS do Codex permanece com `verify=True`. Credencial OAuth real e modelo externo não foram usados.
+- Fase 5. Transporte, fronteira, schema e bridge passaram (318 testes). O smoke no Engine 27.5.1 descartável saiu com `29.9.2/27.5.1` e o daemon foi removido. O host 29.9.2 não recebeu esse ensaio. A-012 de 2026-11-30 continua válido porque o drain do broker não mudou desde `0a3404b1`. A nota em `docs/agent-runtime-contract.md` descreve schema 2, catálogo e resources/prompts condicionais; a matriz de I2 permanece histórica.
+- Fase 6. KG, cron, gatilhos, memória e skills passaram (413 testes, 2 ignorados). Lock `posix` e o smoke de modalidade passaram. O provedor padrão não anuncia áudio. O vendor `ad047aa` confere. B6/B7 e bundle real ficam com o Bill.
+
+**Para o plano 08.** Streaming: suíte de provedores da fase 4, sem serviço externo. Capacidades MCP: `initialize`, `tools/list`, `tools/call` e `notifications/cancelled`; resources e prompts só quando o servidor anuncia. Prontidão: o smoke da fase 5, nas imagens `percival-f2-gateway:phase5` e `percival-mcp-broker:phase5`, só no daemon descartável. Projeção: transcript paginado e projeção HTTP do plano 06, mais assets KG, API de skills e entrega do cron na sessão. `capabilities.lock` não é prontidão. `nanobot/web/dist/assets` continua de root e bloqueia o `bun run build` padrão da WebUI.
