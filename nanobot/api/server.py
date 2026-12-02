@@ -313,8 +313,8 @@ async def handle_chat_completions(request: web.Request) -> web.Response | web.St
     session_lock = session_locks.setdefault(session_key, asyncio.Lock())
 
     logger.info(
-        "API request session_key={} media={} text={} stream={}",
-        session_key, len(media_paths), text[:80], stream,
+        "API request session_key={} media={} stream={}",
+        session_key, len(media_paths), stream,
     )
     # -- streaming path --
     if stream:

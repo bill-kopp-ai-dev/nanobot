@@ -158,6 +158,47 @@ async def test_api_request_log_has_correlation_and_completion_fields(
 
 @pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp not installed")
 @pytest.mark.asyncio
+async def test_chat_completion_logs_omit_prompt_text(aiohttp_client, mock_agent) -> None:
+    marker = "PHASE1_PRIVATE_PROMPT_MARKER"
+    records = []
+    sink = logger.add(lambda message: records.append(message.record), level="INFO")
+    try:
+        client = await aiohttp_client(create_app(mock_agent, api_key=API_KEY))
+        json_response = await client.post(
+            "/v1/chat/completions",
+            headers=AUTH_HEADERS,
+            json={"messages": [{"role": "user", "content": marker}], "stream": False},
+        )
+        stream_response = await client.post(
+            "/v1/chat/completions",
+            headers=AUTH_HEADERS,
+            json={"messages": [{"role": "user", "content": marker}], "stream": True},
+        )
+        await stream_response.read()
+    finally:
+        logger.remove(sink)
+
+    assert json_response.status == 200
+    assert stream_response.status == 200
+    rendered = "\n".join(str(record["message"]) for record in records)
+    assert marker not in rendered
+    request_logs = [
+        record for record in records if str(record["message"]).startswith("API request")
+    ]
+    assert len(request_logs) == 2
+    assert all(record["extra"].get("request_id") for record in request_logs)
+    assert any("stream=False" in str(record["message"]) for record in request_logs)
+    assert any("stream=True" in str(record["message"]) for record in request_logs)
+    completion = next(
+        record for record in records
+        if record["extra"].get("event") == "http_request" and record["extra"].get("status_code") == 200
+    )
+    assert completion["extra"]["request_id"]
+    assert completion["extra"]["duration_ms"] >= 0
+
+
+@pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp not installed")
+@pytest.mark.asyncio
 async def test_api_routes_allow_requests_without_configured_api_key(aiohttp_client, mock_agent) -> None:
     app = create_app(mock_agent, model_name="test-model")
     client = await aiohttp_client(app)
