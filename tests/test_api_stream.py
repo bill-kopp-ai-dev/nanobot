@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 
 from nanobot.api.server import (
+    _SESSION_LOCKS_KEY,
     _SSE_DONE,
     _sse_chunk,
     create_app,
@@ -26,6 +27,13 @@ pytest_plugins = ("pytest_asyncio",)
 
 API_KEY = "secret"
 AUTH_HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+
+def _make_mock_agent() -> MagicMock:
+    agent = MagicMock()
+    agent.process_direct = AsyncMock(return_value="mock response")
+    agent.aclose = AsyncMock()
+    return agent
 
 
 # ---------------------------------------------------------------------------
@@ -411,3 +419,41 @@ async def test_streaming_backend_failure_does_not_emit_success_terminator(aiohtt
     body = await resp.text()
     assert '"finish_reason": "stop"' not in body
     assert "[DONE]" not in body
+
+
+@pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp not installed")
+@pytest.mark.asyncio
+async def test_stream_disconnect_releases_the_session_lock(aiohttp_client) -> None:
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    async def process_direct(**kwargs):
+        if not started.is_set():
+            started.set()
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                cancelled.set()
+                raise
+        return "after disconnect"
+
+    agent = _make_mock_agent()
+    agent.process_direct = process_direct
+    app = create_app(agent, api_key=API_KEY)
+    client = await aiohttp_client(app)
+    response = await client.post(
+        "/v1/chat/completions",
+        headers=AUTH_HEADERS,
+        json={"messages": [{"role": "user", "content": "slow"}], "stream": True},
+    )
+    await started.wait()
+    response.close()
+    await asyncio.wait_for(cancelled.wait(), timeout=2)
+    follow = await client.post(
+        "/v1/chat/completions",
+        headers=AUTH_HEADERS,
+        json={"messages": [{"role": "user", "content": "next"}], "stream": False},
+    )
+    assert follow.status == 200
+    assert (await follow.json())["choices"][0]["message"]["content"] == "after disconnect"
+    assert list(app[_SESSION_LOCKS_KEY]) == []

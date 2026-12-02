@@ -920,6 +920,7 @@ def _run_gateway(
         shutdown_task: asyncio.Task[Any] | None = None
         runtime_tasks: asyncio.Future[list[Any]] | None = None
         startup_complete = False
+        runtime_failed = False
         shutdown_event = asyncio.Event()
         cli_terminal._ensure_interactive_tty_mode()
         restore_shutdown_handlers = _install_gateway_shutdown_handlers(
@@ -1014,12 +1015,11 @@ def _run_gateway(
         except Exception:
             import traceback
 
+            runtime_failed = True
             console.print("\n[red]Error: Gateway crashed unexpectedly[/red]")
             console.print(traceback.format_exc())
             if not startup_complete:
-                # Do not report a successful gateway command when startup
-                # failed before any runtime task or listener was created.
-                raise typer.Exit(1)
+                logger.error("Gateway failed before runtime tasks were started")
         finally:
             try:
                 if shutdown_task and not shutdown_task.done():
@@ -1050,6 +1050,10 @@ def _run_gateway(
                     logger.info("Shutdown: flushed {} session(s) to disk", flushed)
             finally:
                 restore_shutdown_handlers()
+        if runtime_failed:
+            # Cleanup can finish after a background task has already failed.
+            # The command must still exit non-zero.
+            raise typer.Exit(1)
 
     with (
         gateway_runtime.foreground_instance(gateway_start_options),

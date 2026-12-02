@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+import typer
 from typer.testing import CliRunner
 
 from nanobot.agent.memory import MemoryStore
@@ -115,11 +116,22 @@ class _GatewayAgentContractStub:
 class _EmptyGatewaySessionManager:
     """Minimal session-manager contract for gateway assembly tests."""
 
+    def __init__(self, _workspace: Path | None = None) -> None:
+        return None
+
     def list_sessions(self) -> list[dict[str, object]]:
         return []
 
     def flush_all(self) -> int:
         return 0
+
+    @staticmethod
+    def safe_key(key: str) -> str:
+        return str(key)
+
+    @contextmanager
+    def locked_session_files(self):
+        yield
 
 
 def test_gateway_signal_handler_first_signal_stops_and_second_forces() -> None:
@@ -3001,7 +3013,7 @@ def _patch_serve_runtime(monkeypatch, config: Config, seen: dict[str, object]) -
         monkeypatch,
         config,
         message_bus=MessageBus,
-        session_manager=lambda _workspace: _EmptyGatewaySessionManager(),
+        session_manager=_EmptyGatewaySessionManager,
     )
     monkeypatch.setattr("nanobot.cli.commands.AgentLoop", _FakeAgentLoop)
     monkeypatch.setattr("nanobot.api.server.create_app", _fake_create_app)
@@ -3086,7 +3098,7 @@ def test_gateway_uses_workspace_directory_for_cron_store(monkeypatch, tmp_path: 
         monkeypatch,
         config,
         message_bus=MessageBus,
-        session_manager=lambda _workspace: _EmptyGatewaySessionManager(),
+        session_manager=_EmptyGatewaySessionManager,
         cron_service=_StopCron,
     )
 
@@ -3553,11 +3565,13 @@ def test_gateway_local_trigger_queue_submits_agent_turns(
         _fake_run_local_trigger_queue,
     )
 
-    cli_commands._run_gateway(
-        config,
-        health_server_enabled=False,
-        unconfigured_provider_error=setup_error,
-    )
+    with pytest.raises(typer.Exit) as caught:
+        cli_commands._run_gateway(
+            config,
+            health_server_enabled=False,
+            unconfigured_provider_error=setup_error,
+        )
+    assert caught.value.exit_code == 1
 
     agent = seen["agent"]
     agent_kwargs = seen["agent_from_config_kwargs"]
@@ -3603,7 +3617,7 @@ def test_gateway_workspace_override_does_not_migrate_legacy_cron(
         monkeypatch,
         config,
         message_bus=MessageBus,
-        session_manager=lambda _workspace: _EmptyGatewaySessionManager(),
+        session_manager=_EmptyGatewaySessionManager,
         cron_service=_StopCron,
         get_cron_dir=lambda: legacy_dir,
     )
@@ -3642,7 +3656,7 @@ def test_gateway_custom_config_workspace_does_not_migrate_legacy_cron(
         monkeypatch,
         config,
         message_bus=MessageBus,
-        session_manager=lambda _workspace: _EmptyGatewaySessionManager(),
+        session_manager=_EmptyGatewaySessionManager,
         cron_service=_StopCron,
         get_cron_dir=lambda: legacy_dir,
     )
@@ -3843,7 +3857,7 @@ def test_gateway_health_endpoint_binds_and_serves_expected_responses(
         monkeypatch,
         config,
         message_bus=MessageBus,
-        session_manager=lambda _workspace: _EmptyGatewaySessionManager(),
+        session_manager=_EmptyGatewaySessionManager,
     )
     monkeypatch.setattr("nanobot.cli.gateway_runtime.AgentLoop", _FakeAgentLoop)
     monkeypatch.setattr("nanobot.channels.manager.ChannelManager", _FakeChannelManager)
@@ -3852,7 +3866,7 @@ def test_gateway_health_endpoint_binds_and_serves_expected_responses(
 
     result = runner.invoke(app, ["gateway", "--config", str(config_file)])
 
-    assert result.exit_code == 0
+    assert result.exit_code == 1
     assert captured["host"] == host
     assert captured["port"] == 18791
     assert f"Health endpoint: {display_url}" in result.stdout
@@ -4054,7 +4068,7 @@ def test_gateway_agent_task_owns_initial_mcp_provider_close(
         monkeypatch,
         config,
         message_bus=MessageBus,
-        session_manager=lambda _workspace: _EmptyGatewaySessionManager(),
+        session_manager=_EmptyGatewaySessionManager,
     )
     monkeypatch.setattr("nanobot.cli.gateway_runtime.AgentLoop", _FakeAgentLoop)
     monkeypatch.setattr("nanobot.cli.gateway_runtime.MCPProvider", _FakeMCPProvider)
@@ -4064,7 +4078,7 @@ def test_gateway_agent_task_owns_initial_mcp_provider_close(
 
     result = runner.invoke(app, ["gateway", "--config", str(config_file)])
 
-    assert result.exit_code == 0
+    assert result.exit_code == 1
     assert seen["agent_stopped"] is True
     assert seen["inflight_turns_preserved"] is True
     assert seen["agent_closed"] is True
@@ -4183,7 +4197,7 @@ def test_gateway_shutdown_event_exits_forever_runtime_tasks(
         monkeypatch,
         config,
         message_bus=MessageBus,
-        session_manager=lambda _workspace: _EmptyGatewaySessionManager(),
+        session_manager=_EmptyGatewaySessionManager,
     )
     monkeypatch.setattr("nanobot.cli.gateway_runtime.AgentLoop", _FakeAgentLoop)
     monkeypatch.setattr("nanobot.channels.manager.ChannelManager", _FakeChannelManager)
@@ -4207,6 +4221,105 @@ def test_gateway_shutdown_event_exits_forever_runtime_tasks(
     # Channel cleanup must run before cancellation drains the manager task.
     # DingTalk's stream SDK can otherwise swallow cancellation and reconnect.
     assert shutdown_order == ["channels_stopped", "channel_task_cleaned_up"]
+
+
+def test_gateway_background_task_failure_exits_nonzero(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    config_file = _write_instance_config(tmp_path)
+    config = Config()
+    config.gateway.port = 18793
+    seen: dict[str, object] = {}
+
+    class _FakeSessionManager:
+        def flush_all(self) -> int:
+            return 0
+
+    class _FakeAgentLoop(_GatewayAgentContractStub):
+        @classmethod
+        def from_config(cls, config, bus=None, **extra):
+            return cls(**extra)
+
+        def __init__(self, **_kwargs) -> None:
+            self.model = "test-model"
+            self.provider = object()
+            self.sessions = _FakeSessionManager()
+            self.runtime_resolver = MagicMock()
+
+        def llm_runtime(self) -> None:
+            return None
+
+        async def run(self) -> None:
+            raise RuntimeError("background task failed")
+
+        async def aclose(self) -> None:
+            seen["agent_closed"] = True
+
+        def preserve_inflight_turns_on_shutdown(self) -> None:
+            seen["inflight_turns_preserved"] = True
+
+        def stop(self) -> None:
+            seen["agent_stopped"] = True
+
+    class _FakeChannelManager:
+        def __init__(self, _config, _bus, **_kwargs) -> None:
+            self.enabled_channels = ["websocket"]
+
+        async def start_all(self) -> None:
+            await asyncio.Event().wait()
+
+        async def stop_all(self) -> None:
+            seen["channels_stopped"] = True
+
+    class _FakeCronService:
+        def __init__(self, _store_path: Path) -> None:
+            self.on_job = None
+
+        async def start(self) -> None:
+            return None
+
+        def stop(self) -> None:
+            seen["cron_stopped"] = True
+
+        def status(self) -> dict[str, int]:
+            return {"jobs": 0}
+
+        def register_system_job(self, _job) -> None:
+            return None
+
+    class _FakeServer:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb) -> bool:
+            return False
+
+        async def serve_forever(self) -> None:
+            await asyncio.Event().wait()
+
+    async def _fake_start_server(_handler, _host: str, _port: int):
+        return _FakeServer()
+
+    _patch_cli_command_runtime(
+        monkeypatch,
+        config,
+        message_bus=MessageBus,
+        session_manager=_EmptyGatewaySessionManager,
+    )
+    monkeypatch.setattr("nanobot.cli.gateway_runtime.AgentLoop", _FakeAgentLoop)
+    monkeypatch.setattr("nanobot.channels.manager.ChannelManager", _FakeChannelManager)
+    monkeypatch.setattr("nanobot.cron.service.CronService", _FakeCronService)
+    monkeypatch.setattr("asyncio.start_server", _fake_start_server)
+
+    result = runner.invoke(app, ["gateway", "--config", str(config_file)])
+
+    assert result.exit_code == 1
+    assert seen["inflight_turns_preserved"] is True
+    assert seen["agent_stopped"] is True
+    assert seen["agent_closed"] is True
+    assert seen["channels_stopped"] is True
+    assert seen["cron_stopped"] is True
 
 
 def test_serve_uses_api_config_defaults_and_workspace_override(

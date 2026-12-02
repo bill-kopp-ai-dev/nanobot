@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 from unittest.mock import AsyncMock, MagicMock
 
@@ -12,6 +13,7 @@ from loguru import logger
 
 from nanobot.agent.hook import AgentHook, AgentRunHookContext
 from nanobot.api.server import (
+    _SESSION_LOCKS_KEY,
     API_CHAT_ID,
     API_SESSION_KEY,
     _chat_completion_response,
@@ -240,6 +242,52 @@ async def test_api_prepares_application_resources_before_each_turn(aiohttp_clien
 
     assert response.status == 200
     assert events == ["prepare", "process"]
+
+
+@pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp not installed")
+@pytest.mark.asyncio
+async def test_api_session_locks_follow_the_active_request(aiohttp_client) -> None:
+    entered: dict[str, asyncio.Event] = {}
+    release: dict[str, asyncio.Event] = {}
+    active: set[str] = set()
+    overlapped: list[str] = []
+
+    async def process_direct(**kwargs):
+        key = kwargs["session_key"]
+        if active:
+            overlapped.append(key)
+        active.add(key)
+        entered.setdefault(key, asyncio.Event()).set()
+        await release.setdefault(key, asyncio.Event()).wait()
+        active.remove(key)
+        return key
+
+    agent = _make_mock_agent()
+    agent.process_direct = process_direct
+    app = create_app(agent)
+    client = await aiohttp_client(app)
+
+    async def post(session_id: str):
+        return await client.post(
+            "/v1/chat/completions",
+            json={"session_id": session_id, "messages": [{"role": "user", "content": session_id}]},
+        )
+
+    same = asyncio.create_task(post("same"))
+    await entered.setdefault("api:same", asyncio.Event()).wait()
+    waiting = asyncio.create_task(post("same"))
+    await asyncio.sleep(0)
+    assert "api:same" not in overlapped
+    other = asyncio.create_task(post("other"))
+    await entered.setdefault("api:other", asyncio.Event()).wait()
+    assert overlapped == ["api:other"]
+    release["api:other"].set()
+    release["api:same"].set()
+    assert (await same).status == 200
+    assert (await waiting).status == 200
+    assert (await other).status == 200
+    gc.collect()
+    assert list(app[_SESSION_LOCKS_KEY]) == []
 
 
 @pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp not installed")
