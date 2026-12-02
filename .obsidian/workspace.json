@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/plans/05-2026-11-30-upstream-sqlite-migration.md",
+                "file": "docs/plans/06-2026-12-02-pre-release-code-review.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "05-2026-11-30-upstream-sqlite-migration"
+              "title": "06-2026-12-02-pre-release-code-review"
             }
           }
         ]
@@ -83,8 +83,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 354.2578125,
-    "collapsed": true
+    "width": 354.2578125
   },
   "right": {
     "id": "11561ca457065b8a",
@@ -188,22 +187,25 @@
   },
   "active": "a0dd2a2eb1c62874",
   "lastOpenFiles": [
-    "tests/session/__pycache__/test_sqlite_continuity.cpython-312-pytest-9.1.1.pyc",
-    "tests/session/test_sqlite_continuity.py",
-    "nanobot/session/__pycache__/sqlite_store.cpython-312.pyc",
-    "nanobot/session/__pycache__/manager.cpython-312.pyc.139784344483376",
-    "tests/session/__pycache__/test_sqlite_prototype.cpython-312-pytest-9.1.1.pyc",
-    "tests/session/test_sqlite_prototype.py",
-    "nanobot/session/sqlite_store.py",
-    "tests/session/__pycache__/comparison_baseline.cpython-312.pyc",
-    "tests/session/__pycache__/test_comparison_baseline.cpython-312-pytest-9.1.1.pyc",
-    "tests/session/test_comparison_baseline.py",
-    "tests/session/comparison_baseline.py",
+    "tests/cli/__pycache__/test_commands.cpython-312-pytest-9.1.1.pyc.74414",
+    "tests/cli/__pycache__/test_commands.cpython-312-pytest-9.1.1.pyc.73730",
+    "webui/vite.config.ts.timestamp-1796248750777-03c63b0e18251.mjs",
+    "webui/vite.config.ts.timestamp-1796248735723-97cc3c5891ef48.mjs",
+    "tests/cli/__pycache__/test_commands.cpython-312-pytest-9.1.1.pyc.72172",
+    "tests/cli/__pycache__/test_commands.cpython-312-pytest-9.1.1.pyc.71945",
+    "tests/cli/__pycache__/test_commands.cpython-312-pytest-9.1.1.pyc.71483",
+    "nanobot/cli/__pycache__/gateway_runtime.cpython-312.pyc.140190199918128",
+    "nanobot/cli/__pycache__/gateway_runtime.cpython-312.pyc.140240476925616",
+    "tests/cli/__pycache__/test_commands.cpython-312-pytest-9.1.1.pyc.69377",
+    "tests/cli/__pycache__/test_commands.cpython-312-pytest-9.1.1.pyc.68327",
+    "docs/plans/08-2026-12-02-pre-release-clients-and-candidate-review.md",
+    "docs/plans/07-2026-12-02-pre-release-integrations-review.md",
+    "docs/plans/05-2026-11-30-upstream-sqlite-migration.md",
+    "docs/plans/06-2026-12-02-pre-release-code-review.md",
     "docs/plans/04-2026-11-30-upstream-client-ux.md",
     "docs/plans/03-2026-11-30-upstream-turn-continuity.md",
     "docs/plans/02-2026-11-30-upstream-shell-webui-isolation.md",
     "docs/plans/01-2026-11-30-upstream-tls-network.md",
-    "docs/plans/05-2026-11-30-upstream-sqlite-migration.md",
     "tui/node_modules/@types/fontkit/README.md",
     "tui/node_modules/@types/css-tree/README.md",
     "tui/node_modules/pako/README.md",
@@ -221,9 +223,6 @@
     "tui/node_modules/mdn-data/README.md",
     "tui/node_modules/@resvg/resvg-js-linux-x64-musl/README.md",
     "tui/node_modules/@resvg/resvg-js-linux-x64-gnu/README.md",
-    "tui/node_modules/pele/README.md",
-    "tui/node_modules/fontkit/README.md",
-    "tui/node_modules/css-tree/README.md",
     "webui/node_modules/cytoscape-fcose/node_modules/cose-base/node_modules/layout-base/layout-schema.png",
     "nanobot/web/dist/assets/star-invitation-DWPfRhkx.webp"
   ]
