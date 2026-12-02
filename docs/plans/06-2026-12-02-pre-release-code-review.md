@@ -105,5 +105,16 @@ Aplicar os mesmos critérios nos três planos. Marcar a tarefa depois de registr
 
 ## Conclusão do plano 06
 
-- [ ] Conferir a cobertura das fases 0 a 3, o resultado das correções P0/P1 confirmadas neste escopo e a disposição dos demais achados.
-- [ ] Registrar o SHA de saída e indicar onde estão as evidências de autorização, cancelamento e recuperação que o próximo plano usa. Anotar pendências que afetem integrações. [Plano 07 — Provedores, ferramentas e extensões](07-2026-12-02-pre-release-integrations-review.md).
+- [x] Conferir a cobertura das fases 0 a 3, o resultado das correções P0/P1 confirmadas neste escopo e a disposição dos demais achados.
+- [x] Registrar o SHA de saída e indicar onde estão as evidências de autorização, cancelamento e recuperação que o próximo plano usa. Anotar pendências que afetem integrações. [Plano 07 — Provedores, ferramentas e extensões](07-2026-12-02-pre-release-integrations-review.md).
+
+**Registro do encerramento, 2026-12-02.** As tarefas das fases 0 a 3 estão marcadas. Não houve P0. A árvore ensaiada é `208a7f9b0fd6a63daf69c65ad20172a6dd5d17e2`. Este registro não altera código de produto. A verificação é local, em CPython 3.12.14 no ambiente `/tmp/percival-review-06-venv`, e não é GitHub Actions.
+
+- P1, privacidade. `handle_chat_completions` gravava o texto do pedido em INFO. Corrigido em `e5f49e98`. O log fica com sessão, contagem de mídia e `stream`. Correlação, status e latência ficam no evento `http_request`. O teste `test_chat_completion_logs_omit_prompt_text` cobre JSON e SSE.
+- P1, processo. Uma tarefa que falhava depois da inicialização saía com código 0. Corrigido em `ab54bc5f`: a limpeza continua e o comando termina com `typer.Exit(1)`. A parada pelo evento de shutdown continua 0. `test_gateway_background_task_failure_exits_nonzero` preserva o checkpoint em voo e fecha agente, canais e cron.
+- P2, locks da API. O mapa forte por `session_id` foi trocado, no mesmo `ab54bc5f`, por `WeakValueDictionary`. O lock da API ainda cobre preparação e `process_direct`. Sessões diferentes avançam. A queda do SSE solta o lock.
+- Sem correção. Pinagem de rede (`19ac9fcc`) e shell no sandbox (`002c1743`) continuam aplicáveis. O JSONL segue como store do gateway. O SQLite opt-in permanece adiado (`6fd53ff9`): o scan de recuperação não vê o turno interrompido nesse candidato, e a paginação da WebUI não o lê. Não há outro achado P0/P1 neste escopo.
+
+**Para o plano 07.** Autorização: registro da fase 1, `tests/access`, pairing e proxy, e a recusa de `serve` em bind não loopback sem `api.api_key`. Cancelamento: registro da fase 2, `ab54bc5f`, o teste de desconexão SSE e os testes de `/stop` na suíte de recuperação. Recuperação: registro da fase 3, 247 testes de sessão, loop e transcript. O formato dos clientes é o transcript paginado e a projeção HTTP. Ferramenta interrompida no JSONL pede ação explícita (`tool_state_unknown`) e não é executada de novo.
+
+**Pendências que afetam integrações.** O TLS do Codex precisa de nova leitura na fase 4: `openai_codex_provider.py` mudou em `895a2ce0` depois de `deb18306`. A topologia Docker fica na fase 5. A apresentação dos clientes fica na fase 7. A matriz do contrato de runtime ainda descreve schema 2 e recursos do broker como ausentes; isso é lacuna documental, não prova do código. O diretório `nanobot/web/dist/assets` pertence a root e impede os testes de foreground que disparam `bun run build`. O pacote `linkpreview` instala um módulo `tests` que esconde `tests/session` neste ambiente.
