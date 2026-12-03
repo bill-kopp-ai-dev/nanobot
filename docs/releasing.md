@@ -61,8 +61,10 @@ uploading to PyPI, and deploying the documentation are separate operations.
     feature set, but does not block TUI/WebUI-only releases when KG has
     not changed. Record the workflow run URL alongside the release notes
     for the KG candidate. Verify the full Percival Linux CI and packaging
-    gates as well; `ci.yml` still has Windows jobs and TUI release tooling
-    still assumes five targets. Neither issue is closed by `kg-platform.yml`.
+    gates as well. A 2026-10-25 reading of `ci.yml`, `kg-platform.yml` and
+    `tui-release.yml` found no Windows or macOS jobs (B12); that reading is
+    source inspection, not a green run on the candidate. The inherited TUI
+    notes below still name five targets and are not the Percival gate.
 11. Have the operator sign off the final changelog, known limitations and
     evidence on the exact candidate SHA before tagging or publication.
     B6/B7 real-bundle rehearsal/cutover are operator-owned; do not claim

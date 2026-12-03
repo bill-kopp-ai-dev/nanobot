@@ -59,8 +59,10 @@ isolada em Python 3.12:
   `kg.mode="native"` são do operador; testes sintéticos não substituem isso.
 - Áudio Groq: HTTP simulado testado; falta amostra consentida e credencial
   real para medir custo, latência e resultado.
-- CI geral ainda contém Windows; empacotamento TUI herdado presume cinco
-  plataformas. Ajustar ambos e validar artefatos Linux antes da release.
+- A leitura de 2026-10-25 em B12 não achou jobs Windows ou macOS em
+  `ci.yml`, `kg-platform.yml` e `tui-release.yml`. Isso inspeciona a fonte
+  e não substitui a CI do SHA candidato. O empacotamento TUI herdado ainda
+  descreve cinco plataformas; o alvo aplicável desta revisão é `linux-x64`.
 - UI e memória customizadas e suporte MCP-in-Docker ainda têm trabalho
   planejado; não anunciá-los como funcionalidades lançadas.
 - SHA candidato final, conjunto de artefatos/destinos e sign-off final ainda
