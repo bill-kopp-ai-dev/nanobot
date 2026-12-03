@@ -164,4 +164,29 @@ describe("gateway output scheduling", () => {
       await f.close()
     }
   })
+
+  test("keeps a live turn active across reattach without a new start event", async () => {
+    const f = await fixture()
+    try {
+      const state = f.app as unknown as { activeTurnId: string | null; status: { content: string } }
+      f.send([
+        { event: "turn_end", chat_id: "chat" },
+        { event: "attached", chat_id: "chat", live_turn_ids: ["turn-live"] },
+      ])
+      await waitUntil(() => f.ui.ready && state.activeTurnId === "turn-live")
+      expect(f.ui.activeTurn).toBe(true)
+
+      f.ui.composer.setText("next")
+      f.setup.mockInput.pressTab()
+      f.send([{ event: "turn_end", chat_id: "chat", turn_id: "turn-old" }])
+      await Bun.sleep(40)
+      expect(f.sent).toEqual([])
+
+      f.send([{ event: "turn_end", chat_id: "chat", turn_id: "turn-live" }])
+      await waitUntil(() => f.sent.length === 1)
+      expect(f.sent).toEqual(["next"])
+    } finally {
+      await f.close()
+    }
+  })
 })

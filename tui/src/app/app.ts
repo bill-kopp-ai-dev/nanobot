@@ -688,6 +688,7 @@ export class NanobotTui {
       void this.prepareChat(event.chat_id, restoring, hydrationId).then(() => {
         if (hydrationId !== this.hydrationId) return
         this.applyRecoveryState(event.recovery_state ?? null)
+        this.restoreLiveTurn(event.live_turn_ids)
         this.flushPendingEvents()
         this.syncQueuePreview()
         if (switchedSession) this.sendNextFollowUp()
@@ -953,6 +954,23 @@ export class NanobotTui {
     this.pendingEvents = null
     if (events?.length) this.eventQueue.prepend(events)
     else this.eventQueue.resume()
+  }
+
+  private restoreLiveTurn(liveTurnIds: readonly string[] | undefined): void {
+    if (!Array.isArray(liveTurnIds)) return
+    const recovery = this.recoveryState?.status
+    if (recovery === "awaiting_user" || recovery === "failed" || recovery === "resuming") {
+      return
+    }
+    const turnId = [...liveTurnIds].reverse().find((id) => id.length > 0)
+    if (!turnId) {
+      this.activeTurnId = null
+      this.setActive(false)
+      if (this.ready) this.status.content = this.readyStatus()
+      return
+    }
+    if (this.activeTurnId === turnId && this.activeTurn) return
+    this.beginTurn(turnId)
   }
 
   private clearRecoveryState(): void {
