@@ -1,18 +1,16 @@
-# Security Policy
+# Security policy
 
-## Reporting a Vulnerability
+Percival is the product in this private tree. The command, the import, and the state directory still use the name `nanobot`. A report about this tree goes to Positronic Bean Labs, not to the HKUDS/nanobot maintainers.
 
-If you discover a security vulnerability in nanobot, please report it by:
+## Reporting a vulnerability
 
-1. **DO NOT** open a public GitHub issue
-2. Create a private security advisory on GitHub or contact the repository maintainers (xubinrencs@gmail.com)
-3. Include:
-   - Description of the vulnerability
-   - Steps to reproduce
-   - Potential impact
-   - Suggested fix (if any)
+If you discover a security vulnerability in this tree:
 
-We aim to respond to security reports within 48 hours.
+1. Do not open a public issue, and do not file the report in HKUDS/nanobot.
+2. Email Bill Kopp at `bill.kopp.dev@gmail.com`.
+3. Include a description, the steps to reproduce, the potential impact, and a suggested fix when you have one.
+
+GitHub issues are disabled on `bill-kopp-ai-dev/nanobot`. Email is the reporting channel for this tree.
 
 ## Security Best Practices
 
@@ -33,7 +31,7 @@ chmod 600 ~/.nanobot/config.json
 ```
 
 **Recommendations:**
-- **Prefer environment variable references** (`${VAR}`) in config — the config file stores the `${VAR}` placeholder, and the plaintext value only exists in memory at runtime. See [Configuration: Environment Variables for Secrets](https://nanobot.wiki/docs/latest/use-nanobot/configuration/#environment-variables-for-secrets) for details.
+- **Prefer environment variable references** (`${VAR}`) in config — the config file stores the `${VAR}` placeholder, and the plaintext value only exists in memory at runtime. See [Configuration](docs/configuration.md) for the fields this checkout uses.
 - When plaintext keys are stored in `~/.nanobot/config.json`, set file permissions to `0600` (`chmod 600`)
 - Consider using an OS keyring/credential manager for production deployments
 - Rotate API keys regularly
@@ -59,8 +57,11 @@ chmod 600 ~/.nanobot/config.json
 }
 ```
 
-**Security Notes:**
-- In `v0.1.4.post3` and earlier, an empty `allowFrom` allowed all users. Since `v0.1.4.post4`, empty `allowFrom` denies all access by default — set `["*"]` to explicitly allow everyone.
+**Security notes:**
+
+- Prefer pairing for direct messages: omit `allowFrom`. An unapproved sender receives a pairing code. Approve that code before treating the sender as allowed.
+- `allowFrom: ["*"]` allows anyone who can reach the channel and bypasses pairing.
+- A listed sender is allowed. A sender who is neither listed nor already approved is refused. In a direct message, that refusal is a pairing code.
 - Get your Telegram user ID from `@userinfobot`
 - Use WhatsApp sender IDs as full phone numbers with country code and no leading `+`
 - Review access logs regularly for unauthorized access attempts
@@ -73,11 +74,11 @@ The `exec` tool can execute shell commands. While dangerous command patterns are
 - ✅ Review all tool usage in agent logs
 - ✅ Understand what commands the agent is running
 - ✅ Use a dedicated user account with limited privileges
-- ✅ Never run nanobot as root
+- ✅ Never run the `nanobot` process as root
 - ❌ Don't disable security checks
 - ❌ Don't run on systems with sensitive data without careful review
 
-**Exec sandbox (bwrap on Linux, seatbelt on macOS):**
+**Exec sandbox.** Percival's supported platform is Linux. Set the sandbox to `bwrap` there. The seatbelt backend remains in the inherited code.
 
 Set `"tools.exec.sandbox"` to wrap every shell command in an OS sandbox. Both backends restrict filesystem access:
 
@@ -89,7 +90,7 @@ Set `"tools.exec.sandbox"` to wrap every shell command in an OS sandbox. Both ba
 
 | Backend | Value | Platform | Requires |
 |---------|-------|----------|----------|
-| [bubblewrap](https://github.com/containers/bubblewrap) | `"bwrap"` | Linux | `bwrap` (`apt install bubblewrap`). Pre-installed in the official Docker image. |
+| [bubblewrap](https://github.com/containers/bubblewrap) | `"bwrap"` | Linux | `bwrap` (`apt install bubblewrap`). The `Dockerfile` in this repository installs it. There is no published Percival image yet. |
 | Seatbelt | `"seatbelt"` | macOS | `sandbox-exec(1)`, shipped with macOS. |
 
 **Windows has no backend**: nanobot logs a warning and runs the command unsandboxed.
@@ -136,29 +137,25 @@ File operations have path traversal protection, but:
 **Critical**: Keep dependencies updated!
 
 ```bash
-# Check for vulnerable dependencies
+# Check for vulnerable dependencies in this checkout
 pip install pip-audit
 pip-audit
-
-# Update to latest secure versions
-pip install --upgrade nanobot-ai
 ```
 
-**Important Notes:**
-- Keep `litellm` updated to the latest version for security fixes
+Update Percival by updating this checkout and reinstalling it. `pip install --upgrade nanobot-ai` installs the upstream HKUDS package from PyPI. That package is not a Percival release.
+
+**Important notes:**
+
 - Run `pip-audit` regularly after enabling the channels used in production; their manifest-declared dependencies are installed into the same environment
-- Subscribe to security advisories for nanobot and its dependencies
+- Review security fixes in this tree and in its dependencies. Report a finding in this tree to `bill.kopp.dev@gmail.com`
 
 ### 7. Production Deployment
 
 For production use:
 
-1. **Isolate the Environment**
-   ```bash
-   # Run in a container or VM
-   docker run --rm -it python:3.11
-   pip install nanobot-ai
-   ```
+1. **Isolate the environment**
+
+   Run the gateway from this checkout, or from an image built from this tree's Docker files. Do not treat a PyPI install of `nanobot-ai` as Percival.
 
 2. **Use a Dedicated User**
    ```bash
@@ -173,22 +170,18 @@ For production use:
    chmod 700 ~/.nanobot/whatsapp-auth
    ```
 
-4. **Enable Logging**
-   ```bash
-   # Configure log monitoring
-   tail -f ~/.nanobot/logs/nanobot.log
-   ```
+4. **Enable logging**
+
+   The default gateway log is `~/.nanobot/logs/gateway.log`. Read it with `nanobot gateway logs`.
 
 5. **Use Rate Limiting**
    - Configure rate limits on your API providers
    - Monitor usage for anomalies
    - Set spending limits on LLM APIs
 
-6. **Regular Updates**
-   ```bash
-   # Check for updates weekly
-   pip install --upgrade nanobot-ai
-   ```
+6. **Regular updates**
+
+   Update this checkout and review its dependency locks. A newer HKUDS/nanobot release on PyPI is not automatically an update for Percival. Intake of upstream fixes follows [RUNBOOK-sync-upstream.md](RUNBOOK-sync-upstream.md).
 
 ### 8. Development vs Production
 
@@ -219,12 +212,14 @@ If you suspect a security breach:
 1. **Immediately revoke compromised API keys**
 2. **Review logs for unauthorized access**
    ```bash
-   grep "Access denied" ~/.nanobot/logs/nanobot.log
+   nanobot gateway logs
    ```
+
+   The same text is in `~/.nanobot/logs/gateway.log` for the default gateway.
 3. **Check for unexpected file modifications**
 4. **Rotate all credentials**
-5. **Update to latest version**
-6. **Report the incident** to maintainers
+5. **Update this checkout** and reinstall the editable package
+6. **Report the incident** to `bill.kopp.dev@gmail.com`
 
 ## Security Features
 
@@ -236,7 +231,7 @@ If you suspect a security breach:
 - Input length limits on HTTP requests
 
 ✅ **Authentication**
-- Allow-list based access control — in `v0.1.4.post3` and earlier empty `allowFrom` allowed all; since `v0.1.4.post4` it denies all (`["*"]` explicitly allows all)
+- Channel access is the allow list plus pairing approval. `allowFrom: ["*"]` allows every sender and bypasses pairing
 - Failed authentication attempt logging
 
 ✅ **Resource Protection**
@@ -259,9 +254,9 @@ If you suspect a security breach:
 4. **Limited Command Filtering** - Only blocks obvious dangerous patterns (enable the bwrap sandbox for kernel-level isolation on Linux)
 5. **No Audit Trail** - Limited security event logging (enhance as needed)
 
-## Security Checklist
+## Security checklist
 
-Before deploying nanobot:
+Before deploying Percival:
 
 - [ ] API keys stored securely (not in code)
 - [ ] Config file permissions set to 0600
@@ -277,12 +272,10 @@ Before deploying nanobot:
 
 ## Updates
 
-**Last Updated**: 2026-07-21
+**Last updated:** 2026-12-03
 
-For the latest security updates and announcements, check:
-- GitHub Security Advisories: https://github.com/HKUDS/nanobot/security/advisories
-- Release Notes: https://github.com/HKUDS/nanobot/releases
+Security reports for this tree go to `bill.kopp.dev@gmail.com`. HKUDS/nanobot publishes its own advisories and release notes for the upstream project. Those pages do not describe Percival.
 
 ## License
 
-See LICENSE file for details.
+See [LICENSE](LICENSE).

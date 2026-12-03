@@ -1,10 +1,12 @@
 # Install and Quick Start
 
-This guide has one goal: get a normal nanobot reply in your browser. Do not add chat apps, MCP servers, fallback models, or deployment until this path works.
+> **Percival checkout.** Install from the [project README](../README.md). The curl and PowerShell blocks on this page download HKUDS/nanobot from PyPI. Linux is the supported platform. After that install, the model, `nanobot webui`, and `nanobot status` steps below apply to this tree.
+
+This guide has one goal: get a normal reply in your browser. Do not add chat apps, MCP servers, fallback models, or deployment until this path works.
 
 If terminals, Python, or API keys are unfamiliar, use the [beginner walkthrough](./start-without-technical-background.md), which explains each term and screen.
 
-These repository docs describe `main`, which can be newer than the released package. The installer below installs the latest stable release. Check `nanobot --version` and use the [matching stable guide](https://nanobot.wiki/docs/latest/getting-started/quick-start) if its setup screens differ from this page.
+The screens below describe this checkout. [nanobot.wiki](https://nanobot.wiki/docs/latest/getting-started/nanobot-overview) documents HKUDS/nanobot.
 
 ## What You Need
 
@@ -12,11 +14,11 @@ These repository docs describe `main`, which can be newer than the released pack
 - Access to one supported AI provider, company endpoint, or local model server.
 - The credential, endpoint URL, and model ID required by that service. Local providers such as Ollama may not require a key.
 
-Git and [Bun](https://bun.sh/) are only needed for an editable source install. Platform wheels contain the matching native TUI and its licenses, notices, and corresponding application source. They support macOS 13+ (Apple Silicon and Intel), glibc 2.17+ Linux (ARM64 and x64), and Windows x64. Pip selects the right wheel; first TUI launch does not download from GitHub. Source distributions contain no native TUI: install a matching external client from an operator-approved distribution and set `NANOBOT_TUI_BIN`, or use the WebUI / `nanobot --classic`. See the [terminal requirements](./cli-reference.md#agent-cli).
+Git and [Bun](https://bun.sh/) are required for this source checkout. Bun runs `tui/` and rebuilds stale WebUI assets. Linux is the supported platform. See the [terminal requirements](./cli-reference.md#agent-cli) for the flags this tree accepts.
 
-## 1. Install nanobot
+## 1. Install
 
-The recommended installer keeps nanobot out of the system Python environment. On a fresh local desktop, it starts the WebUI when installation finishes.
+Install from the [project README](../README.md). The blocks below download HKUDS/nanobot from PyPI. They are kept so the difference from this checkout stays visible.
 
 **macOS / Linux**
 
@@ -36,7 +38,7 @@ If you prefer to inspect the scripts first, open [`install.sh`](../scripts/insta
 
 ## 2. Configure Your Model
 
-Keep the installer terminal open. The browser opens the local WebUI; go to **Settings → Models** and:
+Run `nanobot webui`. The browser opens the local WebUI. Go to **Settings → Models** and:
 
 1. Choose the provider or endpoint that owns your credential.
 2. Enter its API key or base URL when required.
@@ -51,13 +53,7 @@ The WebUI launcher creates or updates:
 | `~/.nanobot/workspace/` | Memory, skills, automations, and generated files |
 | `~/.nanobot/sessions/<workspace-id>/` | Recent session history stored outside the workspace; the ID remains stable across workspace moves |
 
-If the installer did not open the browser, run:
-
-```bash
-nanobot webui
-```
-
-SSH, headless, existing-config, and older-release installs retain the terminal setup path:
+On SSH or a headless machine, use the terminal setup path:
 
 ```bash
 nanobot onboard --wizard
@@ -135,7 +131,7 @@ After the first reply works, add one capability and test again:
 
 ## Other Install Methods
 
-Use one method, then continue at [Configure Your Model](#2-configure-your-model).
+These commands install HKUDS/nanobot from PyPI or from `github.com/HKUDS/nanobot`. Percival comes from the [project README](../README.md). Continue at [Configure Your Model](#2-configure-your-model) after that install.
 
 **uv**
 
@@ -153,32 +149,15 @@ nanobot webui
 
 If pip reports `externally-managed-environment`, use the recommended installer, `uv tool install nanobot-ai`, `pipx install nanobot-ai`, or create a virtual environment. Do not force a system-wide install.
 
-**Current source**
+**HKUDS source checkout**
 
-Clone the repository and install it in editable mode. Bun is required so the checkout can run
-its matching native TUI instead of mixing current Python with an older release binary.
+The clone below is the upstream repository, not this Percival tree:
 
 ```bash
 git clone https://github.com/HKUDS/nanobot.git
-cd nanobot
-python -m venv .venv
 ```
 
-Activate it with `source .venv/bin/activate` on macOS/Linux or
-`.venv\Scripts\Activate.ps1` in Windows PowerShell, then run:
-
-```bash
-python -m pip install -e .
-nanobot webui
-```
-
-The source path follows current `main` and can be newer than the published package. The editable
-install keeps Python pointed at the checkout; `nanobot` runs `tui/` with Bun, and
-`nanobot webui` automatically rebuilds `webui/` when its bundled assets are stale. All normal
-commands remain the same as a stable install. For development details, follow
-[`../CONTRIBUTING.md`](../CONTRIBUTING.md).
-
-If the package is installed but the shell cannot find `nanobot`, use the runner that owns the installation. The recommended installer prints the exact command to reuse. Common forms are:
+For those upstream installs, if the shell cannot find `nanobot`, use the runner that owns the installation. Common forms are:
 
 ```bash
 uv tool run --from nanobot-ai nanobot --version
@@ -220,30 +199,23 @@ Replace the provider, endpoint, and model together. Do not pair a credential fro
 
 ## Updating
 
-Upgrade with the same method you used to install:
-
-```bash
-# Recommended installer
-curl -fsSL https://raw.githubusercontent.com/HKUDS/nanobot/main/scripts/install.sh | sh
-
-# Or one of these
-uv tool upgrade nanobot-ai
-pipx upgrade nanobot-ai
-python -m pip install -U nanobot-ai
-```
-
-For a source checkout:
+For this checkout, update from its own remote and reinstall the editable package:
 
 ```bash
 git pull --ff-only
 python -m pip install -e .
 ```
 
-Because the install is editable, normal source changes are visible immediately. Re-running the
-install synchronizes any changed Python dependencies; the TUI and WebUI refresh their own
-dependencies/assets when launched. Then check `nanobot --version`. Run
-`nanobot onboard --refresh` when you want to add newly introduced default fields while preserving
-existing settings.
+An editable install picks up source changes immediately. Run the install again when Python dependencies change. The terminal UI and the WebUI refresh their own assets when launched. Then check `nanobot --version`. Run `nanobot onboard --refresh` to add newly introduced default fields while preserving existing settings.
+
+The commands below upgrade the HKUDS/nanobot package. They do not update Percival:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/HKUDS/nanobot/main/scripts/install.sh | sh
+uv tool upgrade nanobot-ai
+pipx upgrade nanobot-ai
+python -m pip install -U nanobot-ai
+```
 
 ## If the First Reply Fails
 

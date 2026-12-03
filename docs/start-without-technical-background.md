@@ -1,10 +1,12 @@
 # Start Without Technical Background
 
+> **Percival checkout.** Install from the [project README](../README.md). The curl and PowerShell blocks on this page download HKUDS/nanobot from PyPI. Linux is the supported platform. After that install, the model and browser steps below apply to this tree.
+
 This walkthrough is for people who have not used a terminal, API key, or JSON config file before. The goal is only to get one reply in a browser. You do not need to understand nanobot's architecture or edit its config by hand.
 
 ## What You Will Need
 
-- A Windows, macOS, or Linux computer.
+- A Linux computer. Linux is the supported platform for Percival.
 - Python 3.11 or newer.
 - An account or endpoint that can run an AI model.
 - The API key, login, endpoint, and model name required by that service. A local model such as Ollama may not require an API key.
@@ -54,9 +56,9 @@ nanobot does not create an AI provider account for you. Before setup, have these
 
 The provider, credential, endpoint, and model must belong together. For example, an API key from one provider usually cannot call a model name copied from a different provider.
 
-## 3. Install nanobot
+## 3. Install
 
-Copy the command for your system, paste it into the terminal, and press Enter. Copy only the text inside the code block.
+Install from the [project README](../README.md). The blocks below download HKUDS/nanobot from PyPI. They are kept so the difference from this checkout stays visible. Do not paste them for Percival.
 
 **macOS / Linux**
 
@@ -72,11 +74,11 @@ irm https://raw.githubusercontent.com/HKUDS/nanobot/main/scripts/install.ps1 | i
 
 The installer downloads the stable nanobot package into an isolated Python environment. On a fresh local desktop, it then starts the WebUI and opens your browser. This can take a few minutes on the first run. Keep the terminal open. It prints the exact command used to run nanobot; if `nanobot` is not found later, reuse that whole command instead of switching to a different Python command.
 
-If your organization blocks downloaded install scripts, use the [alternative install methods](./quick-start.md#other-install-methods) or ask your administrator to review the scripts first.
+If a script download is blocked, the [alternative install methods](./quick-start.md#other-install-methods) are also HKUDS/nanobot installs. Percival still comes from the project README.
 
 ## 4. Configure Your Model in the WebUI
 
-In the browser, open **Settings → Models**. Then:
+Run `nanobot webui`. In the browser, open **Settings → Models**. Then:
 
 1. Choose your provider.
 2. Enter its API key and base URL when required.
@@ -86,15 +88,9 @@ In the browser, open **Settings → Models**. Then:
 
 Treat every API key like a password. Do not include it in screenshots or support requests.
 
-If the installer finishes without opening the browser and `nanobot` is available, run:
+If the terminal cannot find `nanobot`, call it from the virtual environment created in the project README: `.venv/bin/nanobot webui`.
 
-```bash
-nanobot webui
-```
-
-If the terminal cannot find `nanobot`, take the exact command printed by the installer and replace its final arguments with `webui`. That command may begin with `uv tool run`, `pipx run`, or the full path to nanobot's private Python environment.
-
-On SSH, a computer without a desktop, an existing configuration, or an older nanobot release, the installer may open the terminal wizard instead. Choose **Quick Start** there and follow its prompts.
+On SSH or a computer without a desktop, run `nanobot onboard --wizard` and follow its prompts.
 
 ## 5. Get the First Reply
 

@@ -1,17 +1,12 @@
-# nanobot Documentation
+# Percival documentation
 
-This checkout is the private Percival tree. Product metadata is `nanobot-ai`
-0.1.0 and is not a published Percival release. The public package name is still
-undecided. The image target is `linux/amd64` on Debian stable slim. Guides below
-describe the inherited nanobot surface that this tree still runs, including
-optional host platforms. They do not authorize a tag, a public repository, a
-registry push, or a deployment. Release status is in
-[project governance](./percival-governance.md) and the
-[runtime contract](./agent-runtime-contract.md).
+This checkout is the private Percival tree. The product is Percival. The command you run is still `nanobot`, the import is still `nanobot`, and local state is still `~/.nanobot`. Package metadata is `nanobot-ai` 0.1.0. That metadata is not a published Percival release. The public Python package name is undecided. The image target is `linux/amd64` on Debian stable slim. Linux is the supported platform.
 
-Use these docs to get a working agent first, then open a task guide only when you need the next capability. Source-level design and extension details are kept in the contributor section.
+The guides below describe this tree. Some pages still use upstream wording for the same command and the same screens. They do not authorize a tag, a public repository, a registry push, or a deployment. Identity and release status are in the [project README](../README.md) and [project governance](./percival-governance.md). Runtime boundaries are in the [runtime contract](./agent-runtime-contract.md).
 
-Repository docs follow the current source tree and can be newer than the latest upstream package release. The upstream site [nanobot.wiki](https://nanobot.wiki/docs/latest/getting-started/nanobot-overview) documents HKUDS/nanobot, not this private tree.
+Use these docs to get a working agent first, then open a task guide only when you need the next capability. Source-level design and extension details are in the contributor section.
+
+[nanobot.wiki](https://nanobot.wiki/docs/latest/getting-started/nanobot-overview) documents HKUDS/nanobot. It is not the manual for this tree.
 
 ## Start Here
 
@@ -21,14 +16,16 @@ Repository docs follow the current source tree and can be newer than the latest 
 | You are comfortable running commands | [Install and Quick Start](./quick-start.md) | `nanobot status` is healthy and the WebUI or CLI can get one reply |
 | Something already failed | [Troubleshooting](./troubleshooting.md) | You have isolated the problem to install, config, model, gateway, channel, or tool access |
 
-The recommended first-run path is:
+The recommended first-run path in this checkout is:
 
-1. Install nanobot.
-2. Let the installer open `nanobot webui` on a fresh local desktop.
+1. Install from this checkout, as described in the [project README](../README.md).
+2. Run `nanobot webui`.
 3. Configure a provider and model in **Settings → Models**.
 4. Send `Hello!` before configuring anything else.
 
-Most people do not need to edit JSON for the first run. The WebUI handles the initial provider, model, and local browser settings. SSH, headless, existing-config, and older-release installs retain `nanobot onboard --wizard` as a terminal fallback. After the WebUI opens, use **Settings** for models and built-in capabilities, **Settings → Channels** for chat apps, and **Apps** for Agent Plugins, CLI Apps, and MCP integrations.
+The WebUI handles the initial provider, model, and local browser settings. On SSH or a headless machine, `nanobot onboard --wizard` remains available. After the WebUI opens, use **Settings** for models and built-in capabilities, **Settings → Channels** for chat apps, and **Apps** for Agent Plugins, CLI Apps, and MCP integrations.
+
+The beginner walkthrough and the quick-start page still print the HKUDS/nanobot PyPI installer. Skip those install blocks. The model, status, and WebUI steps on those pages apply after the install in the project README.
 
 ## Add One Capability
 
@@ -46,14 +43,14 @@ Pick the row that matches what you want to accomplish next:
 | Generate images | [Image Generation](./image-generation.md) |
 | Schedule work or create a local trigger | [Automations](./automations.md) |
 | Understand and manage long-term memory | [Memory](./memory.md) |
-| Run nanobot continuously | [Deployment](./deployment.md) |
+| Keep the gateway running | [Deployment](./deployment.md) |
 | Run separate bots or workspaces | [Multiple Instances](./multiple-instances.md) |
 | Call nanobot from Python | [Python SDK](./python-sdk.md) |
 | Expose an OpenAI-compatible endpoint | [OpenAI-Compatible API](./openai-api.md) |
 
 For shorter, outcome-focused walkthroughs, browse the [task guide index](./guides/README.md).
 
-## Operate nanobot
+## Operate Percival
 
 | Need | Read |
 |---|---|
@@ -82,7 +79,7 @@ Configuration examples are usually snippets to merge into `~/.nanobot/config.jso
 
 ## Extend or Contribute
 
-These pages explain implementation and extension points. You do not need them to install or operate nanobot.
+These pages explain implementation and extension points. You do not need them to install or operate Percival.
 
 | Goal | Read |
 |---|---|
@@ -91,4 +88,4 @@ These pages explain implementation and extension points. You do not need them to
 | Add a channel package | [Channel Package Guide](./channel-package-guide.md) |
 | Build the WebUI source | [WebUI Development](../webui/README.md) |
 
-If a command or screen no longer matches these docs, please [open an issue](https://github.com/HKUDS/nanobot/issues) with your nanobot version, operating system, and the page that needs correction.
+If a command or screen no longer matches these docs, write to `bill.kopp.dev@gmail.com` with the commit you are running, the operating system, and the page that needs correction. GitHub issues are disabled on this private repository. Do not open an HKUDS/nanobot issue for a Percival correction.

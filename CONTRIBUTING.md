@@ -1,59 +1,60 @@
-# Contributing to nanobot
+# Contributing to Percival
 
-> **Percival contributors:** this is an inherited HKUDS/nanobot guide. For
-> Percival, follow [AGENTS.md](AGENTS.md),
-> [project governance](docs/percival-governance.md) and the
-> [selective upstream intake runbook](RUNBOOK-sync-upstream.md) first.
-> In particular, do **not** fast-forward Percival `main` to HKUDS/nanobot
-> as suggested in "Starting Work" below, and do not run `ruff format`.
-> The maintainer list, public upstream PR route, installation URL and
-> multi-platform release process below belong to HKUDS/nanobot until
-> Percival-specific replacements are published.
+Percival is the private project in this checkout. Positronic Bean Labs owns it, and Bill Kopp (`bill.kopp.dev@gmail.com`) is the sole decision-maker. Read [AGENTS.md](AGENTS.md), [project governance](docs/percival-governance.md), and the [upstream intake runbook](RUNBOOK-sync-upstream.md) before you sync, publish, or send anything outside this tree.
 
-Thank you for being here.
+Work lands on Percival's own `main`. Do not fast-forward that branch to HKUDS/nanobot, and do not rebase a published `main`. A change goes upstream only when it is a separable, generic fix and the operator has approved the disclosure. Percival branding, UI, memory, and Docker-packaged MCP stay in this project.
 
-nanobot is built with a simple belief: good tools should feel calm, clear, and humane.
-We care deeply about useful features, but we also believe in achieving more with less:
-solutions should be powerful without becoming heavy, and ambitious without becoming
-needlessly complicated.
+GitHub issues are disabled on `bill-kopp-ai-dev/nanobot`. Record an issue as a Markdown file under `docs/issues/` when the work needs a file. Do not open an HKUDS/nanobot issue or pull request for Percival work.
 
-This guide is not only about how to open a PR. It is also about how we hope to build
-software together: with care, clarity, and respect for the next person reading the code.
+WebUI and remote-host interface changes follow the [client/host compatibility review checklist](.agent/review-guide.md): independent client and server upgrades, host isolation, and update guidance a reader can act on.
 
-## Maintainers
+The supported platform is Linux. Verification for this tree is `pytest`, `basedpyright nanobot`, and `ruff check .`, plus the UI, knowledge-graph, packaging, and Docker-MCP gates that the change affects. Do not run `ruff format`. The tree predates that formatter, and a format pass produces unrelated diffs.
 
-Maintainers are community stewards who help review, organize, and maintain the project. The list below describes each maintainer's current open-source project responsibilities.
+## Development setup
 
-| Maintainer | Role |
-|------------|------|
+From this checkout, on Linux, with Python 3.11 or newer:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
+The stricter environment used by CI is:
+
+```bash
+uv sync --all-extras --dev
+uv run --no-sync python -m scripts.install_channel_dependencies --all-channels
+uv run --no-sync basedpyright nanobot
+uv run --no-sync ruff check .
+```
+
+Keep `--no-sync` on the last commands. Channel dependencies come from their package manifests and are installed by the setup step. A source checkout also needs [Bun](https://bun.sh/) to run `tui/` and to rebuild stale `webui/` assets.
+
+## Releases
+
+Percival has no published release. Local metadata `nanobot-ai` 0.1.0 is not a package upload, a tag, or a public repository. The Python distribution name is undecided. The first image target is `linux/amd64` on Debian stable slim.
+
+Follow [docs/releasing.md](docs/releasing.md) and [project governance](docs/percival-governance.md). The operator approves the exact candidate before any tag, public repository, or package upload. The publication order under [Inherited HKUDS/nanobot notes](#inherited-hkudsnanobot-notes) is that project's release process.
+
+## Upstream maintainers
+
+These people maintain HKUDS/nanobot. They are not the approvers for Percival.
+
+| Maintainer | Role on HKUDS/nanobot |
+|---|---|
 | [@re-bin](https://github.com/re-bin) | Project lead; reviews community PRs and handles merges |
 | [@chengyongru](https://github.com/chengyongru) | Reviews community PRs and may approve them; merges are handled by the project lead |
 
-## Contribution Flow
+## Inherited HKUDS/nanobot notes
 
-### What Should I Open a PR For?
+The sections below are kept so a selective upstream patch can be compared with the upstream project's own rules. They describe HKUDS/nanobot. They do not authorize a Percival branch, a Percival tag, or a Percival package.
 
-PRs are welcome for:
+### Starting work on HKUDS/nanobot
 
-- New features or functionality
-- Bug fixes with no behavior changes
-- Documentation improvements
-- Minor tweaks that don't affect functionality
-- Refactoring that is clearly scoped and easy to review
-- Changes to APIs or configuration, when the impact is documented
-
-For riskier or larger changes, please open an issue or draft PR early so the
-shape of the work can be discussed before the implementation grows too large.
-
-WebUI and remote-host interface changes must follow the
-[client/host compatibility review checklist](.agent/review-guide.md), including
-independent client/server upgrades, host isolation, and actionable update guidance.
-
-### Starting Work (HKUDS/nanobot upstream only; not Percival)
-
-For the HKUDS/nanobot repository only, sync your local checkout and create
-a topic branch. In Percival, create a branch from its own `main` and use the
-[selective upstream runbook](RUNBOOK-sync-upstream.md) instead.
+On a checkout of HKUDS/nanobot, sync that repository and create a topic branch:
 
 ```bash
 git fetch upstream
@@ -62,60 +63,34 @@ git pull --ff-only upstream main
 git switch -c your-topic-branch
 ```
 
-Use your primary HKUDS/nanobot remote in place of `upstream` if your checkout
-uses a different remote name.
+Use the remote name that checkout already uses. Keep unrelated local changes out of the topic branch.
 
-Keep unrelated local changes out of the topic branch. If your checkout already has
-work in progress, use a separate worktree or finish that work before starting a
-new branch.
+### HKUDS contribution shape
 
-## Development Setup
+Upstream PRs are used there for a focused feature, a bug fix, a documentation change, a small tweak, a scoped refactor, or an API or configuration change whose impact is written down. Larger upstream work starts as an issue or a draft PR in that repository.
 
-Keep setup boring and reliable. The goal is to get you into the code quickly:
+### HKUDS release packaging
 
-```bash
-# Clone the repository
-git clone https://github.com/HKUDS/nanobot.git
-cd nanobot
+A stable HKUDS/nanobot install must never combine Python from one version with a terminal UI from another. That project's publication order is:
 
-# Install with dev dependencies
-pip install -e ".[dev]"
+1. Before pushing a tag, set the package version, verify the exact candidate, build the source distribution, all five platform wheels and terminal-UI archives, and review the applicable licenses, notices, and source materials.
+2. Merge the release preparation, verify that its packaged sources match the checked candidate, then publish the matching GitHub release tag (`vX.Y.Z`). Recheck any changed sources first.
+3. Attach the preverified terminal-UI archives and checksums to the matching GitHub Release. Alternatively, manually run **Publish Terminal UI** for the exact tag with the compliance review confirmed; reverify its outputs, since a rebuild does not preserve the preflight artifact hashes.
+4. Verify every platform archive and checksum is publicly downloadable for fallback and source-built installations, then publish the same `X.Y.Z` source distribution and five platform wheels to PyPI.
 
-# Run tests
-pytest
+Each of those platform wheels contains the built WebUI and the matching native terminal UI. Pip chooses the wheel for the machine. The universal wheel produced by `uv build` is only an intermediate in that process: `scripts/build_tui_wheels.py` is the upstream checklist tool, and that intermediate is not the upload. The source distribution stays platform-neutral and does not bundle native binaries.
 
-# Lint code
-ruff check nanobot/
+Both the wheel's `nanobot/tui/bin/` bundle and its matching archive must contain the executable, target-specific third-party notices, project and runtime licenses, corresponding application source, and a checksum manifest. Never upload a naked terminal-UI executable. Preserve published archives and their source materials. Review the minimum OS, libc, architecture, and runtime CPU requirements when changing Bun or OpenTUI. Never apply portable platform tags without checking their binaries. A source checkout uses an editable Python install, runs `tui/` with Bun, and rebuilds stale `webui/` assets locally.
 
-# Format code — optional. The existing tree predates `ruff format`,
-# so running it broadly produces large unrelated diffs.
-# Do not mix mechanical formatting churn into a functional PR.
-# Use formatting only for the exact code your change intentionally touches.
-ruff format <files-you-changed>
-```
+Percival does not follow that five-platform publication sequence. Linux is the supported platform, and publication waits for the gates in [docs/releasing.md](docs/releasing.md).
 
-### Strict Type Checking
+## Contribution license
 
-Strict type checking covers optional providers and channels. Reproduce the CI environment
-with the same dependency sources and commands:
+A contribution to this tree is licensed under the MIT License in [LICENSE](LICENSE). Submit only work you have the right to submit. Keep the copyright and attribution already recorded for HKUDS/nanobot and other third parties. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-```bash
-uv sync --all-extras --dev
-uv run --no-sync python -m scripts.install_channel_dependencies --all-channels
-uv run --no-sync basedpyright
-```
+## Code style
 
-Keep `--no-sync` on the final commands: channel dependencies come from their package
-manifests and are installed explicitly by the setup step.
-
-## Contribution License
-
-By submitting a contribution, you confirm that you have the right to submit it
-and agree that it will be licensed under the project's MIT License.
-
-## Code Style
-
-We care about more than passing lint. We want nanobot to stay small, calm, and readable.
+Keep Percival small, clear, and readable.
 
 When contributing, please aim for code that feels:
 
@@ -133,68 +108,16 @@ In practice:
 - Async: uses `asyncio` throughout; pytest with `asyncio_mode = "auto"`
 - Prefer readable code over magical code
 - Prefer focused patches over broad rewrites
-- Do not mix mechanical formatting, line wrapping, import sorting, or quote churn
-  into a feature or bugfix PR. If formatting cleanup is needed, make it a
-  separate formatting-only PR.
+- Do not run `ruff format`, and do not mix mechanical formatting, line wrapping,
+  import sorting, or quote churn into a change.
 - If a new abstraction is introduced, it should clearly reduce complexity rather than move it around
 
-## Modifying CI Workflows
+## CI workflows
 
-If your PR touches `.github/workflows/`, please keep the CI within
-GitHub Actions' free tier:
+Percival's supported platform is Linux. The Python test workflow runs on `ubuntu-22.04`. Other workflows in this tree use `ubuntu-latest`. Do not add Windows or macOS jobs, larger runners, self-hosted runners, paid Marketplace actions, or large long-lived artifacts. A runner change needs its own decision in [project governance](docs/percival-governance.md).
 
-- Use only standard GitHub-hosted runners (`ubuntu-latest`, `windows-latest`)
-- Avoid macOS runners, larger runners (`*-cores`, `*-xlarge`, `*-gpu`),
-  and self-hosted runners
-- Avoid uploading large artifacts or using long retention
-- Avoid paid Marketplace actions
+## Questions
 
-If your change genuinely needs to step outside this, please call it out
-explicitly in the PR description so it can be discussed before merge.
+Questions about Percival go to Bill Kopp at `bill.kopp.dev@gmail.com`. Product and services questions go to `positronicbeanlabs@gmail.com`. See [COMMUNICATION.md](COMMUNICATION.md).
 
-## Release Packaging Contract
-
-Use the [release checklist](./docs/releasing.md) for candidate preparation, package checks,
-documentation coordination, and the final publication handoff.
-
-A stable install must never combine Python from one version with a TUI from another. Publish in
-this order:
-
-1. Before pushing a tag, set the package version, verify the exact candidate, build the source
-   distribution, all five platform wheels and TUI archives, and review the applicable licenses,
-   notices, and source materials.
-2. Merge the release preparation, verify that its packaged sources match the checked candidate,
-   then publish the matching GitHub release tag (`vX.Y.Z`). Recheck any changed sources first.
-3. Attach the preverified TUI archives and checksums to the matching GitHub Release. Alternatively,
-   manually run **Publish Terminal UI** for the exact tag with the compliance review confirmed;
-   reverify its outputs, since a rebuild does not preserve the preflight artifact hashes.
-4. Verify every platform archive and checksum is publicly downloadable for fallback/source-built
-   installations, then publish the same `X.Y.Z` source distribution and five platform wheels to PyPI.
-
-Each platform wheel contains the built WebUI and the matching native TUI. Pip chooses the wheel
-for the user's machine; launching the installed TUI must work without a GitHub download or Bun.
-The universal wheel produced by `uv build` is only an intermediate: use
-`scripts/build_tui_wheels.py` as described in the checklist, and do not upload that intermediate.
-The source distribution remains platform-neutral and does not bundle native binaries.
-Keep the platform-specific release archives for fallback/source-built installations. Both the
-wheel's `nanobot/tui/bin/` bundle and its matching archive must contain the executable,
-target-specific third-party notices, project and runtime licenses, corresponding application
-source, and a checksum manifest. Never upload a naked TUI executable. Review the minimum OS,
-libc, architecture and runtime CPU requirements
-when changing Bun/OpenTUI; never apply portable platform tags without checking their binaries.
-Source checkouts use an editable Python install, run `tui/` with Bun, and
-rebuild stale `webui/` assets locally.
-
-Preserve published archives and their source materials.
-
-## Questions?
-
-If you have questions, ideas, or half-formed insights, you are warmly welcome here.
-
-Please feel free to open an [issue](https://github.com/HKUDS/nanobot/issues), join the community, or simply reach out:
-
-- [Discord](https://discord.gg/MnCvHqpUGB)
-- [Feishu/WeChat](./COMMUNICATION.md)
-- Email: Xubin Ren (@Re-bin) — <xubinrencs@gmail.com>
-
-Thank you for spending your time and care on nanobot. We would love for more people to participate in this community, and we genuinely welcome contributions of all sizes.
+Questions about HKUDS/nanobot belong to that project and its maintainers.
