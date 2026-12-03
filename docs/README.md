@@ -1,8 +1,17 @@
 # nanobot Documentation
 
+This checkout is the private Percival tree. Product metadata is `nanobot-ai`
+0.1.0 and is not a published Percival release. The public package name is still
+undecided. The image target is `linux/amd64` on Debian stable slim. Guides below
+describe the inherited nanobot surface that this tree still runs, including
+optional host platforms. They do not authorize a tag, a public repository, a
+registry push, or a deployment. Release status is in
+[project governance](./percival-governance.md) and the
+[runtime contract](./agent-runtime-contract.md).
+
 Use these docs to get a working agent first, then open a task guide only when you need the next capability. Source-level design and extension details are kept in the contributor section.
 
-Repository docs follow the current source tree and can be newer than the latest package release. For published release docs, visit [nanobot.wiki](https://nanobot.wiki/docs/latest/getting-started/nanobot-overview).
+Repository docs follow the current source tree and can be newer than the latest upstream package release. The upstream site [nanobot.wiki](https://nanobot.wiki/docs/latest/getting-started/nanobot-overview) documents HKUDS/nanobot, not this private tree.
 
 ## Start Here
 

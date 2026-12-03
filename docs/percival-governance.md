@@ -19,8 +19,9 @@ public Percival repository. A public release, repository creation and transfer
 of private history require separate operator approval. I2 aligns local `nanobot-ai`
 metadata to 0.1.0; **no published Percival release** follows from that change.
 The inherited 0.3.5 remains historical artifact metadata. The future Python distribution name remains undecided;
-open Docker/OCI distribution and the account/naming contracts are decided in the
-[I1 ADR](Decisions/2026-10-23-open-iac-contracts.md).
+open Docker/OCI distribution and the account/naming contracts are recorded in the
+[Stage-2 tracker](plans/closed/01-2026-10-27-stage-2-remediation-plan.md). The
+2026-10-23 I1 ADR file is no longer in this checkout.
 
 ## B10: contributions to HKUDS/nanobot
 
@@ -107,10 +108,10 @@ if published before migration, then under `p-bean-labs`. A migration of ownershi
 not approval to disclose private history or publish an image. The decision creates
 no remote repository and changes no remote URL.
 
-The [ADR](Decisions/2026-10-23-open-iac-contracts.md) and
-[handoff](iac-p0-contract-handoff.md) fix the P0 contracts, restricted broker acquisition,
-catalog consent, one-instance-per-daemon limit and the bill-owned contract reviews.
-They add to the historical local-only/B20 decisions without activating repository
+The historical [handoff](iac-p0-contract-handoff.md) records the P0 contracts,
+restricted broker acquisition, catalog consent, the one-instance-per-daemon limit
+and the bill-owned contract reviews. Those records add to the historical
+local-only/B20 decisions without activating repository
 sources, changing current server permissions or implementing the new schemas/API.
 
 For the first public release, B13 reviews the exact final source/version, completed

@@ -1,8 +1,10 @@
 # IaC P0 — handoff de contratos e compatibilidade do Percival
 
 - **Data:** 2026-10-23; baseline local `a299da0951d2d7c20f3879519cecf4032e794ca5`.
-- **Estado:** pacote de contratos semânticos 1, decidido para I1 pela
-  [ADR](Decisions/2026-10-23-open-iac-contracts.md). Não são schemas/API executáveis.
+- **Estado:** pacote de contratos semânticos 1, decidido para I1. O arquivo da ADR
+  de 2026-10-23 saiu deste checkout na limpeza de 2026-10-29. Este handoff permanece
+  um snapshot histórico, não um schema executável nem o plano vigente. O tracker
+  atual é [Stage-2](plans/closed/01-2026-10-27-stage-2-remediation-plan.md).
 - **Propriedade e autoridade:** os projetos PBLabs, incluindo Percival e IaC,
   pertencem à Positronic Bean Labs (PBLabs), de Bill Kopp
   (`bill.kopp.dev@gmail.com`). Bill é o único decisor final para aprovações que
@@ -15,8 +17,8 @@
   não são autorizados por este handoff.
 - **Evidência de entrada:** [snapshot/hashes das fontes](references/2026-10-23-iac-source-snapshot.md).
   O plano IaC já tinha revisão local não commitada; foi preservada e complementada.
-- **Atualização posterior I2:** [runtime 1 entregue](agent-runtime-contract.md) e
-  [conformance local](reports/2026-10-23-i2-runtime-contract-conformance.md). O inventário
+- **Atualização posterior I2:** [runtime 1 entregue](agent-runtime-contract.md).
+  O relatório de conformance de 2026-10-23 também saiu deste checkout. O inventário
   e a tabela de metadata abaixo preservam o baseline **de I1**, não o estado após I2.
   Fonte/lock/fallback/defaults agora usam `0.1.0`; versões futuras/schemas continuam
   com seus gates. O push SSH da documentação I1 foi verificado em `eb4e3555`;

@@ -3,16 +3,20 @@
 - **Contract:** runtime 1; **product metadata:** `0.1.0`; Linux `amd64` only in this
   conformance run. Python distribution/import/CLI remain `nanobot-ai` / `nanobot` /
   `nanobot`. This is a local development contract, not a published release.
-- **Authority:** [I1 ADR](Decisions/2026-10-23-open-iac-contracts.md),
-  [handoff](iac-p0-contract-handoff.md), and executable product interfaces below.
+- **Authority:** the [Stage-2 tracker](plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
+  for current implementation decisions, the historical
+  [handoff](iac-p0-contract-handoff.md), and the executable product interfaces below.
+  The 2026-10-23 I1 ADR file is no longer in this checkout.
 - **Approved C01/C03 base:** IaC `docs/agent-runtime-contract.md` and
   `docs/mcp-app-contract.md` at `bf9c25201453f1f9c89b9a49030def4b2a053599`
   (Bill, 2026-10-29). This document is the Percival consumer of that base.
   It does not replace the approved text. A later change to the approved
   content needs a new review. Capabilities tests and authenticated CI are
   separate gates. C02 stays in the IaC ADR and has no commit SHA requirement.
-- **Evidence:** [I2 execution report](reports/2026-10-23-i2-runtime-contract-conformance.md).
-  Changes to persisted config or wire contracts require a compatibility review.
+- **Evidence:** the I2 report file is no longer in this checkout. Section 5 keeps
+  that run as the historical baseline and records the 2026-12-02 review of the
+  current tree. Changes to persisted config or wire contracts require a
+  compatibility review.
 
 ## 1. Runtime modes and lifecycle ownership
 
@@ -25,7 +29,7 @@ healthcheck. `EXPOSE` is documentation, not a port publication or readiness chec
 | Gateway | main / `gateway` (foreground by default; `--foreground` is explicit) | Config, sessions, workspace, cron, auth/session state, WebUI, KG and MCP manager; sole agent writer for this instance | Compose: UID/GID `1000:1000` by default; one Docker init, one gateway child | `GET :18790/health`: 200 when required WebSocket runs, otherwise 503; WebUI/WS `:8765`; idle SIGTERM observed exit 0 |
 | API | main / `serve --host 0.0.0.0 -w /home/nanobot/.nanobot/api-workspace` | Same instance config/auth root; separate workspace does **not** separate shared sessions/config/MCP state; run instead of gateway on this state | Same Compose user and init; opt-in `api` profile | `GET :8900/health` for process, authenticated `GET /v1/models` for API access; missing `api.api_key` refuses non-loopback bind, exit 1; idle SIGTERM exit 0 |
 | Inspection/setup CLI | main / `status`, `onboard --refresh`, `auth init`, `auth change`, `auth status`, `mcp-docker doctor` | Same bind/config as gateway. `status`/auth status inspect; onboard and auth commands write. Setup/refresh/rotation rehearsed with gateway stopped | One-shot; Compose user defaults `1000:1000`; no second gateway or service installation | No HTTP probe; use exit code. Inspection/status: 0 even if no password; init refuses an existing verifier, exit 1. Password prompts read terminal; no password flag |
-| Broker | broker / `python3 -m nanobot.mcp_docker.broker [--port 18081]` | In-memory executor registry; owns Docker MCP container lifecycle, not gateway config. Hydrates from the gateway after loss of process state | UID/GID `65532:65532`, supplementary socket/token GIDs, one init; root filesystem read-only; writable private tmpfs | Loopback-only `:18081` in gateway namespace; authenticated POST health. SIGTERM exit 143, SIGKILL exit 137: no application drain; MCP containers are separately owned resources |
+| Broker | broker / `python3 -m nanobot.mcp_docker.broker [--port 18081]` | In-memory executor registry; owns Docker MCP container lifecycle, not gateway config. Hydrates from the gateway after loss of process state | UID/GID `65532:65532`, supplementary socket/token GIDs, one init; root filesystem read-only; writable private tmpfs | Loopback-only `:18081` in gateway namespace; authenticated POST health. SIGTERM and SIGINT request shutdown, stop accepting requests, and wait up to 25 seconds for in-flight requests to drain. Exit 0 when the drain finishes; exit 1 when the deadline passes. MCP containers remain separately owned resources |
 
 Gateway, API and broker continue with stdin closed; EOF is not their shutdown API.
 CLI commands terminate when complete; missing interactive password input is not an
@@ -159,9 +163,11 @@ reconnection after delay/crash. Process `healthy` does not mean all tools are re
 ## 5. Compatibility matrix (runtime contract 1)
 
 Compatibility is tied to wire/schema support and reviewed revisions, not SemVer
-ordering. Baseline means private source `eb4e3555e76e35f52171c61c965d55aa5450dcda`
-with inherited metadata `0.3.5`; it is **not** a claim about all upstream 0.3.5 builds.
-Current means that baseline plus the I2 working-tree changes in the report.
+ordering. The table below is the I2 historical baseline: private source
+`eb4e3555e76e35f52171c61c965d55aa5450dcda` with inherited metadata `0.3.5`, plus
+the I2 working-tree changes from that run. It is not a claim about all upstream
+0.3.5 builds, and it is not the current tree. The current behavior is the note
+after the transport limits.
 
 | Producer / consumer | Supported boundary and evidence |
 | --- | --- |

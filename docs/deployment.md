@@ -1,7 +1,11 @@
 # Deployment
 
 For Percival's verified mode/UID/state/probe boundaries, read the
-[Agent Runtime Contract](agent-runtime-contract.md) and [I2 local evidence](reports/2026-10-23-i2-runtime-contract-conformance.md).
+[Agent Runtime Contract](agent-runtime-contract.md). The I2 report file is no
+longer in this checkout; section 5 of that contract keeps the historical baseline
+and the 2026-12 review of the current tree. Stage-2 still defers VPS deployment
+and real-data cutover. The recipes below are inherited operating notes, not a
+Percival production rollout.
 Compose gateway + broker is canonical; API is an alternative opt-in runtime (`api`
 profile). Do not start another gateway/API/service writer on the same instance state.
 The Render entrypoint was exercised locally; this is not a Render deployment certification.

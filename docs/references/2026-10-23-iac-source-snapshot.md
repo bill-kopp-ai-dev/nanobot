@@ -8,8 +8,9 @@
 - **Baseline produto:** `a299da0951d2d7c20f3879519cecf4032e794ca5`.
   O plano IaC tinha revisão local preexistente de 843 linhas, preservada; SHA-256 desse
   input: `9d462a290fb66759784ea740cad203c864f99073e18ee4076923f9a9df7b8bec`.
-- **Destino normativo da arbitragem:** [ADR I1](../Decisions/2026-10-23-open-iac-contracts.md)
-  e [handoff](../iac-p0-contract-handoff.md), que registram os desvios decididos.
+- **Destino normativo da arbitragem, na data desta captura:** a ADR I1 e o
+  [handoff](../iac-p0-contract-handoff.md). A ADR saiu deste checkout na limpeza
+  de 2026-10-29. Este arquivo continua sendo o snapshot de 2026-10-23.
 
 ## Identidade dos originais
 
