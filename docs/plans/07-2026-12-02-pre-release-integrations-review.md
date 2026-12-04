@@ -24,7 +24,7 @@
 - Ferramentas. O loader descobre 60 classes. MCP, schema, sandbox e runtime ficam fora do scan e pertencem à fase 5. AK/CM, cron e memória aparecem no registro, mas o comportamento desses donos fica na fase 6. O núcleo desta fase é arquivo, patch, shell, sessão de exec, CLI apps, web, imagem, mensagem, sessão e `my`. `rg` substitui `grep` e `find_files` quando está registrado. Plugins em `nanobot.tools` não sobrescrevem builtin.
 - Ensaios. 2523 passaram e 41 foram ignorados: `tests/providers`, `tests/llm_usage`, `tests/cli_apps`, `tests/tools`, `tests/agent/test_runner_fallback.py` e `tests/agent/test_codex_context_pressure.py`. Cobrem seleção, retry, stream, cancelamento, pressão de contexto, transcrição, uso e ferramentas em fixture. Não há P0/P1 neste escopo. Renovação OAuth real e modelos externos ficam fora do ensaio.
 
-**Evidência de saída.** Matriz de provedores e ferramentas com entrada suportada, comportamento válido e falha material, inclusive adapters opcionais. Usar `tests/providers`, `tests/tools`, `tests/llm_usage`, `tests/cli_apps` e suítes de runner/fallback. [Provedores](../providers.md) · [SDK](../python-sdk.md) · [Ferramentas](../my-tool.md).
+**Evidência de saída.** Matriz de provedores e ferramentas com entrada suportada, comportamento válido e falha material, inclusive adapters opcionais. Usar `tests/providers`, `tests/tools`, `tests/llm_usage`, `tests/cli_apps` e suítes de runner/fallback. [Provedores](../configure/providers.md) · [SDK](../extend/python-sdk.md) · [Ferramentas](../extend/my-tool.md).
 
 ## Fase 5 — MCP e isolamento da autoridade Docker
 
@@ -64,7 +64,7 @@ Não há P0/P1 neste escopo.
 - Vendor. `okf_bundle_core` revisão `ad047aa80a849bc4038daf6efcea63e954008be9`. Os 13 hashes de `SOURCE.json` batem. Os patches locais são `frontmatter.py`, `lock.py`, `envelope.py` e `zettel.py`. O produto consome o pacote por `nanobot.agent.kg`.
 - Para a fase 7. Os clientes leem o transcript paginado e a projeção HTTP já registrados no plano 06. Esta fase acrescenta os assets KG, a API de skills e a entrega do cron na sessão. Áudio continua fora do contrato padrão do provedor.
 
-**Evidência de saída.** Bundle reaparece íntegro após os cenários cobertos, automações respeitam o dono de estado e extensões carregam sem privilégios adicionais. Usar `tests/kg`, `tests/cron`, `tests/triggers`, testes de memória/skills e o workflow KG Linux para lock entre processos e modalidades. B6/B7 e critérios dependentes de bundle real permanecem no registro do Bill. [Migração KG](../kg-migration.md) · [Workflow KG](../../.github/workflows/kg-platform.yml) · [Automações](../automations.md).
+**Evidência de saída.** Bundle reaparece íntegro após os cenários cobertos, automações respeitam o dono de estado e extensões carregam sem privilégios adicionais. Usar `tests/kg`, `tests/cron`, `tests/triggers`, testes de memória/skills e o workflow KG Linux para lock entre processos e modalidades. B6/B7 e critérios dependentes de bundle real permanecem no registro do Bill. [Migração KG](../kg-migration.md) · [Workflow KG](../../.github/workflows/kg-platform.yml) · [Automações](../use/automations.md).
 
 ## Conclusão do plano 07
 

@@ -7,7 +7,7 @@ slim. O conjunto final de artefatos/canais (incluindo eventual pacote Python ou
 TUI standalone) e seus destinos ainda requer definição e gates próprios. Ver
 [governança](percival-governance.md).
 
-- Distribuição existente: `nanobot-ai` 0.3.5; sem versão/tag KG aprovada.
+- Metadados locais neste checkout: `nanobot-ai` 0.1.0. Isso não é uma release publicada, e o nome público do pacote Python segue em aberto. `nanobot-ai` 0.3.5 é a distribuição herdada, histórica. Sem versão/tag KG aprovada.
 - Native: 20 CM + 14 AK, 12 skills descobertas, CLI `nanobot kg`, gateway
   autenticado + SPA React/D3 em `/kg-interface/`.
 - SHA candidato final: **a definir** após gates e revisão do operador; o
@@ -68,9 +68,9 @@ isolada em Python 3.12:
 - SHA candidato final, conjunto de artefatos/destinos e sign-off final ainda
   indefinidos; o alvo de imagem linux/amd64 não é autorização de publicação.
 
-Gate de publicação: seguir [checklist Percival](releasing.md),
-[F9](plans/closed/kg-integration-plan.md#f9--skills-documentação-migração-e-release),
-smoke de wheel/sdist isolado, ensaio em **cópias de bundles reais**,
+Gate de publicação: seguir [checklist Percival](releasing.md).
+O plano F9 saiu deste checkout em 2026-10-29. Continuam obrigatórios o
+smoke de wheel/sdist isolado, o ensaio em **cópias de bundles reais**,
 validação operacional do áudio e CI Linux no SHA candidato. O agente redige
 changelog, limitações e referências; o operador assina a versão final antes
 de tag, repositório público ou publicação.
@@ -79,9 +79,8 @@ de tag, repositório público ou publicação.
 
 `percival-collective-memory` e `percival-acquire-knowledge` foram congelados
 (D5/D10) com tag `legacy-final` apontando para o último commit antes do
-banner EOL; ver
-[`docs/reports/2026-10-05-kg-f0-execution-status.md`](reports/2026-10-05-kg-f0-execution-status.md#b8b9--freeze-d5-e-eol-d10-dos-servidores-mcp-legados-2026-10-06)
-e o `MIGRATION.md` na raiz de cada repositório legado para o mapeamento de
+banner EOL. O relatório F0 de 2026-10-05 saiu deste checkout em 2026-10-29.
+O `MIGRATION.md` na raiz de cada repositório legado guarda o mapeamento de
 tools, migração de `config.json` e rollback via tag `legacy-final`. A flag
 `Archive this repository` será aplicada pelo operador no console web do
 GitHub (CM primeiro, AK em seguida); não depende de `gh auth login`.

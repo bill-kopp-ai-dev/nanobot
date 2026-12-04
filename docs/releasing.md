@@ -157,9 +157,9 @@ public repository history, credentials/data, licenses and provenance first.
    clean environments. Merge the prepared wiki PR only when the stable package is available:
    merging its `main` deploys the site automatically. Confirm all localized `/docs/latest/`
    routes select the new version and old version links still work.
-8. Publish the release announcement and add the dated entry to
-   [Release Archive](./release-archive.md). Complete any coordinated advisory publication and
-   reporter notification. Record links and completion status in the release tracking issue.
+8. A Percival announcement waits for the operator's sign-off on the exact candidate.
+   This checkout does not keep an upstream release archive. Complete any coordinated advisory publication and
+   reporter notification with the operator.
 
 ## If a gate fails
 

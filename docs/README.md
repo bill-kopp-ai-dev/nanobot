@@ -2,19 +2,11 @@
 
 This checkout is the private Percival tree. The product is Percival. The command you run is still `nanobot`, the import is still `nanobot`, and local state is still `~/.nanobot`. Package metadata is `nanobot-ai` 0.1.0. That metadata is not a published Percival release. The public Python package name is undecided. The image target is `linux/amd64` on Debian stable slim. Linux is the supported platform.
 
-The guides below describe this tree. Some pages still use upstream wording for the same command and the same screens. They do not authorize a tag, a public repository, a registry push, or a deployment. Identity and release status are in the [project README](../README.md) and [project governance](./percival-governance.md). Runtime boundaries are in the [runtime contract](./agent-runtime-contract.md).
+The pages below describe this tree. The command remains `nanobot`. Where a page still shows a macOS or Windows command, that path is inherited code and is not a supported platform. These pages do not authorize a tag, a public repository, a registry push, or a deployment. Identity and release status are in the [project README](../README.md) and [project governance](./percival-governance.md). Runtime boundaries are in the [runtime contract](./agent-runtime-contract.md).
 
-Use these docs to get a working agent first, then open a task guide only when you need the next capability. Source-level design and extension details are in the contributor section.
+Use these docs to get a working agent first, then open the next section only when you need that capability. Each task page targets one outcome. Reference pages hold the complete option tables.
 
 [nanobot.wiki](https://nanobot.wiki/docs/latest/getting-started/nanobot-overview) documents HKUDS/nanobot. It is not the manual for this tree.
-
-## Start Here
-
-| Your situation | Read this | You are done when... |
-|---|---|---|
-| Terminals, Python, or API keys are new to you | [Beginner walkthrough](./start-without-technical-background.md) | The browser can send `Hello!` and receive a reply |
-| You are comfortable running commands | [Install and Quick Start](./quick-start.md) | `nanobot status` is healthy and the WebUI or CLI can get one reply |
-| Something already failed | [Troubleshooting](./troubleshooting.md) | You have isolated the problem to install, config, model, gateway, channel, or tool access |
 
 The recommended first-run path in this checkout is:
 
@@ -27,65 +19,81 @@ The WebUI handles the initial provider, model, and local browser settings. On SS
 
 The beginner walkthrough and the quick-start page still print the HKUDS/nanobot PyPI installer. Skip those install blocks. The model, status, and WebUI steps on those pages apply after the install in the project README.
 
-## Add One Capability
+## Start
 
-Pick the row that matches what you want to accomplish next:
+| Your situation | Read this | You are done when... |
+|---|---|---|
+| Terminals, Python, or API keys are new to you | [Beginner walkthrough](./start/start-without-technical-background.md) | The browser can send `Hello!` and receive a reply |
+| You are comfortable running commands | [Install and Quick Start](./start/quick-start.md) | `nanobot status` is healthy and the WebUI or CLI can get one reply |
+| Something already failed | [Troubleshooting](./start/troubleshooting.md) | You have isolated the problem to install, config, model, gateway, channel, or tool access |
 
-| Goal | Guide |
+## Use
+
+| Goal | Page |
 |---|---|
-| Learn the browser workbench | [WebUI](./webui.md) |
-| Connect Telegram, Discord, Slack, Feishu, WeChat, Email, or another chat app | [Chat Apps](./chat-apps.md) |
-| Choose a hosted, OAuth, company, or local model | [Provider Cookbook](./provider-cookbook.md) |
-| Add model fallbacks | [Configure Model Fallback](./guides/configure-model-fallback.md) |
-| Enable web search | [Configure Web Search](./guides/configure-web-search.md) |
-| Manage Agent Plugins, CLI Apps, or MCP integrations | [WebUI Apps](./webui.md#apps) |
-| Add an MCP tool server | [Configure MCP Tools](./guides/configure-mcp-tools.md) |
-| Generate images | [Image Generation](./image-generation.md) |
-| Schedule work or create a local trigger | [Automations](./automations.md) |
-| Understand and manage long-term memory | [Memory](./memory.md) |
-| Keep the gateway running | [Deployment](./deployment.md) |
-| Run separate bots or workspaces | [Multiple Instances](./multiple-instances.md) |
-| Call nanobot from Python | [Python SDK](./python-sdk.md) |
-| Expose an OpenAI-compatible endpoint | [OpenAI-Compatible API](./openai-api.md) |
+| Learn the browser workbench | [WebUI](./use/webui.md) |
+| Understand and manage long-term memory | [Memory](./use/memory.md) |
+| Schedule work or create a local trigger | [Automations](./use/automations.md) |
+| Generate images | [Image generation](./use/image-generation.md) |
+| Run separate bots or workspaces | [Multiple instances](./use/multiple-instances.md) |
+| Connect to a Percival instance on another Linux machine | [Remote instances](./use/remote-instances.md) |
+| Join an external agent community | [Agent social networks](./use/agent-social-network.md) |
+| Connect a chat app | [Chat apps](./use/chat-apps.md) |
 
-For shorter, outcome-focused walkthroughs, browse the [task guide index](./guides/README.md).
+Use **Settings → Channels** in the WebUI for guided setup. These guides explain the account, bot, token, permission, and test-message steps on each platform.
 
-## Operate Percival
-
-| Need | Read |
+| Platform | Guide |
 |---|---|
-| Commands and flags | [CLI Reference](./cli-reference.md) |
-| In-chat slash commands | [In-Chat Commands](./chat-commands.md) |
-| Config, workspace, gateway, sessions, tools, and memory in plain language | [Concepts](./concepts.md) |
-| Provider/model matching and selection | [Providers and Models](./providers.md) |
-| Setup and runtime diagnosis | [Troubleshooting](./troubleshooting.md) |
-| Older development highlights | [Release Archive](./release-archive.md) |
+| Telegram | [Telegram](./use/channels/telegram.md) |
+| Discord | [Discord](./use/channels/discord.md) |
+| Slack | [Slack](./use/channels/slack.md) |
+| Feishu | [Feishu](./use/channels/feishu.md) |
+| WhatsApp | [WhatsApp](./use/channels/whatsapp.md) |
+| WeChat | [WeChat](./use/channels/wechat.md) |
+| QQ | [QQ](./use/channels/qq.md) |
+| Email | [Email](./use/channels/email.md) |
+| Mattermost | [Mattermost](./use/channels/mattermost.md) |
+| Linear | [Linear](./use/channels/linear.md) |
 
-## Reference
+## Configure
 
-Use reference pages to look up an exact option after you know what you are trying to configure:
-
-| Area | Reference |
+| Goal | Page |
 |---|---|
-| Every configuration field and default | [Configuration](./configuration.md) |
-| Provider and model behavior | [Providers and Models](./providers.md) |
-| Chat channel prerequisites and manual JSON | [Chat Apps](./chat-apps.md) |
-| WebSocket authentication and wire protocol | [WebSocket](./websocket.md) |
-| Python SDK classes, events, sessions, and hooks | [Python SDK](./python-sdk.md) |
-| OpenAI-compatible HTTP routes and payloads | [OpenAI-Compatible API](./openai-api.md) |
-| Runtime self-inspection and tuning | [My Tool](./my-tool.md) |
+| Config, workspace, gateway, sessions, tools, and memory in plain language | [Concepts](./configure/concepts.md) |
+| Every configuration field and default | [Configuration](./configure/configuration.md) |
+| Provider and model matching | [Providers and models](./configure/providers.md) |
+| Choose a hosted, OAuth, company, or local model | [Provider cookbook](./configure/provider-cookbook.md) |
+| Add an MCP tool server | [MCP tools](./configure/mcp-tools.md) |
+| Enable web search | [Web search](./configure/web-search.md) |
+| Add model fallbacks | [Model fallback](./configure/model-fallback.md) |
+| Add an OpenAI-compatible provider | [OpenAI-compatible provider](./configure/openai-compatible-provider.md) |
+| Improve Ollama tool prompt-cache reuse | [Ollama prompt cache](./configure/ollama-prompt-cache.md) |
+| Add Langfuse tracing | [Langfuse](./configure/langfuse.md) |
+| Secure local tools | [Local tools](./configure/local-tools.md) |
 
 Configuration examples are usually snippets to merge into `~/.nanobot/config.json`, not complete replacement files. The docs use camelCase because nanobot writes config that way. Keep real API keys, bot tokens, and passwords out of issues and public logs.
 
-## Extend or Contribute
+## Operate
+
+| Need | Read |
+|---|---|
+| Run the gateway on Linux | [Deployment](./operate/deployment.md) |
+| Commands and flags | [CLI reference](./operate/cli-reference.md) |
+| In-chat slash commands | [In-chat commands](./operate/chat-commands.md) |
+
+## Extend
 
 These pages explain implementation and extension points. You do not need them to install or operate Percival.
 
 | Goal | Read |
 |---|---|
-| Understand source ownership and runtime flow | [Architecture](./architecture.md) |
-| Set up a development environment | [Development](./development.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) |
-| Add a channel package | [Channel Package Guide](./channel-package-guide.md) |
-| Build the WebUI source | [WebUI Development](../webui/README.md) |
+| Call nanobot from Python | [Python SDK](./extend/python-sdk.md) |
+| Expose `/v1/chat/completions` | [OpenAI-compatible API](./extend/openai-api.md) |
+| WebSocket authentication and wire protocol | [WebSocket](./extend/websocket.md) |
+| Understand source ownership and runtime flow | [Architecture](./extend/architecture.md) |
+| Set up a development environment | [Development](./extend/development.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| Add a channel package | [Channel package guide](./extend/channel-package-guide.md) |
+| Runtime self-inspection and tuning | [My Tool](./extend/my-tool.md) |
+| Build the WebUI source | [WebUI development](../webui/README.md) |
 
 If a command or screen no longer matches these docs, write to `bill.kopp.dev@gmail.com` with the commit you are running, the operating system, and the page that needs correction. GitHub issues are disabled on this private repository. Do not open an HKUDS/nanobot issue for a Percival correction.

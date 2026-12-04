@@ -109,9 +109,9 @@ Linux is the supported platform. The first Percival images are planned for `linu
 | Terminal | `nanobot` |
 | One request, then exit | `nanobot -m "Hello!"` |
 | Long-running gateway | `nanobot gateway` or `nanobot gateway --background` |
-| Chat apps | [Chat Apps](./docs/chat-apps.md) |
-| Python | [Python SDK](./docs/python-sdk.md) |
-| Other programs | [OpenAI-compatible API](./docs/openai-api.md) |
+| Chat apps | [Chat Apps](docs/use/chat-apps.md) |
+| Python | [Python SDK](docs/extend/python-sdk.md) |
+| Other programs | [OpenAI-compatible API](docs/extend/openai-api.md) |
 
 ## Privacy
 
@@ -119,15 +119,15 @@ Your installation holds the agent, its memory, its authorized tools, and its cre
 
 Remote inference sends the request, and the data that request needs, to the provider you select. What that provider retains, who can access it, and how it is protected follow that provider's policies and your configuration. Local inference is available only when the installation is configured for it.
 
-Keep secrets out of the repository. Prefer environment-variable references in config, and read [SECURITY.md](./SECURITY.md) before you expose a gateway beyond your own machine.
+Keep secrets out of the repository. Prefer environment-variable references in config, and read [SECURITY.md](SECURITY.md) before you expose a gateway beyond your own machine.
 
 ## Open source
 
-Percival is free to use, and it is intended to remain free of a license fee. The license is the MIT License in [LICENSE](./LICENSE). You may study the code, adapt it to your own work, use it inside a company, or incorporate it into a commercial product, under the terms of that license.
+Percival is free to use, and it is intended to remain free of a license fee. The license is the MIT License in [LICENSE](LICENSE). You may study the code, adapt it to your own work, use it inside a company, or incorporate it into a commercial product, under the terms of that license.
 
 A server, a model, or another external service can still cost money. Those charges come from the provider you choose, not from a Percival license.
 
-The public repository has not been created. Development stays in the private repository `bill-kopp-ai-dev/nanobot`. A separate public repository, named `percival`, is planned after the agreed work and release gates are complete. Creating that repository, transferring history, tagging, and publishing a package each require their own approval. The rules are in [project governance](./docs/percival-governance.md).
+The public repository has not been created. Development stays in the private repository `bill-kopp-ai-dev/nanobot`. A separate public repository, named `percival`, is planned after the agreed work and release gates are complete. Creating that repository, transferring history, tagging, and publishing a package each require their own approval. The rules are in [project governance](docs/percival-governance.md).
 
 ## Names in this checkout
 
@@ -144,7 +144,7 @@ The product is Percival. Several inherited names are still the names the softwar
 | State directory | `~/.nanobot` |
 | Container state directory | `/home/nanobot/.nanobot` |
 
-`nanobot-ai` 0.1.0 is local metadata. It does not publish Percival. The upstream project [HKUDS/nanobot](https://github.com/HKUDS/nanobot) has its own releases, its own PyPI package, and its own site at `nanobot.wiki`. Install Percival from this checkout. Copyright in the inherited work remains with Xubin Ren and the nanobot contributors. See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+`nanobot-ai` 0.1.0 is local metadata. It does not publish Percival. The upstream project [HKUDS/nanobot](https://github.com/HKUDS/nanobot) has its own releases, its own PyPI package, and its own site at `nanobot.wiki`. Install Percival from this checkout. Copyright in the inherited work remains with Xubin Ren and the nanobot contributors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Install from this checkout
 
@@ -159,9 +159,9 @@ nanobot --version
 
 If `nanobot` is not on `PATH`, call `.venv/bin/nanobot`.
 
-The contributor environment is in [CONTRIBUTING.md](./CONTRIBUTING.md). It installs the `dev` extra, then runs `uv sync --all-extras --dev`, the channel-dependency install, `basedpyright nanobot`, and `ruff check .`.
+The contributor environment is in [CONTRIBUTING.md](CONTRIBUTING.md). It installs the `dev` extra, then runs `uv sync --all-extras --dev`, the channel-dependency install, `basedpyright nanobot`, and `ruff check .`.
 
-Pages under `docs/` still show the command `nanobot`. Two of them, [Start Without Technical Background](./docs/start-without-technical-background.md) and [Install and Quick Start](./docs/quick-start.md), also still print the HKUDS/nanobot PyPI installer. Use the commands in this section for Percival. For identity, distribution, and release status, this README and [project governance](./docs/percival-governance.md) prevail.
+Pages under `docs/` still show the command `nanobot`. Two of them, [Start Without Technical Background](docs/start/start-without-technical-background.md) and [Install and Quick Start](docs/start/quick-start.md), also still print the HKUDS/nanobot PyPI installer. Use the commands in this section for Percival. For identity, distribution, and release status, this README and [project governance](docs/percival-governance.md) prevail.
 
 ## Quick start
 
@@ -203,20 +203,20 @@ If no model is configured yet, use `nanobot webui` and **Settings → Models** f
 
 ## Guides
 
-Start at the [documentation index](./docs/README.md).
+Start at the [documentation index](docs/README.md).
 
 | You want to… | Read |
 |---|---|
-| Install and get one reply | [Install and Quick Start](./docs/quick-start.md) |
-| Learn the browser workbench | [WebUI](./docs/webui.md) |
-| Connect a chat app | [Chat Apps](./docs/chat-apps.md) |
-| Choose a model | [Providers and Models](./docs/providers.md) and the [Provider Cookbook](./docs/provider-cookbook.md) |
-| Change config, MCP, or web tools | [Configuration](./docs/configuration.md) |
-| Schedule work | [Automations](./docs/automations.md) |
-| Understand memory | [Memory](./docs/memory.md) |
-| Run the gateway under Docker or a Linux service | [Deployment](./docs/deployment.md) |
-| Read the runtime map | [Architecture](./docs/architecture.md) |
-| Fix a failure | [Troubleshooting](./docs/troubleshooting.md) |
+| Install and get one reply | [Install and Quick Start](docs/start/quick-start.md) |
+| Learn the browser workbench | [WebUI](docs/use/webui.md) |
+| Connect a chat app | [Chat Apps](docs/use/chat-apps.md) |
+| Choose a model | [Providers and Models](docs/configure/providers.md) and the [Provider Cookbook](docs/configure/provider-cookbook.md) |
+| Change config, MCP, or web tools | [Configuration](docs/configure/configuration.md) |
+| Schedule work | [Automations](docs/use/automations.md) |
+| Understand memory | [Memory](docs/use/memory.md) |
+| Run the gateway under Docker or a Linux service | [Deployment](docs/operate/deployment.md) |
+| Read the runtime map | [Architecture](docs/extend/architecture.md) |
+| Fix a failure | [Troubleshooting](docs/start/troubleshooting.md) |
 
 ## Services
 
@@ -230,6 +230,6 @@ Write to `positronicbeanlabs@gmail.com`. The company site, `labs.positronicbean.
 
 ## Security and contributing
 
-Report a vulnerability in this tree by email to `bill.kopp.dev@gmail.com`. The process and the operating rules are in [SECURITY.md](./SECURITY.md).
+Report a vulnerability in this tree by email to `bill.kopp.dev@gmail.com`. The process and the operating rules are in [SECURITY.md](SECURITY.md).
 
-Bill Kopp is the owner and the sole decision-maker for Percival. Development on this tree follows [CONTRIBUTING.md](./CONTRIBUTING.md), [AGENTS.md](./AGENTS.md), and the [upstream intake runbook](./RUNBOOK-sync-upstream.md). Percival work stays here. A change goes to HKUDS/nanobot only when it is a separable, generic fix and the operator has approved that disclosure.
+Bill Kopp is the owner and the sole decision-maker for Percival. Development on this tree follows [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and the [upstream intake runbook](RUNBOOK-sync-upstream.md). Percival work stays here. A change goes to HKUDS/nanobot only when it is a separable, generic fix and the operator has approved that disclosure.

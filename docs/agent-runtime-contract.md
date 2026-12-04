@@ -49,7 +49,7 @@ Compose recipes (`docker-compose.yml`, `docker-compose.mcp-broker.yml`) and enfo
 by the daemon's cgroup — the images themselves declare no limit, because an image
 cannot bound the container created from it. Every MCP container the broker creates
 carries its own memory bound under the broker's ceiling; see
-[the manager contract](./mcp-manager-contract.md#resource-ceiling).
+[the manager contract](mcp-manager-contract.md#resource-ceiling).
 
 ### Single writer
 

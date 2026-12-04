@@ -71,9 +71,9 @@ O [manual operacional dos MCPs Docker locais](operations/mcp-docker-local-runboo
 concentra inventário seguro, build, atualização, rollback, backup/restore de
 Notes/Khan, contenção de incidentes (falso `unhealthy` em stdio, SIGTERM/PID 1),
 revisão trimestral, gatilho urgente por CVE e política de retenção de imagens
-intermediárias. Este manual não substitui o [runbook F5 de migração/recuperação
-de estado `~/.nanobot`→`~/.percival`](mcp-docker-f5-runbook.md); os dois
-convivem. O aceite F7 não fecha sem que o manual esteja revisado e vinculado
+intermediárias. O estado de runtime permanece `~/.nanobot`. O rascunho que copiava esse
+estado para `~/.percival` foi removido. Essa migração não está aprovada.
+O aceite F7 não fecha sem que o manual esteja revisado e vinculado
 a partir deste parágrafo.
 
 ## B13: release authority

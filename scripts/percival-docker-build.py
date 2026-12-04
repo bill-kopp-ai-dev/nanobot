@@ -197,7 +197,7 @@ def build(
         ),
         "org.opencontainers.image.documentation": (
             "https://github.com/bill-kopp-ai-dev/nanobot/blob/main/README.md" if service == "gateway"
-            else "https://github.com/bill-kopp-ai-dev/nanobot/blob/main/docs/deployment.md" if service == "mcp-broker"
+            else "https://github.com/bill-kopp-ai-dev/nanobot/blob/main/docs/operate/deployment.md" if service == "mcp-broker"
             else f"https://github.com/bill-kopp-ai-dev/percival-{service}/blob/main/README.md"
         ),
         "org.opencontainers.image.licenses": "MIT",

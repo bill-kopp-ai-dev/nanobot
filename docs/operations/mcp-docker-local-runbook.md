@@ -1,9 +1,9 @@
 # Manual de operação e manutenção — MCP Docker Percival
 
-- **Revisado em:** 2026-10-24 UTC; revisão 0.2 (D9).
-- **Escopo:** procedimentos de operação, atualização, rollback, incidente, revisão e retenção para os servidores MCP Docker que o Percival consome (Notes, AgentMail, Weather, Khan Calendar, OSM e Deep Research) e para o gateway/broker. Este manual **não** substitui o [runbook de migração de estado `~/.nanobot`→`~/.percival`](../mcp-docker-f5-runbook.md), apenas convive com ele.
+- **Revisado em:** 2026-10-24 UTC; revisão 0.2 (D9). O corpo abaixo é esse registro. Uma frase no presente, como aquisição por catálogo ainda não implementada ou um par ainda não elegível, vale para essa data. Este arquivo não é o estado de release em 2026-12-03.
+- **Escopo:** procedimentos de operação, atualização, rollback, incidente, revisão e retenção para os servidores MCP Docker que o Percival consome (Notes, AgentMail, Weather, Khan Calendar, OSM e Deep Research) e para o gateway/broker. O estado de runtime permanece `~/.nanobot`. O rascunho que copiava esse estado para `~/.percival` foi removido. Essa migração não está aprovada.
 - **Autoridade:** qualquer mutação real (instalar/atualizar/rollback/parar/remover) exige a interface suportada do gestor correspondente e a aprovação específica do operador. Nada aqui é executado implicitamente.
-- **Planos ativos:** [Plano 1 — produto local](../plans/2026-10-25-01-product-readiness-plan.md) e [Plano 2 — qualificação/distribuição](../plans/2026-10-25-02-qualification-distribution-plan.md). Deploy/VPS, cutover e promoção em gestores reais estão diferidos no [registro de escopo arquivado](../plans/closed/2026-10-25-03-deployment-operations-plan.md). Contratos/histórico no [F0–F8 arquivado](../plans/closed/2026-10-09-docker-standardization-refactor-plan.md). F7 assinado com ressalvas não aprova CI, distribuição ou promoção.
+- **Planos:** os arquivos de product-readiness, qualificação e operação de outubro de 2026 saíram deste checkout. O tracker vigente é [Stage-2](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md). Deploy/VPS, cutover e promoção em gestores reais continuam diferidos. Este manual não autoriza publicação nem migração de estado.
 
 ## 1. Princípios
 
@@ -173,7 +173,7 @@ mount are both required.
 
 - **Imagens-base e toolchains.** Listar digests atualmente em uso pelos Dockerfiles, cruzar com versões upstream e priorizar atualização. Janela típica: Arch base, Debian snapshot (`2026-10-09` atual), uv base, Alpine base.
 - **Dependências Python/Node.** Reexecutar `uv lock --upgrade` (ou equivalente) por repo, validando testes. Releases de patch Python e Node têm fluxo semanal; LTS Python tem cadência específica.
-- **Trivy e SBOM.** Reexecutar scans com DB atualizado. O [relatório F3 remediation/triage](../reports/2026-10-10-f3-remediation-triage.md) é a base: severidades bloqueadoras não recebem waiver implícito.
+- **Trivy e SBOM.** Reexecutar scans com DB atualizado. A base citada em 2026-10-24 era o relatório F3 remediation/triage, removido deste checkout em 2026-10-29. Severidades bloqueadoras não recebem waiver implícito.
 - **Inventário de imagens intermediárias.** Listar tags `:dev`, `:f3`, `:f7`, `:smoke`, etc. e decidir retenção. IDs sem container referenciando e sem expectativa de rollback são candidatos a remoção aprovada (lista explícita por image ID).
 - **Capacidade do host.** Verificar `docker system df`, volumes órfãos, espaço em `~/.nanobot`, `~/.positronic`. Sem `docker system prune` em lote; somente itens com lista aprovada.
 - **Saída e assinatura:** preencher a tabela abaixo, registrar decisão/owner/data e obter aprovação do operador antes de qualquer mutação. Revisar também a retenção §5; sem aprovação, nada muda.
@@ -255,7 +255,7 @@ broker `sha256:1988f1771ab84b952e301cd1aa931af4e24e116c7a6fb8851b95be566c5be1c7`
 Consequência para a D8: o par core ativo **não** é o A da D8, portanto um
 eventual rollback do core **tem** de voltar ao image ID `2a0e5c342504…`/`c6784ebbc29a…`
 (A da D8), e não ao par `29a482c`/`c63b8b68` do deploy D11. O caminho A→B→A
-foi exercitado no [walkthrough D9](../reports/2026-10-24-d9-runbook-walkthrough.md)
+foi exercitado no walkthrough D9 (arquivo removido deste checkout em 2026-10-29)
 em fixture descartável, com os builds `0.1.0-3daabe2`. Os image IDs locais
 não são digests OCI publicados. O core B foi enviado em `50e6ebd0` (precedido
 por `297d4295`, `ce31e526` e `3daabe20`); o envio da **fonte** não publica nem
@@ -273,7 +273,7 @@ fixture foi removido em 2026-10-27 com autorização explícita do operador**
 (`d7host-noinit`) saíram do host, e a imagem do gateway da rev `b49dd8b` só
 volta por rebuild caso um rollback para antes do D11 seja exigido. Os resultados
 do scanner e os
-smoke/limites de cada B estão no [registro D8](../plans/closed/2026-10-23-fechamento-padronizacao-docker-f4-f5-f7-plan.md#29-d8--reconciliação-e-estado-de-promoção-2026-10-24).
+smoke/limites de cada B estavam no registro D8 de 2026-10-23, removido deste checkout em 2026-10-29.
 
 **Gates antes de qualquer promoção (2026-10-24):** os findings Python dos
 seis MCPs e do broker foram corrigidos — os sete image IDs B reportam zero
@@ -294,10 +294,10 @@ para instalar. Depois
 de candidatos aprovados, o operador deve confirmar a janela, CAS atual,
 backup/configuração/dados compatíveis e rollback A→B→A em fixture independente
 antes de autorizar canário. Nenhum comando de mutação é fornecido neste
-snapshot. A evidência do fechamento local está no
-[plano D8 arquivado](../plans/closed/2026-10-24-d8-promotion-readiness-closure-plan.md);
-CI e distribuição permanecem sob o
-[Plano 2, D01/D03–D08](../plans/2026-10-25-02-qualification-distribution-plan.md).
+snapshot. A evidência do fechamento local estava no plano D8 de 2026-10-24,
+e CI/distribuição estavam no plano de qualificação de 2026-10-25. Os dois
+arquivos saíram deste checkout em 2026-10-29. O tracker vigente é
+[Stage-2](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md).
 
 **Nunca** usar `docker image prune -a`, `docker system prune --volumes` ou `docker container prune --filter "until=..."` para liberar espaço. Cada remoção é uma lista explícita aprovada por ID/digest, com referência cruzada em registry, config e mounts.
 
@@ -331,16 +331,15 @@ como candidatos de referência, mas continuam retidos sem promoção.
 
 Postura: Trivy 0.67.2 com DB de 2026-10-25, **0 Critical/High** nos oito
 candidatos; único Medium `CVE-2026-49138` no gateway com avaliação
-`not_affected` restrita ao image ID do gateway
-([OpenVEX F3](../reports/2026-10-25-f3-openvex-gateway.json)). Relatório, SBOMs
-e hashes: [F3 2026-10-25](../reports/2026-10-25-f3-reproducibility-contexts-posture.md).
+`not_affected` restrita ao image ID do gateway. O OpenVEX F3 e o relatório
+F3 de 2026-10-25 saíram deste checkout em 2026-10-29.
 A base de vulnerabilidades usada expira em 2026-10-26: reexecutar scan e SBOM
 antes de qualquer promoção.
 
 ### 5.4 Auditoria de imagens do host (2026-10-27)
 
-Inventário, limpeza executada e postura de vulnerabilidades: relatório
-[auditoria de imagens 2026-10-27](../reports/2026-10-27-docker-image-audit-and-cleanup.md).
+Inventário, limpeza executada e postura de vulnerabilidades estavam no
+relatório de auditoria de imagens de 2026-10-27, removido deste checkout em 2026-10-29.
 A remoção foi feita por **lista nominal de image ID**, sem `image prune -a` nem
 `system prune`; o cache de build foi o único prune praticado. Estado final: 39
 imagens (13,72 GB), 2 volumes, cache de build 0, contra 170 imagens (54,67 GB),
@@ -382,15 +381,10 @@ continua condicionada aos gates de CI/distribuição e à janela aprovada (ver
 
 ## 6. Links e procedimentos vizinhos
 
-- [Padronização Docker arquivada](../plans/closed/2026-10-09-docker-standardization-refactor-plan.md) — contratos e snapshots F0–F8.
-- [Escopo diferido de implantação/operação](../plans/closed/2026-10-25-03-deployment-operations-plan.md) — especificação histórica, não autorização ou plano ativo.
-- [Plano de fechamento F7](../plans/closed/2026-10-10-f7-operations-acceptance-closure-plan.md) — pacotes P0–P5 que precedem este manual.
-- [Runbook F5 — migração/recuperação de estado `~/.nanobot`→`~/.percival`](../mcp-docker-f5-runbook.md) — procedimento de cutover do estado Compose sidecar.
-- [Governança B10–B13](../percival-governance.md) — upstream/CI/release.
-- [Plano MCP Docker first-class](../plans/closed/2026-10-06-mcp-docker-first-class-execution-plan.md) — gates VPS/Engine 27.x independentes.
-- [Relatório F4/F5](../reports/2026-10-10-f4-f5-closure-report.md) — restore/rollback já exercitados em fixture.
-- [Relatório F3 remediation/triage](../reports/2026-10-10-f3-remediation-triage.md) — base de findings e VEX.
-- [Walkthrough D9 (runtime 1)](../reports/2026-10-24-d9-runbook-walkthrough.md) — update, rollback, health falso, restore e retenção assinada.
+Os planos e relatórios de outubro de 2026 citados no corpo (padronização Docker F0–F8, escopo de implantação, fechamento F7, MCP Docker first-class, relatórios F3, F4/F5, OpenVEX e o walkthrough D9) saíram deste checkout em 2026-10-29. O tracker vigente é [Stage-2](../plans/closed/01-2026-10-27-stage-2-remediation-plan.md).
+
+- [Governança B10–B13](../percival-governance.md) — upstream, CI e release.
+- [Contrato de runtime](../agent-runtime-contract.md) — limites de estado, broker e imagem deste checkout.
 
 ## 7. Limites desta revisão
 

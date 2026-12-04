@@ -1,9 +1,11 @@
 # Guia operacional: migrar KG MCP para o Percival nativo
 
-**Estado em 2026-10-06:** roteiro para cópias e preflight; ainda não prova
-upgrade/rollback de bundles reais. O pacote atual é `nanobot-ai` 0.3.5;
-`percival-ai` não foi publicado. Interface nativa no
-[`plano F9`](plans/closed/kg-integration-plan.md#f9--skills-documentação-migração-e-release).
+**Estado:** roteiro de 2026-10-06 para cópias e preflight. Ele ainda não prova
+upgrade/rollback de bundles reais. Os metadados locais deste checkout são
+`nanobot-ai` 0.1.0. Isso não é uma release publicada, e o nome público do
+pacote Python segue em aberto. `nanobot-ai` 0.3.5 é a distribuição herdada.
+O plano F9 saiu deste checkout em 2026-10-29. A interface nativa está neste
+tree: CLI `nanobot kg` e a SPA em `/kg-interface/`.
 
 **SHA candidato Percival:** a definir. A prova em checkout limpo no commit
 F9 histórico consta das [notas candidatas](kg-release-notes.md) e deverá
@@ -119,7 +121,7 @@ autenticado. A chave de bootstrap não deve ir para URL, log ou localStorage.
 
 Os repos [`bill-kopp-ai-dev/percival-collective-memory`](https://github.com/bill-kopp-ai-dev/percival-collective-memory)
 e [`bill-kopp-ai-dev/percival-acquire-knowledge`](https://github.com/bill-kopp-ai-dev/percival-acquire-knowledge)
-foram **congelados** em 2026-10-06 (D5/D10 — ver `docs/reports/2026-10-05-kg-f0-execution-status.md`):
+foram **congelados** em 2026-10-06 (D5/D10). O relatório F0 de 2026-10-05 saiu deste checkout em 2026-10-29.
 banner EOL em cada `README.md`, novo `MIGRATION.md` com mapeamento para as
 tools nativas e rollback via tag `legacy-final`. `mode="mcp"` continua
 suportado para rollback, mas não há mais desenvolvimento, PRs ou

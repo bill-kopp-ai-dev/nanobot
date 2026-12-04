@@ -1,8 +1,8 @@
 # Native MCP Manager — catalog, profiles and export contract
 
-**Status:** local implementation for PBLabs app metadata 0.2; no catalog release
-is currently curated or installable. The manager does not fetch remote catalog
-URLs.
+> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../README.md). There is no published release and no public download.
+
+**Status:** local implementation in this private Percival checkout for PBLabs app metadata 0.2. No catalog release is curated or installable. The manager does not fetch remote catalog URLs. Catalog metadata does not grant trust or runtime privilege.
 
 ## Trust and catalog snapshots
 

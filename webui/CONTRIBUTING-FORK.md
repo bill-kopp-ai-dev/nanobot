@@ -150,7 +150,7 @@ no footer (cores, items), revalidar o `px-3`.
 
 ### 2.6. i18n
 
-Arquivos: [`webui/src/i18n/locales/*/common.json`](src/i18n/locales/)
+Arquivos: [`webui/src/i18n/locales/*/common.json`](src/i18n/locales)
 (10 locales) + testes correspondentes.
 
 **Chaves adicionadas em 2026-08-02:**
