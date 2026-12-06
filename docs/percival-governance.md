@@ -18,6 +18,9 @@ after the planned changes and validation, the operator will create a separate
 public Percival repository. A public release, repository creation and transfer
 of private history require separate operator approval. I2 aligns local `nanobot-ai`
 metadata to 0.1.0; **no published Percival release** follows from that change.
+On 2026-12-06 the operator set the launch version to 0.2.0. Local `nanobot-ai`
+metadata now records 0.2.0. That change does not publish a release, create a
+tag, or decide the public Python package name.
 The inherited 0.3.5 remains historical artifact metadata. The future Python distribution name remains undecided;
 open Docker/OCI distribution and the account/naming contracts are recorded in the
 [Stage-2 tracker](plans/closed/01-2026-10-27-stage-2-remediation-plan.md). The

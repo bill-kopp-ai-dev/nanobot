@@ -71,7 +71,7 @@ RUN ln -sf /usr/local/lib/libpython3.12.so.1.0 /usr/local/lib/libpython3.12.so &
     rm -rf /usr/local/lib/python3.12/site-packages/pip /usr/local/lib/python3.12/site-packages/pip-*.dist-info \
            /usr/local/lib/python3.12/ensurepip/_bundled
 
-ARG VERSION=0.1.0
+ARG VERSION=0.2.0
 ARG GIT_SHA=unknown
 ARG OPENSSH_VERSION=10.6p1
 ARG OPENSSH_SHA256=a9dc9565dffe8640f64d863cd29a32bc4a3dbdec0566a7fc44c5d6ee767d5f39

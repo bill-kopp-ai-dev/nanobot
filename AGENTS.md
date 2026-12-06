@@ -23,9 +23,9 @@ changes. A decision or approval does not claim an unperformed test or operation.
 Percival is an independent project derived from HKUDS/nanobot. Development
 currently takes place in a private repository; a separate public Percival
 repository is planned after the agreed features and gates are complete. The
-`nanobot-ai` metadata is aligned locally to 0.1.0 by I2 (committed at
-`0e7ff072`); neither metadata nor
-upstream documentation constitutes a Percival release. The intended first version is 0.1.0; its Python
+I2 aligned local `nanobot-ai` metadata to 0.1.0 (committed at `0e7ff072`).
+The launch version is now 0.2.0 in that same local metadata. Neither the
+metadata nor upstream documentation constitutes a Percival release. The Python
 package name remains undecided. The proposed open distribution uses Docker/OCI
 as described below. Read the [project governance
 decision](docs/percival-governance.md) before sync, contribution, CI or
@@ -114,7 +114,8 @@ The Python gateway owns agent execution, sessions, tools, memory, and security p
   Image IDs are not manifest digests. Image CI must distinguish PR conformance without
   push from approved publication, recording source/version/platform/SBOM/scan and a
   clean anonymous pull/smoke. I1 chooses `pyproject.toml` as product version authority;
-   I2 aligned inherited metadata/locks/defaults with Percival 0.1.0 locally; a release
+   I2 aligned inherited metadata/locks/defaults with Percival 0.1.0 locally.
+   The launch version is now 0.2.0. A release
    candidate still needs its exact clean SHA and I3 evidence.
 - I1 limits initial P0 support to one Percival instance per Docker daemon. New catalog
   installs require explicit local consent. Percival's broker default is broad host R/W

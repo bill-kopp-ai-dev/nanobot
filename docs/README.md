@@ -1,6 +1,6 @@
 # Percival documentation
 
-This checkout is the private Percival tree. The product is Percival. The command you run is still `nanobot`, the import is still `nanobot`, and local state is still `~/.nanobot`. Package metadata is `nanobot-ai` 0.1.0. That metadata is not a published Percival release. The public Python package name is undecided. The image target is `linux/amd64` on Debian stable slim. Linux is the supported platform.
+This checkout is the private Percival tree. The product is Percival. The command you run is still `nanobot`, the import is still `nanobot`, and local state is still `~/.nanobot`. Package metadata is `nanobot-ai` 0.2.0, the Percival launch version. That metadata is not a published Percival release. The public Python package name is undecided. The image target is `linux/amd64` on Debian stable slim. Linux is the supported platform.
 
 The pages below describe this tree. The command remains `nanobot`. Where a page still shows a macOS or Windows command, that path is inherited code and is not a supported platform. These pages do not authorize a tag, a public repository, a registry push, or a deployment. Identity and release status are in the [project README](../README.md) and [project governance](./percival-governance.md). Runtime boundaries are in the [runtime contract](./agent-runtime-contract.md).
 

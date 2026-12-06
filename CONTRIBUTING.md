@@ -35,7 +35,7 @@ Keep `--no-sync` on the last commands. Channel dependencies come from their pack
 
 ## Releases
 
-Percival has no published release. Local metadata `nanobot-ai` 0.1.0 is not a package upload, a tag, or a public repository. The Python distribution name is undecided. The first image target is `linux/amd64` on Debian stable slim.
+Percival has no published release. The launch version is 0.2.0. Local metadata `nanobot-ai` 0.2.0 is not a package upload, a tag, or a public repository. The Python distribution name is undecided. The first image target is `linux/amd64` on Debian stable slim.
 
 Follow [docs/releasing.md](docs/releasing.md) and [project governance](docs/percival-governance.md). The operator approves the exact candidate before any tag, public repository, or package upload. The publication order under [Inherited HKUDS/nanobot notes](#inherited-hkudsnanobot-notes) is that project's release process.
 

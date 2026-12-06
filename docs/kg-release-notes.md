@@ -1,17 +1,17 @@
 # Percival KG — notas de release candidata (não publicada)
 
 **Rascunho para revisão do operador — sem sign-off, tag ou publicação.**
-Percival é independente, derivado do nanobot. Primeira versão pretendida:
-0.1.0; o escopo inicial de imagem é `linux/amd64` com runtime Debian stable
+Percival é independente, derivado do nanobot. A versão de lançamento é
+0.2.0; o escopo inicial de imagem é `linux/amd64` com runtime Debian stable
 slim. O conjunto final de artefatos/canais (incluindo eventual pacote Python ou
 TUI standalone) e seus destinos ainda requer definição e gates próprios. Ver
 [governança](percival-governance.md).
 
-- Metadados locais neste checkout: `nanobot-ai` 0.1.0. Isso não é uma release publicada, e o nome público do pacote Python segue em aberto. `nanobot-ai` 0.3.5 é a distribuição herdada, histórica. Sem versão/tag KG aprovada.
+- Metadados locais neste checkout: `nanobot-ai` 0.2.0, a versão de lançamento do Percival. Isso não é uma release publicada, e o nome público do pacote Python segue em aberto. `nanobot-ai` 0.3.5 é a distribuição herdada, histórica. Sem versão/tag KG aprovada.
 - Native: 20 CM + 14 AK, 12 skills descobertas, CLI `nanobot kg`, gateway
   autenticado + SPA React/D3 em `/kg-interface/`.
 - SHA candidato final: **a definir** após gates e revisão do operador; o
-  commit F9 histórico não é automaticamente o candidato à versão 0.1.0.
+  commit F9 histórico não é automaticamente o candidato à versão 0.2.0.
   Verificar novamente o snapshot SPA e a exclusão dos assets obsoletos
   no SHA exato escolhido.
 - Migração: seguir [guia](kg-migration.md); manter os MCPs instaláveis para

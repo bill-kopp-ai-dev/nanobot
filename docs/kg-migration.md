@@ -2,7 +2,7 @@
 
 **Estado:** roteiro de 2026-10-06 para cópias e preflight. Ele ainda não prova
 upgrade/rollback de bundles reais. Os metadados locais deste checkout são
-`nanobot-ai` 0.1.0. Isso não é uma release publicada, e o nome público do
+`nanobot-ai` 0.2.0, a versão de lançamento do Percival. Isso não é uma release publicada, e o nome público do
 pacote Python segue em aberto. `nanobot-ai` 0.3.5 é a distribuição herdada.
 O plano F9 saiu deste checkout em 2026-10-29. A interface nativa está neste
 tree: CLI `nanobot kg` e a SPA em `/kg-interface/`.

@@ -134,10 +134,10 @@ except urllib.error.HTTPError as e:
             info = json.loads(self.docker("image", "inspect", image).stdout)[0]
             assert info["Os"] == "linux" and info["Architecture"] == "amd64"
             if image in (self.args.gateway_image, self.args.broker_image):
-                assert info["Config"]["Labels"]["org.opencontainers.image.version"] == "0.1.0"
+                assert info["Config"]["Labels"]["org.opencontainers.image.version"] == "0.2.0"
             self.ids[image] = info["Id"]
         self.docker("run", "--rm", "--network", "none", "--entrypoint", "python3",
-                    self.args.broker_image, "-c", "import nanobot; assert nanobot.__version__ == '0.1.0'")
+                    self.args.broker_image, "-c", "import nanobot; assert nanobot.__version__ == '0.2.0'")
         if self.args.old_broker_image:
             archive = self.scratch / "old-broker.tar"
             run(["docker", "save", "-o", str(archive), self.args.old_broker_image])
@@ -197,7 +197,7 @@ services:
                         "import neonize,segno,nanobot; from importlib.metadata import version; "
                         f"import os; assert os.access('/app/.venv',os.W_OK) is {uid == 1000}; "
                         "assert not os.access('/app/nanobot',os.W_OK); "
-                        "assert nanobot.__version__ == version('nanobot-ai') == '0.1.0'")
+                        "assert nanobot.__version__ == version('nanobot-ai') == '0.2.0'")
         self.record("inherited root assertion reproduced; installed metadata/channels offline at UID 1000/1001")
         self.docker("run", "--rm", "--user", "0:0", "--entrypoint", "sh",
                     "--mount", "type=bind,src=/fixture,dst=/fixture", image, "-c",

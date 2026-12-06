@@ -139,12 +139,12 @@ The product is Percival. Several inherited names are still the names the softwar
 | Owner | Positronic Bean Labs, Bill Kopp (`bill.kopp.dev@gmail.com`) |
 | Command you run | `nanobot` |
 | Python import | `nanobot` |
-| Package metadata | `nanobot-ai` 0.1.0 in `pyproject.toml` |
+| Package metadata | `nanobot-ai` 0.2.0 in `pyproject.toml` |
 | Public Python package name | undecided |
 | State directory | `~/.nanobot` |
 | Container state directory | `/home/nanobot/.nanobot` |
 
-`nanobot-ai` 0.1.0 is local metadata. It does not publish Percival. The upstream project [HKUDS/nanobot](https://github.com/HKUDS/nanobot) has its own releases, its own PyPI package, and its own site at `nanobot.wiki`. Install Percival from this checkout. Copyright in the inherited work remains with Xubin Ren and the nanobot contributors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+`nanobot-ai` 0.2.0 is the Percival launch version in local metadata. It does not publish Percival. The upstream project [HKUDS/nanobot](https://github.com/HKUDS/nanobot) has its own releases, its own PyPI package, and its own site at `nanobot.wiki`. Install Percival from this checkout. Copyright in the inherited work remains with Xubin Ren and the nanobot contributors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Install from this checkout
 
