@@ -1,6 +1,6 @@
 # Percival 09 — Nome do pacote e diretório de estado
 
-**Plano de implementação.** As fases 0, 1, 2, 3 e 4 foram executadas em 2026-12-06. A fase 5 continua aberta. O operador pediu, em 2026-12-06, duas mudanças no Percival 0.2.0: o nome da distribuição Python passa a `percival-ai`, e o diretório padrão de persistência do agente passa a `~/.percival`. Este arquivo é o plano. A fase 0 não move `/home/bill/.nanobot` e não publica nada.
+**Plano de implementação.** As fases 0, 1, 2, 3, 4 e 5 foram executadas em 2026-12-06. O encerramento continua aberto. O operador pediu, em 2026-12-06, duas mudanças no Percival 0.2.0: o nome da distribuição Python passa a `percival-ai`, e o diretório padrão de persistência do agente passa a `~/.percival`. Este arquivo é o plano. A fase 0 não move `/home/bill/.nanobot` e não publica nada.
 
 A versão de lançamento continua `0.2.0`. O comando continua `nanobot`. O import Python continua `nanobot`. A conta Unix continua `nanobot`, UID 1000, com home `/home/nanobot`. O `USER` final do `Dockerfile` continua `root`: o entrypoint derruba o processo para `nanobot`, e o Compose fixa `1000:1000`. O que muda no container é o diretório de estado, de `/home/nanobot/.nanobot` para `/home/nanobot/.percival`. Esse caminho absoluto é o alvo do bind. O entrypoint continua a usar `$HOME` mais o nome do diretório; com a conta `nanobot`, isso é o mesmo caminho.
 
@@ -146,13 +146,23 @@ Esta fase não entra no commit de código. Ela espera uma ordem separada do oper
 
 Árvore de origem neste host: `/home/bill/.nanobot`. Destino: `/home/bill/.percival`. O mesmo procedimento vale para outro usuário, trocando o home.
 
-- [ ] **Parar escritores.** Gateway, CLI de sessão, broker e qualquer container que monte o estado. Confirmar que não há processo com o diretório aberto.
-- [ ] **Copiar, não mover.** `cp -a` para `~/.percival`, preservando dono, modo e symlinks. Não apagar a origem neste passo. Se `~/.percival` já existir, parar e não misturar as duas árvores.
-- [ ] **Ajustar só o workspace padrão.** Se `config.json` tiver `workspace` igual a `~/.nanobot/workspace` ou ao caminho absoluto antigo, gravar `~/.percival/workspace`. Qualquer outro workspace fica como está. Gravar em modo `0600`, como o contrato já exige.
-- [ ] **Conferir.** `config.json` modo `0600`. O diretório `auth/` modo `0700` e `auth/verifier.json` modo `0600`, como `nanobot/access/credential.py` grava. `whatsapp-auth/` modo `0700`, como `SECURITY.md` já pede. O token do broker continua modo `0640` no grupo aprovado, não `0700`. Subir o gateway contra `~/.percival` e ler saúde, uma sessão existente e o broker. A origem `~/.nanobot` permanece intacta até o operador pedir a remoção.
-- [ ] **Compose no host.** Preparar `mkdir -p ~/.percival` com o UID dono antes de `docker compose up`. O bind não cria a pasta como root.
+- [x] **Parar escritores.** Gateway, CLI de sessão, broker e qualquer container que monte o estado. Confirmar que não há processo com o diretório aberto.
+- [x] **Copiar, não mover.** `cp -a` para `~/.percival`, preservando dono, modo e symlinks. Não apagar a origem neste passo. Se `~/.percival` já existir, parar e não misturar as duas árvores.
+- [x] **Ajustar só o workspace padrão.** Se `config.json` tiver `workspace` igual a `~/.nanobot/workspace` ou ao caminho absoluto antigo, gravar `~/.percival/workspace`. Qualquer outro workspace fica como está. Gravar em modo `0600`, como o contrato já exige.
+- [x] **Conferir.** `config.json` modo `0600`. O diretório `auth/` modo `0700` e `auth/verifier.json` modo `0600`, como `nanobot/access/credential.py` grava. `whatsapp-auth/` modo `0700`, como `SECURITY.md` já pede. O token do broker continua modo `0640` no grupo aprovado, não `0700`. Subir o gateway contra `~/.percival` e ler saúde, uma sessão existente e o broker. A origem `~/.nanobot` permanece intacta até o operador pedir a remoção.
+- [x] **Compose no host.** Preparar `mkdir -p ~/.percival` com o UID dono antes de `docker compose up`. O bind não cria a pasta como root.
 
 **Evidência de saída.** Caminhos, modo dos segredos, e a confirmação de que a origem ainda existe. Sem essa ordem, a fase 5 não roda. Rollback da cópia é continuar apontando para `~/.nanobot` com o binário anterior, ou passar `--config` explícito. Apagar a origem não faz parte do rollback.
+
+**Registro da fase, 2026-12-06.** Base `72ccee660c596444b3b089da0cd9fa1fa436ef94`. A ordem desta fase é o pedido de executar a fase 5. A verificação do gateway novo usou CPython 3.12.14 em `UV_PROJECT_ENVIRONMENT=/tmp/percival-fase4-venv`. Não é resultado de GitHub Actions. A imagem não foi construída. O venv do operador não foi reinstalado. O `.venv` de root do checkout não foi recriado. A origem não foi apagada.
+
+- Escritores. `docker stop -t 40` parou `nanobot-percival-mcp-broker-1` e depois `nanobot-nanobot-gateway-1`. Os dois ficaram `exited`. Não havia CLI de sessão nem outro processo com arquivo aberto na árvore. Os containers MCP que não montam esse diretório ficaram de pé. O shutdown do gateway apagou `run/gateway.json` na origem antes da cópia. Não havia `~/.percival`.
+- Cópia. `cp -a /home/bill/.nanobot /home/bill/.percival`. A árvore copiada tem 345 arquivos, entre eles um symlink, `run/executables/5f5e24a02380/nanobot-tui`, que continua apontando para `/home/bill/.bun/bin/bun`. O diretório ficou `0700`, UID 1000, GID 1000. `cp -a` sem root não manteve o GID 1999 do token. Um `chown 1000:1999` num container descartável da imagem local, sem rede e sem o socket do Docker, devolveu esse grupo. O modo continua `0640`. Os bytes do token são os da origem.
+- Workspace. Em `config.json` da cópia, `agents.defaults.workspace` era `~/.nanobot/workspace` e passou a `~/.percival/workspace`. O arquivo ficou `0600`, UID 1000. A origem não mudou: o mesmo campo continua `~/.nanobot/workspace`, com o mtime de 2026-11-01. Nenhum outro workspace foi reescrito.
+- Modos. Na cópia, `config.json` é `0600`, `auth/` é `0700`, `auth/verifier.json` é `0600`, `whatsapp-auth/` é `0700` e `mcp-docker/broker-token` é `0640` no GID 1999.
+- Gateway novo. `nanobot gateway --foreground --config /home/bill/.percival/config.json` subiu o checkout, versão `0.2.0`, em `127.0.0.1:18790`. `GET /health` devolveu `status=ok`, `ready=true` e websocket em execução. Uma sessão existente foi lida: `sessions/627bd5a444faceb9e08bac1ecbd9e553/d2Vic29ja2V0OnN5bnRoZXRpYy13b3JrZXItZXJyb3I.jsonl`, primeira linha `_type=metadata`, bytes iguais aos da origem. Há 50 arquivos de sessão. O processo recebeu SIGTERM, parou o canal e saiu. Essa partida também limpou o histórico de `workspace/cron/jobs.json` e atualizou mtimes do índice da WebUI na cópia. Os dois arquivos foram restaurados da origem com `cp -a`. O mesmo arranque gravou `sessions/fe5d28ed19d6cd181e4bfdd38c2c9e25/.workspace` como `/home/bill/.percival/workspace`. O `workspace-id` não mudou. Esse caminho fica, porque é o workspace migrado neste host. A origem desse arquivo continua `/home/nanobot/.nanobot/workspace`.
+- Broker e containers. Os containers originais voltaram com `docker start`, nas mesmas montagens: o gateway em `/home/bill/.nanobot` → `/home/nanobot/.nanobot`, e o broker no token dessa origem. Os dois ficaram `healthy`. A saúde do host voltou a `status=ok`. O health do broker, autenticado com o token da cópia, devolveu `ready=true`. Não houve `docker compose up`: a imagem em execução ainda lê `/home/nanobot/.nanobot`, e o Compose do checkout montaria `~/.percival` em `/home/nanobot/.percival`. O diretório já existe com o UID 1000, então um compose futuro não cria a pasta como root. Ao voltar, o container recriou `run/gateway.json` só na origem e regravou o cron e o índice dessa árvore. A cópia conserva o `jobs.json` anterior a esse restart.
+- O encerramento continua aberto. Esta fase não publica, não faz push e não apaga a origem.
 
 ## Encerramento
 
@@ -162,4 +172,4 @@ Esta fase não entra no commit de código. Ela espera uma ordem separada do oper
 - [ ] Nenhuma página viva oferece PyPI `nanobot-ai` ou PyPI `percival-ai` como instalação do Percival.
 - [ ] Tag, repositório público, upload e deploy continuam sem autorização.
 
-A frase de governança que dizia que o estado permanece `~/.nanobot` foi atualizada na fase 3. A fase 5 fica aberta até a ordem de migração.
+A frase de governança que dizia que o estado permanece `~/.nanobot` foi atualizada na fase 3. A fase 5 copiou o estado vivo em 2026-12-06 e manteve a origem. O encerramento continua aberto.
