@@ -44,6 +44,19 @@ def test_default_config_found_without_reading_contents(tmp_path, monkeypatch, ca
     assert len(calls) == 1
 
 
+def test_empty_remote_profile_defaults_to_percival_config() -> None:
+    from nanobot.product import default_config_display
+
+    display = default_config_display()
+    assert display == "~/.percival/config.json"
+    assert RemoteProfile(name="Desk", host="example.test").config_path == display
+    page = (
+        Path(__file__).resolve().parents[2]
+        / "webui/src/components/remote/RemoteConnectionsPage.tsx"
+    )
+    assert f'config_path: "{display}"' in page.read_text(encoding="utf-8")
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="systemd account discovery targets Unix servers")
 def test_service_account_and_private_path_are_offered_without_sudo(tmp_path, monkeypatch, capsys):
     path = tmp_path / ".percival/config.json"

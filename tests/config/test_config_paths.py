@@ -1,5 +1,7 @@
+import os
 from pathlib import Path
 
+from nanobot.config.loader import get_config_path, load_config
 from nanobot.config.paths import (
     get_cli_history_path,
     get_cron_dir,
@@ -51,3 +53,53 @@ def test_is_default_workspace_distinguishes_default_and_custom_paths() -> None:
     assert is_default_workspace(None) is True
     assert is_default_workspace(Path.home() / STATE_DIR_NAME / "workspace") is True
     assert is_default_workspace("~/custom-workspace") is False
+
+
+def test_lone_nanobot_tree_is_not_read_or_moved(monkeypatch, tmp_path: Path) -> None:
+    """A start does not open, copy, rename, or delete an unmigrated tree."""
+    home = tmp_path / "home"
+    legacy = home / ".nanobot"
+    legacy.mkdir(parents=True)
+    payload = b'{"agents":{"defaults":{"botName":"legacy-only"}}}\n'
+    config = legacy / "config.json"
+    session = legacy / "sessions" / "keep.jsonl"
+    session.parent.mkdir()
+    config.write_bytes(payload)
+    session.write_bytes(b"legacy-session\n")
+    before = {
+        path.relative_to(home).as_posix(): path.read_bytes()
+        for path in legacy.rglob("*")
+        if path.is_file()
+    }
+    monkeypatch.setenv("HOME", str(home))
+    for key in list(os.environ):
+        if key.startswith("NANOBOT_"):
+            monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr("nanobot.config.loader._current_config_path", None)
+    opened: list[str] = []
+    real_open = Path.open
+
+    def tracking_open(self: Path, *args: object, **kwargs: object):
+        opened.append(os.fspath(self))
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", tracking_open)
+    resolved = get_config_path()
+    loaded = load_config()
+    during = list(opened)
+    monkeypatch.setattr(Path, "open", real_open)
+
+    assert resolved == home / STATE_DIR_NAME / "config.json"
+    assert loaded.agents.defaults.bot_name == "nanobot"
+    assert not (home / STATE_DIR_NAME).exists()
+    assert legacy.is_dir()
+    after = {
+        path.relative_to(home).as_posix(): path.read_bytes()
+        for path in legacy.rglob("*")
+        if path.is_file()
+    }
+    assert after == before
+    legacy_files = {os.fspath(config), os.fspath(session)}
+    assert not any(path in legacy_files for path in during)
+    assert is_default_workspace(home / ".nanobot" / "workspace") is False
+    assert is_default_workspace("~/.nanobot/workspace") is False
