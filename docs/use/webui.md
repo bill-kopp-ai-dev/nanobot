@@ -2,7 +2,7 @@
 
 <!-- Meta description: Run Percival from a browser WebUI with persistent and temporary chats, visible tool activity, workspace controls, Apps, skill discovery, settings, and Automations. -->
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 The WebUI is Percival's browser workbench for persistent topics, grouped
 conversation panes, temporary chats, visible agent activity, workspace controls,
@@ -28,7 +28,7 @@ used by the native TUI, and opens the browser. With a fresh config,
 it can open before a model is configured so you can finish setup in **Settings
 → Models**. The first-run path binds the WebUI to `127.0.0.1` by default, so
 it is not available from other devices on your LAN. WebUI login is backed by the
-single instance password stored at `~/.nanobot/auth/verifier.json`; run
+single instance password stored at `~/.percival/auth/verifier.json`; run
 `nanobot auth init` (or `nanobot auth change` / `nanobot auth reset` for
 rotation/recovery) before opening the WebUI on a non-loopback bind. While the
 launcher remains attached, it mirrors new log output from that exact gateway
@@ -489,7 +489,7 @@ immediately for the current browser and do not change gateway configuration.
 
 To open the WebUI from another device on the same network, bind the WebSocket
 channel to all interfaces and run `nanobot auth init` once on the gateway host
-so a verifier file exists at `~/.nanobot/auth/verifier.json`:
+so a verifier file exists at `~/.percival/auth/verifier.json`:
 
 ```json
 {
@@ -599,7 +599,7 @@ not a remote nanobot gateway. This feature does not forward remote ports.
 If the page does not open, check these in order:
 
 1. `nanobot agent -m "Hello!"` works in the same Python environment.
-2. `~/.nanobot/config.json` does not explicitly set `channels.websocket.enabled` to `false`.
+2. `~/.percival/config.json` does not explicitly set `channels.websocket.enabled` to `false`.
 3. `nanobot gateway` is still running.
 4. You are opening port `8765`, not the gateway health port.
 5. LAN access uses `host: "0.0.0.0"` after `nanobot auth init` has created `auth/verifier.json` on the gateway host.

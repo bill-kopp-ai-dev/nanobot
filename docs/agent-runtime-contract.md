@@ -1,7 +1,7 @@
 # Percival Agent Runtime Contract
 
-- **Contract:** runtime 1; **product metadata:** `0.2.0` (launch version); Linux `amd64` only in this
-  conformance run. Python distribution/import/CLI remain `nanobot-ai` / `nanobot` /
+- **Contract:** runtime 1; **product metadata:** `percival-ai` 0.2.0 (launch version); Linux `amd64` only in this
+  conformance run. Python distribution/import/CLI are `percival-ai` / `nanobot` /
   `nanobot`. This is a local development contract, not a published release.
 - **Authority:** the [Stage-2 tracker](plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
   for current implementation decisions, the historical
@@ -27,7 +27,7 @@ healthcheck. `EXPOSE` is documentation, not a port publication or readiness chec
 | Mode | Image / command after entrypoint | State and writers | Effective identity / process | Health, network and exit |
 | --- | --- | --- | --- | --- |
 | Gateway | main / `gateway` (foreground by default; `--foreground` is explicit) | Config, sessions, workspace, cron, auth/session state, WebUI, KG and MCP manager; sole agent writer for this instance | Compose: UID/GID `1000:1000` by default; one Docker init, one gateway child | `GET :18790/health`: 200 when required WebSocket runs, otherwise 503; WebUI/WS `:8765`; idle SIGTERM observed exit 0 |
-| API | main / `serve --host 0.0.0.0 -w /home/nanobot/.nanobot/api-workspace` | Same instance config/auth root; separate workspace does **not** separate shared sessions/config/MCP state; run instead of gateway on this state | Same Compose user and init; opt-in `api` profile | `GET :8900/health` for process, authenticated `GET /v1/models` for API access; missing `api.api_key` refuses non-loopback bind, exit 1; idle SIGTERM exit 0 |
+| API | main / `serve --host 0.0.0.0 -w /home/nanobot/.percival/api-workspace` | Same instance config/auth root; separate workspace does **not** separate shared sessions/config/MCP state; run instead of gateway on this state | Same Compose user and init; opt-in `api` profile | `GET :8900/health` for process, authenticated `GET /v1/models` for API access; missing `api.api_key` refuses non-loopback bind, exit 1; idle SIGTERM exit 0 |
 | Inspection/setup CLI | main / `status`, `onboard --refresh`, `auth init`, `auth change`, `auth status`, `mcp-docker doctor` | Same bind/config as gateway. `status`/auth status inspect; onboard and auth commands write. Setup/refresh/rotation rehearsed with gateway stopped | One-shot; Compose user defaults `1000:1000`; no second gateway or service installation | No HTTP probe; use exit code. Inspection/status: 0 even if no password; init refuses an existing verifier, exit 1. Password prompts read terminal; no password flag |
 | Broker | broker / `python3 -m nanobot.mcp_docker.broker [--port 18081]` | In-memory executor registry; owns Docker MCP container lifecycle, not gateway config. Hydrates from the gateway after loss of process state | UID/GID `65532:65532`, supplementary socket/token GIDs, one init; root filesystem read-only; writable private tmpfs | Loopback-only `:18081` in gateway namespace; authenticated POST health. SIGTERM and SIGINT request shutdown, stop accepting requests, and wait up to 25 seconds for in-flight requests to drain. Exit 0 when the drain finishes; exit 1 when the deadline passes. MCP containers remain separately owned resources |
 
@@ -63,8 +63,8 @@ must enforce this topology; there is no new cross-process lock for every CLI/API
 ## 2. Config, filesystem and credentials
 
 Container `HOME=/home/nanobot`; default config is
-`/home/nanobot/.nanobot/config.json`. Runtime data follows the **config parent**;
-the default workspace is `$HOME/.nanobot/workspace`, or the explicit configured
+`/home/nanobot/.percival/config.json`. Runtime data follows the **config parent**;
+the default workspace is `$HOME/.percival/workspace`, or the explicit configured
 workspace / `--workspace`. An arbitrary `--config` does not move the workspace.
 
 | Path / surface | Reader/writer and retention contract |
@@ -79,11 +79,15 @@ workspace / `--workspace`. An arbitrary `--config` does not move the workspace.
 | `/app/.venv` | Readable by supported non-root users; writable by built-in UID 1000, **not** arbitrary UID 1001. F3 candidates disable application-driven package installation at runtime; bake enabled channels/extras into the image |
 | Broker `/tmp` | Ephemeral tmpfs UID/GID 65532, mode 0700, `noexec,nosuid,nodev`; lost on recreation |
 
-The base Compose binds `~/.nanobot`. With `docker-compose.mcp-broker.yml`, **all
-three main-image services** bind `PERCIVAL_STATE_HOST_PATH` at the internal state
+The base Compose binds `~/.percival` at `/home/nanobot/.percival`. With `docker-compose.mcp-broker.yml`, **all
+three main-image services** bind `PERCIVAL_STATE_HOST_PATH` at that internal state
 path. The broker verifies that exactly one gateway state bind matches its host
-inventory. Its token must be beneath that verified state. I2 does not split state
-or rename `~/.nanobot` to `.percival` / `/srv/pblabs`; I4 owns that host layout.
+inventory. Its token must be beneath that verified state. I2 did not rename
+runtime state. On 2026-12-06 this checkout changed only the default directory,
+from `~/.nanobot` to `~/.percival` (container `/home/nanobot/.percival`). That
+request replaces the 2026-12-03 refusal of the default name. Automatic copy of
+a live `~/.nanobot` tree stays forbidden. Host layout `/srv/pblabs` stays with
+IaC. I4 is not done.
 
 The broker's mandatory deployment inputs are the absolute state/token host paths,
 real gateway container name, socket GID and token GID, read-only host-root inventory

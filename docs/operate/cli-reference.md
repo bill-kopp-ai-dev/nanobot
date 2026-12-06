@@ -1,6 +1,6 @@
 # CLI Reference
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 Use this page when you know what you want to run and need the command shape. For a guided first run, start with [`quick-start.md`](../start/quick-start.md).
 
@@ -9,7 +9,7 @@ Use this page when you know what you want to run and need the command shape. For
 | Goal | Command | Notes |
 |---|---|---|
 | Check the install | `nanobot --version` | If this fails, try `python -m nanobot --version` |
-| Create or refresh config | `nanobot onboard` | Creates `~/.nanobot/config.json` and `~/.nanobot/workspace/` |
+| Create or refresh config | `nanobot onboard` | Creates `~/.percival/config.json` and `~/.percival/workspace/` |
 | Refresh config non-interactively | `nanobot onboard --refresh` | Preserves existing values and adds missing default fields without prompting |
 | Use guided setup | `nanobot onboard --wizard` | Best when you prefer prompts over hand-editing JSON |
 | Open the browser workbench | `nanobot webui` | Prepares local WebUI settings, starts the gateway, and opens the browser |
@@ -132,8 +132,10 @@ Default paths:
 
 | Path | Default |
 |---|---|
-| Config | `~/.nanobot/config.json` |
-| Workspace | `~/.nanobot/workspace/` |
+| Config | `~/.percival/config.json` |
+| Workspace | `~/.percival/workspace/` |
+
+An existing `~/.nanobot` tree is not opened or copied. Previous data stays there until an explicit operator migration.
 
 ## Status
 

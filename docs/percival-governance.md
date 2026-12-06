@@ -18,11 +18,12 @@ after the planned changes and validation, the operator will create a separate
 public Percival repository. A public release, repository creation and transfer
 of private history require separate operator approval. I2 aligns local `nanobot-ai`
 metadata to 0.1.0; **no published Percival release** follows from that change.
-On 2026-12-06 the operator set the launch version to 0.2.0. Local `nanobot-ai`
-metadata now records 0.2.0. That change does not publish a release, create a
-tag, or decide the public Python package name.
-The inherited 0.3.5 remains historical artifact metadata. The future Python distribution name remains undecided;
-open Docker/OCI distribution and the account/naming contracts are recorded in the
+On 2026-12-06 the operator set the launch version to 0.2.0 and the local
+distribution name to `percival-ai`. Local metadata `percival-ai` 0.2.0 does not
+publish a release, create a tag, or upload a package.
+The inherited `nanobot-ai` 0.3.5 remains historical artifact metadata.
+`pip install percival-ai` is not an installer for this checkout.
+Open Docker/OCI distribution and the account/naming contracts are recorded in the
 [Stage-2 tracker](plans/closed/01-2026-10-27-stage-2-remediation-plan.md). The
 2026-10-23 I1 ADR file is no longer in this checkout.
 
@@ -74,8 +75,12 @@ O [manual operacional dos MCPs Docker locais](operations/mcp-docker-local-runboo
 concentra inventário seguro, build, atualização, rollback, backup/restore de
 Notes/Khan, contenção de incidentes (falso `unhealthy` em stdio, SIGTERM/PID 1),
 revisão trimestral, gatilho urgente por CVE e política de retenção de imagens
-intermediárias. O estado de runtime permanece `~/.nanobot`. O rascunho que copiava esse
-estado para `~/.percival` foi removido. Essa migração não está aprovada.
+intermediárias. Em 2026-12-03 o rascunho que copiava o estado de runtime para
+`~/.percival` foi removido, e essa cópia automática ficou sem aprovação. O pedido
+de 2026-12-06 substitui essa recusa só no nome padrão: o diretório padrão passa
+a `~/.percival` (no container, `/home/nanobot/.percival`). A cópia automática
+continua fora. Os dados já gravados em `~/.nanobot` permanecem lá até uma
+migração explícita do operador. O layout de host `/srv/pblabs` continua com IaC.
 O aceite F7 não fecha sem que o manual esteja revisado e vinculado
 a partir deste parágrafo.
 

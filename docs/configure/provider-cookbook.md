@@ -1,12 +1,12 @@
 # Provider Cookbook
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 This page is for cases where you already know what you want to connect and need a pasteable setup. Each recipe shows what to set, what to run, and what a failure usually means.
 
 If this is your first install and terminal commands are new to you, start with [`start-without-technical-background.md`](../start/start-without-technical-background.md). If you want the field-by-field explanation, read [`providers.md`](providers.md) and then [`configuration.md#providers`](configuration.md#providers).
 
-Most examples below are snippets to merge into `~/.nanobot/config.json`. Keep any existing sections you still need, and replace placeholder keys such as `${OPENROUTER_API_KEY}` with environment-variable references or real values only on your own machine.
+Most examples below are snippets to merge into `~/.percival/config.json`. Keep any existing sections you still need, and replace placeholder keys such as `${OPENROUTER_API_KEY}` with environment-variable references or real values only on your own machine.
 
 Recipes are examples, not rankings. Pick the recipe that matches the credential, endpoint, and model ID you already intend to use.
 
@@ -29,9 +29,9 @@ Match the recipe to the credential or endpoint you already have:
 
 ## How to Use a Recipe
 
-1. Install nanobot and run `nanobot onboard` once so `~/.nanobot/config.json` exists. Use `nanobot onboard --wizard` if you prefer prompts over hand-editing JSON.
+1. Install nanobot and run `nanobot onboard` once so `~/.percival/config.json` exists. Use `nanobot onboard --wizard` if you prefer prompts over hand-editing JSON.
 2. Put secrets in environment variables when possible.
-3. Merge the recipe snippet into `~/.nanobot/config.json`.
+3. Merge the recipe snippet into `~/.percival/config.json`.
 4. Run `nanobot status`.
 5. Run `nanobot agent -m "Hello!"`.
 6. If the CLI works, then connect WebUI, gateway, or chat apps.

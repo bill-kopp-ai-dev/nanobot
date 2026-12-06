@@ -1,6 +1,6 @@
 # WebSocket Server Channel
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 Nanobot can act as a WebSocket server, allowing external clients (web apps, CLIs, scripts) to interact with the agent in real time via persistent connections.
 
@@ -20,7 +20,7 @@ Nanobot can act as a WebSocket server, allowing external clients (web apps, CLIs
 
 The WebSocket channel is enabled by default. Add only the fields you want to
 override under `channels.websocket`. WebUI authentication is backed by the
-single instance password stored at `~/.nanobot/auth/verifier.json` after
+single instance password stored at `~/.percival/auth/verifier.json` after
 `nanobot auth init`; the channel no longer reads a static `token` or
 `tokenIssueSecret` to authorize upgrades:
 
@@ -268,7 +268,7 @@ for the full flow.
 ## Authentication flow
 
 WebUI authentication is backed by the single instance password stored at
-`~/.nanobot/auth/verifier.json` after `nanobot auth init`. The token issued by
+`~/.percival/auth/verifier.json` after `nanobot auth init`. The token issued by
 `/webui/bootstrap` is short-lived and bound to the active session.
 
 ### How it works

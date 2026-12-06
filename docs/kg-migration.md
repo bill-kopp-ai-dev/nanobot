@@ -2,8 +2,8 @@
 
 **Estado:** roteiro de 2026-10-06 para cópias e preflight. Ele ainda não prova
 upgrade/rollback de bundles reais. Os metadados locais deste checkout são
-`nanobot-ai` 0.2.0, a versão de lançamento do Percival. Isso não é uma release publicada, e o nome público do
-pacote Python segue em aberto. `nanobot-ai` 0.3.5 é a distribuição herdada.
+`percival-ai` 0.2.0, a versão de lançamento do Percival. Isso não é uma release publicada
+e não cria tag. `nanobot-ai` 0.3.5 é a distribuição herdada.
 O plano F9 saiu deste checkout em 2026-10-29. A interface nativa está neste
 tree: CLI `nanobot kg` e a SPA em `/kg-interface/`.
 
@@ -127,6 +127,6 @@ tools nativas e rollback via tag `legacy-final`. `mode="mcp"` continua
 suportado para rollback, mas não há mais desenvolvimento, PRs ou
 releases nesses repos. O operador arquivará ambos no console web do
 GitHub (CM primeiro, AK em seguida); `gh auth login` não é necessário.
-Não instalar cópias novas dos MCPs legados. `nanobot-ai` não é release
-do Percival; aguardar definição do pacote próprio antes de recomendar
-upgrade público.
+Não instalar cópias novas dos MCPs legados. O metadado local é `percival-ai` 0.2.0
+e não é release publicada. `nanobot-ai` 0.3.5 continua a distribuição herdada;
+não recomendar upgrade público desse pacote como Percival.

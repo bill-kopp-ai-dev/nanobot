@@ -1,6 +1,6 @@
 # Security policy
 
-Percival is the product in this private tree. The command, the import, and the state directory still use the name `nanobot`. A report about this tree goes to Positronic Bean Labs, not to the HKUDS/nanobot maintainers.
+Percival is the product in this private tree. The command and the Python import stay `nanobot`. The default state directory is `~/.percival` (in a container, `/home/nanobot/.percival`). Local metadata is `percival-ai` 0.2.0 and is not a published release. On 2026-12-06 that default replaced the 2026-12-03 refusal of the name. Automatic copy of an existing `~/.nanobot` tree stays forbidden. Previous data remains there until an explicit operator migration. A report about this tree goes to Positronic Bean Labs, not to the HKUDS/nanobot maintainers.
 
 ## Reporting a vulnerability
 
@@ -20,19 +20,19 @@ GitHub issues are disabled on `bill-kopp-ai-dev/nanobot`. Email is the reporting
 
 ```bash
 # ✅ Best: Use environment variable references in config (never writes the key to disk)
-# In ~/.nanobot/config.json:
+# In ~/.percival/config.json:
 #   "apiKey": "${ANTHROPIC_API_KEY}"
 # Then supply the key at runtime via env var or Docker secret.
 
 # ✅ Good: Store in config file with restricted permissions
-chmod 600 ~/.nanobot/config.json
+chmod 600 ~/.percival/config.json
 
 # ❌ Bad: Hardcoding keys in code or committing them
 ```
 
 **Recommendations:**
 - **Prefer environment variable references** (`${VAR}`) in config — the config file stores the `${VAR}` placeholder, and the plaintext value only exists in memory at runtime. See [Configuration](docs/configure/configuration.md) for the fields this checkout uses.
-- When plaintext keys are stored in `~/.nanobot/config.json`, set file permissions to `0600` (`chmod 600`)
+- When plaintext keys are stored in `~/.percival/config.json`, set file permissions to `0600` (`chmod 600`)
 - Consider using an OS keyring/credential manager for production deployments
 - Rotate API keys regularly
 - Use separate API keys for development and production
@@ -85,7 +85,7 @@ Set `"tools.exec.sandbox"` to wrap every shell command in an OS sandbox. Both ba
 - Workspace directory → **read-write** (agent works normally)
 - Media directory → **read-only** (can read uploaded attachments)
 - System directories (`/usr`, `/bin`, `/lib`) → **read-only** (commands still work)
-- The workspace's parent, which holds `~/.nanobot/config.json` in the default layout → **denied**, except for explicitly exposed roots
+- The workspace's parent, which holds `~/.percival/config.json` in the default layout → **denied**, except for explicitly exposed roots
 - Unlisted paths, including `~/.ssh` in the default layout → **denied**
 
 | Backend | Value | Platform | Requires |
@@ -129,7 +129,7 @@ File operations have path traversal protection, but:
 - Consider using a firewall to restrict outbound connections if needed
 
 **WhatsApp:**
-- Keep the neonize session database under `~/.nanobot/whatsapp-auth` secure (mode 0700).
+- Keep the neonize session database under `~/.percival/whatsapp-auth` secure (mode 0700).
 - Use `nanobot channels login whatsapp --force` to remove and recreate the local session database when rotating linked devices.
 
 ### 6. Dependency Security
@@ -165,14 +165,14 @@ For production use:
 
 3. **Set Proper Permissions**
    ```bash
-   chmod 700 ~/.nanobot
-   chmod 600 ~/.nanobot/config.json
-   chmod 700 ~/.nanobot/whatsapp-auth
+   chmod 700 ~/.percival
+   chmod 600 ~/.percival/config.json
+   chmod 700 ~/.percival/whatsapp-auth
    ```
 
 4. **Enable logging**
 
-   The default gateway log is `~/.nanobot/logs/gateway.log`. Read it with `nanobot gateway logs`.
+   The default gateway log is `~/.percival/logs/gateway.log`. Read it with `nanobot gateway logs`.
 
 5. **Use Rate Limiting**
    - Configure rate limits on your API providers
@@ -202,7 +202,7 @@ For production use:
 
 - **Logs may contain sensitive information** - secure log files appropriately
 - **LLM providers see your prompts** - review their privacy policies
-- **Chat history is stored locally** - protect the `~/.nanobot` directory
+- **Chat history is stored locally** - protect the `~/.percival` directory. An unmigrated `~/.nanobot` tree still holds previous data until an explicit operator migration; protect that tree as well
 - **API keys are in plain text** - use OS keyring for production
 
 ### 10. Incident Response
@@ -215,7 +215,7 @@ If you suspect a security breach:
    nanobot gateway logs
    ```
 
-   The same text is in `~/.nanobot/logs/gateway.log` for the default gateway.
+   The same text is in `~/.percival/logs/gateway.log` for the default gateway.
 3. **Check for unexpected file modifications**
 4. **Rotate all credentials**
 5. **Update this checkout** and reinstall the editable package

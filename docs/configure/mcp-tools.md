@@ -1,6 +1,6 @@
 # How to Configure MCP Tools in Percival
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 This guide adds an MCP server to nanobot so the agent can use external tools
 through the Model Context Protocol.
@@ -8,7 +8,7 @@ through the Model Context Protocol.
 ## What you will build
 
 - a working nanobot agent
-- one MCP integration configured through Apps or `~/.nanobot/config.json`
+- one MCP integration configured through Apps or `~/.percival/config.json`
 - a restricted set of MCP tools exposed to the model
 
 ## When to use this
@@ -45,7 +45,7 @@ For local interactive setup:
 4. Save and restart when prompted.
 5. Mention the connected MCP server with `@` in the next message and ask for a small test action.
 
-For manual or deployment-managed config, add this to `~/.nanobot/config.json`:
+For manual or deployment-managed config, add this to `~/.percival/config.json`:
 
 ```json
 {

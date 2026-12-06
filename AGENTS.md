@@ -24,9 +24,12 @@ Percival is an independent project derived from HKUDS/nanobot. Development
 currently takes place in a private repository; a separate public Percival
 repository is planned after the agreed features and gates are complete. The
 I2 aligned local `nanobot-ai` metadata to 0.1.0 (committed at `0e7ff072`).
-The launch version is now 0.2.0 in that same local metadata. Neither the
-metadata nor upstream documentation constitutes a Percival release. The Python
-package name remains undecided. The proposed open distribution uses Docker/OCI
+On 2026-12-06 the local distribution became `percival-ai` 0.2.0. That metadata
+does not publish a package. The same request replaces the 2026-12-03 refusal
+of the default state name: the default directory is `~/.percival`, and in the
+container `/home/nanobot/.percival`. Automatic copy of a live `~/.nanobot` tree
+stays forbidden. Previous data remains there until an explicit operator
+migration. The proposed open distribution uses Docker/OCI
 as described below. Read the [project governance
 decision](docs/percival-governance.md) before sync, contribution, CI or
 publication work.
@@ -124,9 +127,12 @@ The Python gateway owns agent execution, sessions, tools, memory, and security p
   their settings. Unsupported mandatory isolation is rejected, not claimed as enforced.
   Render/install-service stay separate compatibility paths; never run a second gateway
   writer on the Compose instance's state.
-- I4/C2 map `~/.nanobot`, the historical `.percival` proposal and host layout
-  `/srv/pblabs/`; preserve supported internal paths until explicit migration. Never
-  rename/split state automatically or copy live config/fixture paths into templates.
+- Plan 09 (2026-12-06) changes only the default state directory to `~/.percival`
+  (container `/home/nanobot/.percival`). That request replaces the 2026-12-03
+  refusal of the default name. Automatic copy of a live `~/.nanobot` tree stays
+  forbidden. Host layout `/srv/pblabs` stays with IaC. I4 is not done. Preserve
+  supported internal paths until an explicit migration. Never rename or split
+  state automatically, and never copy live config or fixture paths into templates.
   Validate effective UID/GID, secret files, init/signals and probes for each runtime
   mode; do not invent HTTP healthchecks for CLI or stdio. Server 27.x remains the
   current broker compatibility gate; the Engine 29 override is disposable-only.

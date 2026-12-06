@@ -1,6 +1,6 @@
 # Build a WeChat AI Agent with Percival
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../../README.md). There is no published release and no public download.
 
 This guide connects nanobot to WeChat through the `weixin` channel. The channel
 uses HTTP long polling with QR-code login through the supported upstream API.
@@ -40,7 +40,7 @@ Install the optional channel dependency:
 nanobot plugins enable weixin
 ```
 
-Merge this snippet into `~/.nanobot/config.json`:
+Merge this snippet into `~/.percival/config.json`:
 
 ```json
 {

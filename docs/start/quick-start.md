@@ -49,9 +49,11 @@ The WebUI launcher creates or updates:
 
 | Path | Purpose |
 |---|---|
-| `~/.nanobot/config.json` | Provider, model, WebUI, channel, tool, and runtime settings |
-| `~/.nanobot/workspace/` | Memory, skills, automations, and generated files |
-| `~/.nanobot/sessions/<workspace-id>/` | Recent session history stored outside the workspace; the ID remains stable across workspace moves |
+| `~/.percival/config.json` | Provider, model, WebUI, channel, tool, and runtime settings |
+| `~/.percival/workspace/` | Memory, skills, automations, and generated files |
+| `~/.percival/sessions/<workspace-id>/` | Recent session history stored outside the workspace; the ID remains stable across workspace moves |
+
+These are the default paths for this checkout. An existing `~/.nanobot` tree is not opened or copied. Previous data stays there until an explicit operator migration.
 
 On SSH or a headless machine, use the terminal setup path:
 
@@ -169,7 +171,7 @@ On Windows, the managed-environment form is `& "$HOME\.nanobot\venv\Scripts\pyth
 
 ## Manual Configuration Fallback
 
-Use this only when the wizard is unavailable or you intentionally manage JSON. First run `nanobot onboard`, then merge a provider and a named model preset into `~/.nanobot/config.json`.
+Use this only when the wizard is unavailable or you intentionally manage JSON. First run `nanobot onboard`, then merge a provider and a named model preset into `~/.percival/config.json`.
 
 A generic OpenAI-compatible setup has this shape:
 

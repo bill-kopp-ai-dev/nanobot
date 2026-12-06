@@ -32,9 +32,9 @@ Restart the deployed process after editing `config.json`. Long-running processes
 
 | Runtime | Use it for | State location | Useful first command |
 |---|---|---|---|
-| Docker Compose | Repeatable container runs on Linux | Bind-mount `~/.nanobot` to `/home/nanobot/.nanobot` | `docker compose run --rm nanobot-cli agent -m "Hello!"` |
-| Docker CLI | Manual container testing on Linux | Bind-mount `~/.nanobot` to `/home/nanobot/.nanobot` | `docker run -v ~/.nanobot:/home/nanobot/.nanobot --rm nanobot status` |
-| systemd user service | Linux user-level gateway that restarts automatically | Host user's `~/.nanobot` unless you pass explicit paths | `systemctl --user status nanobot-gateway` |
+| Docker Compose | Repeatable container runs on Linux | Bind-mount `~/.percival` to `/home/nanobot/.percival` | `docker compose run --rm nanobot-cli agent -m "Hello!"` |
+| Docker CLI | Manual container testing on Linux | Bind-mount `~/.percival` to `/home/nanobot/.percival` | `docker run -v ~/.percival:/home/nanobot/.percival --rm nanobot status` |
+| systemd user service | Linux user-level gateway that restarts automatically | Host user's `~/.percival` unless you pass explicit paths | `systemctl --user status nanobot-gateway` |
 
 ## Render
 
@@ -43,9 +43,10 @@ Do not deploy Percival from the inherited Render button. That button published `
 ## Docker
 
 > [!TIP]
-> The `-v ~/.nanobot:/home/nanobot/.nanobot` flag mounts your local config directory into the container, so your config and workspace persist across container restarts.
-> The container runs as the non-root user `nanobot` (UID 1000) and reads config from `/home/nanobot/.nanobot`. Always mount your host config directory to `/home/nanobot/.nanobot`, not `/root/.nanobot`.
-> If you get **Permission denied**, fix ownership on the host first: `sudo chown -R 1000:1000 ~/.nanobot`, or pass `--user $(id -u):$(id -g)` to match your host UID. Podman users can use `--userns=keep-id` instead.
+> The `-v ~/.percival:/home/nanobot/.percival` flag mounts your local config directory into the container, so your config and workspace persist across container restarts.
+> These mounts do not read or copy an existing `~/.nanobot` tree. Previous data stays there until an explicit operator migration.
+> The container runs as the non-root user `nanobot` (UID 1000) and reads config from `/home/nanobot/.percival`. Always mount your host config directory to `/home/nanobot/.percival`, not `/root/.percival`.
+> If you get **Permission denied**, fix ownership on the host first: `sudo chown -R 1000:1000 ~/.percival`, or pass `--user $(id -u):$(id -g)` to match your host UID. Podman users can use `--userns=keep-id` instead.
 >
 > [!IMPORTANT]
 > There is no published Percival image. Build from this checkout with the included `Dockerfile`. The image target is `linux/amd64` on Debian stable slim. A local build is not a registry digest and is not a release. Do not mount API keys or bot tokens into an image you did not build from this tree.
@@ -107,7 +108,7 @@ make the venv a security boundary: UID 1000 still owns it, while an alternate UI
 only has read access. Bake dependencies for either UID and for offline operation.
 
 The Compose file pins the container user to the host user that owns the
-persistent `~/.nanobot` volume, so the bind-mounted state is writable end-to-
+persistent `~/.percival` volume, so the bind-mounted state is writable end-to-
 end without the root entrypoint having to traverse a 0700 directory it cannot
 read. The defaults match the in-image user (UID/GID 1000); if the host user
 has a different UID/GID, export them before `docker compose up`:
@@ -128,13 +129,13 @@ fixed to UID 65532, and does not run that entrypoint.
 install -d -m 0700 "$HOME/.config/percival"
 docker compose run --rm nanobot-cli onboard               # first-time setup
 docker compose run --rm nanobot-cli auth init            # set the instance password
-vim ~/.nanobot/config.json                                # add API keys
+vim ~/.percival/config.json                                # add API keys
 docker compose up -d nanobot-gateway                      # start gateway
 ```
 
 Compose publishes the WebUI and gateway ports on host loopback by default. The
 gateway listens on its container interface for Docker forwarding. WebUI
-authentication is backed by the verifier at `~/.nanobot/auth/verifier.json`,
+authentication is backed by the verifier at `~/.percival/auth/verifier.json`,
 created by `nanobot auth init`; the gateway no longer reads
 `PERCIVAL_DOCKER_GATEWAY_TOKEN_ISSUE_SECRET_FILE`. Without a verifier, the
 sign-in page can listen, but protected bootstrap and WebSocket access reject
@@ -153,7 +154,7 @@ root init to forward signals after the child becomes UID 1000. The agent child
 retains no effective capabilities. It also enables `no-new-privileges`, so the non-root process cannot regain those
 bootstrap capabilities through setuid binaries or file capabilities. Docker's default
 AppArmor/seccomp profiles remain enabled. If you explicitly set
-`"tools.exec.sandbox": "bwrap"` in `~/.nanobot/config.json`, add the bwrap
+`"tools.exec.sandbox": "bwrap"` in `~/.percival/config.json`, add the bwrap
 override file when starting containers:
 
 ```bash
@@ -180,10 +181,10 @@ docker build --build-arg NANOBOT_EXTRAS=bedrock -t nanobot .
 docker build --build-arg NANOBOT_CHANNELS=telegram,slack -t nanobot .
 
 # Initialize config (first time only)
-docker run -v ~/.nanobot:/home/nanobot/.nanobot --rm nanobot onboard
+docker run -v ~/.percival:/home/nanobot/.percival --rm nanobot onboard
 
 # Edit config on host to add API keys
-vim ~/.nanobot/config.json
+vim ~/.percival/config.json
 
 # Run gateway (connects to enabled channels, e.g. Telegram/Discord/Mochat).
 # `-p 8765:8765` exposes the WebSocket channel / WebUI alongside the gateway
@@ -192,7 +193,7 @@ docker run \
   --cap-drop ALL \
   --cap-add CHOWN --cap-add SETGID --cap-add SETUID \
   --security-opt no-new-privileges:true \
-  -v ~/.nanobot:/home/nanobot/.nanobot \
+  -v ~/.percival:/home/nanobot/.percival \
   -p 18790:18790 -p 8765:8765 \
   nanobot gateway
 
@@ -205,13 +206,13 @@ docker run \
   --security-opt no-new-privileges:true \
   --security-opt apparmor=unconfined \
   --security-opt seccomp=unconfined \
-  -v ~/.nanobot:/home/nanobot/.nanobot \
+  -v ~/.percival:/home/nanobot/.percival \
   -p 127.0.0.1:18790:18790 -p 8765:8765 \
   nanobot gateway
 
 # Or run a single command
-docker run -v ~/.nanobot:/home/nanobot/.nanobot --rm nanobot agent -m "Hello!"
-docker run -v ~/.nanobot:/home/nanobot/.nanobot --rm nanobot status
+docker run -v ~/.percival:/home/nanobot/.percival --rm nanobot agent -m "Hello!"
+docker run -v ~/.percival:/home/nanobot/.percival --rm nanobot status
 ```
 
 ## Linux Service
@@ -296,6 +297,6 @@ nanobot gateway uninstall-service --manager launchd
 
 The installer writes `~/Library/LaunchAgents/ai.nanobot.gateway.plist`, uses the
 current Python executable with `python -m nanobot gateway --foreground`, and
-writes LaunchAgent logs under `~/.nanobot/logs/`.
+writes LaunchAgent logs under `~/.percival/logs/`.
 
 > **Note:** if startup fails with "address already in use", stop the manually started `nanobot gateway` process first.

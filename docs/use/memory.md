@@ -1,6 +1,6 @@
 # Memory in Percival
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 Percival Knowledge is the memory in this checkout. It is not perfect or unlimited. This page explains the implementation: session history, compressed archives, durable knowledge files, Dream consolidation, and Git-backed memory changes.
 
@@ -67,7 +67,7 @@ This is why nanobot's memory is not just archival. It is interpretive.
 ## The Files
 
 In this page, `workspace` means the configured **agent workspace** (the default
-is `~/.nanobot/workspace/`, or the path passed with `--workspace`). Selecting a
+is `~/.percival/workspace/`, or the path passed with `--workspace`). Selecting a
 different project in the WebUI changes that chat's project context and tool
 working directory; it does not relocate the files below.
 

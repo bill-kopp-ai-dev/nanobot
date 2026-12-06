@@ -1,10 +1,10 @@
 # nanobot WebUI Source
 
-This directory contains the React/TypeScript source for the nanobot WebUI. If
-you installed `nanobot-ai` from PyPI and only want to use the bundled browser UI,
-read the user guide in [`docs/use/webui.md`](../docs/use/webui.md). You do not need
-Node.js, Bun, Vite, or anything in this directory unless you are changing the
-frontend.
+This directory contains the React/TypeScript source for the Percival WebUI.
+To use the bundled browser UI, read the user guide in
+[`docs/use/webui.md`](../docs/use/webui.md). Do not install PyPI `nanobot-ai`
+as Percival. You do not need Node.js, Bun, Vite, or anything in this directory
+unless you are changing the frontend.
 
 For the project overview, install guide, and general docs map, see the root [`README.md`](../README.md) and [`docs/README.md`](../docs/README.md).
 
@@ -61,7 +61,7 @@ The two-terminal workflow remains available when you want to manage each process
 
 ### 1. Enable the WebSocket channel
 
-In `~/.nanobot/config.json`, merge:
+In `~/.percival/config.json`, merge:
 
 ```json
 { "channels": { "websocket": { "enabled": true } } }

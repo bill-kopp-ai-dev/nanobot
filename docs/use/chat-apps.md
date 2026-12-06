@@ -1,6 +1,6 @@
 # Chat Apps
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 Connect Percival to Telegram, Discord, Slack, WeChat, Email, Mattermost, Linear, and
 other chat platforms. The command remains `nanobot`. This page is the full chat-channel reference. If you want
@@ -66,13 +66,13 @@ The sections below explain what each chat platform requires and provide manual c
 
 ## Manual Setup Pattern
 
-Most examples below are snippets to merge into `~/.nanobot/config.json`. When a snippet includes `allowFrom`, it is showing a static allowlist. For pairing-based access on supported channels, omit `allowFrom`; Slack and Mattermost also need `dm.policy` set to `"allowlist"` for DMs to issue pairing codes. Matrix does not issue a pairing code for an empty `allowFrom`. List the Matrix sender, or rely on a sender already approved in the pairing store.
+Most examples below are snippets to merge into `~/.percival/config.json`. When a snippet includes `allowFrom`, it is showing a static allowlist. For pairing-based access on supported channels, omit `allowFrom`; Slack and Mattermost also need `dm.policy` set to `"allowlist"` for DMs to issue pairing codes. Matrix does not issue a pairing code for an empty `allowFrom`. List the Matrix sender, or rely on a sender already approved in the pairing store.
 
 Every chat app uses the same shape:
 
 1. Create or prepare the bot/account in the chat platform.
 2. Copy the token, secret, QR login state, webhook URL, or account ID that platform gives you.
-3. Merge that platform's JSON snippet into `~/.nanobot/config.json`.
+3. Merge that platform's JSON snippet into `~/.percival/config.json`.
 4. Prefer pairing for DM-capable channels: omit `allowFrom`, let the first DM receive a pairing code, then approve it with `/pairing approve <code>`.
 5. For channels without pairing, such as Email, keep access narrow with `allowFrom` or the platform-specific allow list.
 6. Check that nanobot can see the configured channel:
@@ -260,7 +260,7 @@ Simply send this message to nanobot (replace `xxx@xxx` with your real email):
 Read https://raw.githubusercontent.com/HKUDS/MoChat/refs/heads/main/skills/nanobot/skill.md and register on MoChat. My Email account is xxx@xxx Bind me as your owner and DM me on MoChat.
 ```
 
-nanobot will automatically register, configure `~/.nanobot/config.json`, and connect to Mochat.
+nanobot will automatically register, configure `~/.percival/config.json`, and connect to Mochat.
 
 **2. Restart gateway**
 
@@ -275,7 +275,7 @@ That's it — nanobot handles the rest!
 <details>
 <summary>Manual configuration (advanced)</summary>
 
-If you prefer to configure manually, add the following to `~/.nanobot/config.json`:
+If you prefer to configure manually, add the following to `~/.percival/config.json`:
 
 > Keep `claw_token` private. It should only be sent in `X-Claw-Token` header to your Mochat API endpoint.
 
@@ -470,7 +470,7 @@ Optional session database path:
 {
   "channels": {
     "whatsapp": {
-      "databasePath": "~/.nanobot/whatsapp-auth/neonize.db"
+      "databasePath": "~/.percival/whatsapp-auth/neonize.db"
     }
   }
 }

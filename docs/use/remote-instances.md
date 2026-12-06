@@ -1,6 +1,6 @@
 # Connect to an existing remote Percival
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 > **Authentication cutover:** browser-proxied remote instances are temporarily
 > unavailable (`remote_auth_required`) until the local SSH proxy forwards the
@@ -231,7 +231,7 @@ and forced TTY are disabled for the fixed nanobot probe.
   be unlocked in the system SSH agent. Interactive SSH passwords are not
   collected by this UI.
 - The remote server needs `python3` and an already running nanobot WebUI with
-  a configured verifier at `~/.nanobot/auth/verifier.json` (created by
+  a configured verifier at `~/.percival/auth/verifier.json` (created by
   `nanobot auth init`). The local browser signs in over the SSH tunnel by
   typing the instance password into the login form; the probe no longer
   returns a `secret` or `token_issue_path`.
@@ -261,7 +261,7 @@ used as the name.
 | SSH port | Optional override; empty inherits SSH config (normally 22) |
 | SSH config file | Existing local config, including aliases or jump hosts |
 | Private key path | Path to an existing local key; key contents aren't uploaded |
-| nanobot config path | Server-side config, default `~/.nanobot/config.json` |
+| nanobot config path | Server-side config, default `~/.percival/config.json` |
 | nanobot service account | Optional account owning the remote config; requires existing passwordless `sudo -u` permission |
 
 For a service installation, the SSH login and nanobot owner may differ. For

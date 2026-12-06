@@ -1,8 +1,8 @@
 # Configuration
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
-Config file: `~/.nanobot/config.json`
+Config file: `~/.percival/config.json`
 
 This is the full reference. If this is your first install, start with [`quick-start.md`](../start/quick-start.md). If you are trying to choose a model or fix provider/model matching, use [`providers.md`](providers.md) first and come back here for exact fields and advanced options.
 
@@ -61,7 +61,7 @@ If the WebUI does not expose the option you need, start from the task below. Mos
 | Make the first model reply work | `providers.<name>.apiKey`, optional `providers.<name>.apiBase`, `modelPresets.<preset>`, `agents.defaults.modelPreset` | `nanobot status`, then `nanobot agent -m "Hello!"` | [Providers](#providers), [Model Presets](#model-presets) |
 | Add fallback models | `modelPresets.<fallback>`, `agents.defaults.fallbackModels` | `nanobot status`, then a normal agent run | [Model Fallbacks](#model-fallbacks) |
 | Keep secrets out of the config file | `${ENV_VAR}` placeholders inside any string value | Start nanobot from the same environment that sets the variable | [Environment Variables for Secrets](#environment-variables-for-secrets) |
-| Open the bundled WebUI | `channels.websocket.enabled`, optional `channels.websocket.port`; WebUI authentication is backed by `nanobot auth init` and the verifier file at `~/.nanobot/auth/verifier.json` (`channels.websocket.tokenIssueSecret` is preserved for back-compat read but ignored) | `nanobot webui` | [Channel Settings](#channel-settings), [WebSocket docs](../extend/websocket.md) |
+| Open the bundled WebUI | `channels.websocket.enabled`, optional `channels.websocket.port`; WebUI authentication is backed by `nanobot auth init` and the verifier file at `~/.percival/auth/verifier.json` (`channels.websocket.tokenIssueSecret` is preserved for back-compat read but ignored) | `nanobot webui` | [Channel Settings](#channel-settings), [WebSocket docs](../extend/websocket.md) |
 | Connect one chat app | `channels.<channel>.enabled`, channel credentials, optional pairing or `channels.<channel>.allowFrom` | `nanobot channels status`, then `nanobot gateway --verbose` | [Channel Settings](#channel-settings), [Chat Apps](../use/chat-apps.md) |
 | Enable voice transcription | `transcription.enabled`, `transcription.provider`, matching `providers.<name>.apiKey` | Send or upload a short voice message through a configured surface | [Transcription Settings](#transcription-settings) |
 | Enable web search or fetch | `tools.web.search.*`, `tools.web.fetch.*`, optional `tools.ssrfWhitelist` | Ask a question that requires current web information, then inspect logs if needed | [Web Tools](#web-tools), [Security](#security) |
@@ -158,7 +158,7 @@ IMAP_PASSWORD=your-password-here
 
 ```bash
 docker run --rm --env-file=./nanobot.env \
-  -v ~/.nanobot:/home/nanobot/.nanobot \
+  -v ~/.percival:/home/nanobot/.percival \
   nanobot agent -m "Hello"
 ```
 
@@ -790,7 +790,7 @@ public OAuth client and proxy contract used by
 [Grok Build](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/02-authentication.md).
 The browser flow uses a random loopback callback and PKCE. The resulting token
 is stored in the active instance's `auth/xai.json` (normally
-`~/.nanobot/auth/xai.json`), separately from Grok Build so rotating refresh
+`~/.percival/auth/xai.json`), separately from Grok Build so rotating refresh
 tokens cannot invalidate one another.
 
 To use a provider-specific proxy, merge this into `config.json` before login:
@@ -837,7 +837,7 @@ export NANOBOT_COPILOT_BASE_URL="https://copilot-api.ghe.example"
 nanobot provider login github-copilot
 ```
 
-**2. Set model** (merge into `~/.nanobot/config.json`):
+**2. Set model** (merge into `~/.percival/config.json`):
 ```json
 {
   "modelPresets": {
@@ -1180,7 +1180,7 @@ Run a local model with Ollama, then add to config:
 ollama run llama3.2
 ```
 
-**2. Add to config** (partial — merge into `~/.nanobot/config.json`):
+**2. Add to config** (partial — merge into `~/.percival/config.json`):
 ```json
 {
   "providers": {
@@ -1217,7 +1217,7 @@ ollama run llama3.2
 - Load a model (e.g., Llama, Mistral, Qwen)
 - Click "Start Server" (default port: 1234)
 
-**2. Add to config** (partial — merge into `~/.nanobot/config.json`):
+**2. Add to config** (partial — merge into `~/.percival/config.json`):
 ```json
 {
   "providers": {
@@ -1256,7 +1256,7 @@ ollama run llama3.2
 - Open Atomic Chat, download a model, and keep the app running. The local API is enabled by default.
 - Copy the model ID exposed by the local API. For example, the model ID for `Qwen 3 32B` might be `qwen3-32b`.
 
-**2. Add to config** (partial — merge into `~/.nanobot/config.json`):
+**2. Add to config** (partial — merge into `~/.percival/config.json`):
 
 ```json
 {
@@ -1339,7 +1339,7 @@ docker run -d \
   --target_device GPU
 ```
 
-**3. Add to config** (partial — merge into `~/.nanobot/config.json`):
+**3. Add to config** (partial — merge into `~/.percival/config.json`):
 
 ```json
 {
@@ -1376,7 +1376,7 @@ Run your own model with vLLM or any OpenAI-compatible server, then add to config
 vllm serve meta-llama/Llama-3.1-8B-Instruct --port 8000
 ```
 
-**2. Add to config** (partial — merge into `~/.nanobot/config.json`):
+**2. Add to config** (partial — merge into `~/.percival/config.json`):
 
 *Provider (set API key to null for local servers):*
 ```json
@@ -1608,7 +1608,7 @@ If you are adding a new transcription provider, see [`development.md`](../extend
 
 ## Channel Settings
 
-Global settings that apply to all channels. Configure under the `channels` section in `~/.nanobot/config.json`:
+Global settings that apply to all channels. Configure under the `channels` section in `~/.percival/config.json`:
 
 ```json
 {
@@ -1707,7 +1707,7 @@ When ripgrep (`rg`) is installed, nanobot automatically uses it in place of the 
 
 ## Web Tools
 
-nanobot incorporates basic tools for accessing the web. These include searching via APIs, and fetching arbitrary web pages in Markdown format. They are enabled by default, and can be configured in `~/.nanobot/config.json` under `tools.web`.
+nanobot incorporates basic tools for accessing the web. These include searching via APIs, and fetching arbitrary web pages in Markdown format. They are enabled by default, and can be configured in `~/.percival/config.json` under `tools.web`.
 
 If you want to disable them, which removes both `web_search` and `web_fetch` from the tool list sent to the LLM, set `tools.web.enable` to `false`:
 
@@ -1752,7 +1752,7 @@ HTTP/SSE MCP connections use the same process-wide proxy environment behavior as
 
 ### Web Search
 
-nanobot supports multiple web search providers. Configure in `~/.nanobot/config.json` under `tools.web.search`.
+nanobot supports multiple web search providers. Configure in `~/.percival/config.json` under `tools.web.search`.
 
 By default, web search uses `duckduckgo`, and it works out of the box without an API key.
 

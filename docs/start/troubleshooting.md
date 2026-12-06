@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 Use this page to isolate where a failure lives. Start with the smallest surface that proves the most: local CLI first, then gateway, then WebUI or chat apps.
 
@@ -89,13 +89,13 @@ python -m pip install -e .
 nanobot --version
 ```
 
-If `nanobot` is not on `PATH`, run `.venv/bin/nanobot --version`. The distribution name inside this tree is `nanobot-ai`. That name is not a published Percival package. The curl and PowerShell blocks in the quick-start page download HKUDS/nanobot from PyPI. They do not install this checkout.
+If `nanobot` is not on `PATH`, run `.venv/bin/nanobot --version`. The distribution name inside this tree is `percival-ai`. That name is local metadata, not a published Percival package, and `pip install percival-ai` is not an installer. The curl and PowerShell blocks in the quick-start page download HKUDS/nanobot from PyPI. They do not install this checkout.
 
 | Symptom | Check |
 |---|---|
 | `python: command not found` | Use `python3` from the Linux system Python, version 3.11 or newer, then create the virtual environment with that interpreter. |
 | `nanobot: command not found` | Activate `.venv`, or call `.venv/bin/nanobot`. |
-| `No module named nanobot` | The active Python is not the environment where this checkout was installed. Run `python -m pip show nanobot-ai` in that environment. |
+| `No module named nanobot` | The active Python is not the environment where this checkout was installed. Run `python -m pip show percival-ai` in that environment. That shows the local distribution. It is not a command to install from PyPI. |
 | `externally-managed-environment` | Install into the virtual environment above. Do not add `--break-system-packages`. |
 | Editable install does not pick up a new checkout | From the checkout root, run `python -m pip install -e .` again in the same virtual environment, then `nanobot --version`. |
 | WebUI or terminal UI will not start from a source install | Bun is required to run `tui/` and to rebuild `webui/`. |
@@ -105,14 +105,16 @@ If `nanobot` is not on `PATH`, run `.venv/bin/nanobot --version`. The distributi
 Default config path:
 
 ```text
-~/.nanobot/config.json
+~/.percival/config.json
 ```
 
 Default workspace path:
 
 ```text
-~/.nanobot/workspace/
+~/.percival/workspace/
 ```
+
+If an older tree exists only at `~/.nanobot`, the process does not open or copy it. Previous data stays there until an explicit operator migration.
 
 `nanobot status` reads the default config unless you pass explicit paths. Use the same `--config` and `--workspace` across status checks and runtime commands when debugging multiple instances:
 

@@ -1,6 +1,6 @@
 # Connect Percival as a Native Linear Agent
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../../README.md). There is no published release and no public download.
 
 This guide takes you from an empty Linear channel configuration to a working
 @mention or delegated issue. The recommended path uses the nanobot WebUI and a
@@ -410,11 +410,11 @@ The setup is complete when all of these checks pass:
 
 ## Manual configuration
 
-Use this path when deployment tooling manages `~/.nanobot/config.json` directly.
+Use this path when deployment tooling manages `~/.percival/config.json` directly.
 The WebUI path above is easier because it generates the Linear app definition
 and completes OAuth for you.
 
-Merge this section into `~/.nanobot/config.json`:
+Merge this section into `~/.percival/config.json`:
 
 ```json
 {

@@ -1,6 +1,6 @@
 # Percival Python SDK
 
-> **Percival.** This page describes the private Percival checkout. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.nanobot`. Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
+> **Percival.** This page describes the private Percival checkout. Local metadata is `percival-ai` 0.2.0. The command is `nanobot`, the Python import is `nanobot`, and state stays in `~/.percival` (container `/home/nanobot/.percival`). Linux is the supported platform. Install from the [project README](../../README.md). There is no published release and no public download.
 
 Use the `nanobot` package as a Python library. The SDK gives you the same agent runtime used
 by the CLI, but from code: model routing, tools, workspace access, conversation
@@ -29,8 +29,8 @@ your Python code
 
 Install Percival from this checkout with the [project README](../../README.md). The import remains `nanobot`. Do not install PyPI `nanobot-ai` as Percival. After that install, [Quick Start](../start/quick-start.md) covers the first model and reply. Skip the HKUDS installer blocks on that page.
 
-`Nanobot.from_config()` reuses your normal `~/.nanobot/config.json` and
-`~/.nanobot/workspace/`. Provider, model, tools, memory, and session behavior
+`Nanobot.from_config()` reuses your normal `~/.percival/config.json` and
+`~/.percival/workspace/`. Provider, model, tools, memory, and session behavior
 match the CLI unless you override them. For the difference between config and
 workspace, see [Concepts: Config vs Workspace](../configure/concepts.md#config-vs-workspace).
 
@@ -465,7 +465,7 @@ Create a `Nanobot` instance from a config file.
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
-| `config_path` | `str \| Path \| None` | `None` | Path to `config.json`. Defaults to `~/.nanobot/config.json`. |
+| `config_path` | `str \| Path \| None` | `None` | Path to `config.json`. Defaults to `~/.percival/config.json`. |
 | `workspace` | `str \| Path \| None` | `None` | Override the workspace directory from config. |
 | `model` | `str \| None` | `None` | Override the instance default model. |
 | `model_preset` | `str \| None` | `None` | Override the instance default model preset from `config.json`. |
