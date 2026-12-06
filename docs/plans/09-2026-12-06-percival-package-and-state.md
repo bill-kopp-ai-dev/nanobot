@@ -1,6 +1,6 @@
 # Percival 09 — Nome do pacote e diretório de estado
 
-**Plano de implementação.** As fases 0, 1, 2, 3, 4 e 5 foram executadas em 2026-12-06. O encerramento continua aberto. O operador pediu, em 2026-12-06, duas mudanças no Percival 0.2.0: o nome da distribuição Python passa a `percival-ai`, e o diretório padrão de persistência do agente passa a `~/.percival`. Este arquivo é o plano. A fase 0 não move `/home/bill/.nanobot` e não publica nada.
+**Plano de implementação.** As fases 0, 1, 2, 3, 4 e 5 e o encerramento foram executados em 2026-12-06. O operador pediu, em 2026-12-06, duas mudanças no Percival 0.2.0: o nome da distribuição Python passa a `percival-ai`, e o diretório padrão de persistência do agente passa a `~/.percival`. Este arquivo é o plano. A fase 0 não move `/home/bill/.nanobot` e não publica nada.
 
 A versão de lançamento continua `0.2.0`. O comando continua `nanobot`. O import Python continua `nanobot`. A conta Unix continua `nanobot`, UID 1000, com home `/home/nanobot`. O `USER` final do `Dockerfile` continua `root`: o entrypoint derruba o processo para `nanobot`, e o Compose fixa `1000:1000`. O que muda no container é o diretório de estado, de `/home/nanobot/.nanobot` para `/home/nanobot/.percival`. Esse caminho absoluto é o alvo do bind. O entrypoint continua a usar `$HOME` mais o nome do diretório; com a conta `nanobot`, isso é o mesmo caminho.
 
@@ -166,10 +166,18 @@ Esta fase não entra no commit de código. Ela espera uma ordem separada do oper
 
 ## Encerramento
 
-- [ ] O checkout instala como `percival-ai` 0.2.0, importa como `nanobot` e responde ao comando `nanobot`.
-- [ ] Uma instalação nova persiste em `~/.percival` e, no container, em `/home/nanobot/.percival`.
-- [ ] Nenhuma partida copia ou apaga `~/.nanobot`.
-- [ ] Nenhuma página viva oferece PyPI `nanobot-ai` ou PyPI `percival-ai` como instalação do Percival.
-- [ ] Tag, repositório público, upload e deploy continuam sem autorização.
+- [x] O checkout instala como `percival-ai` 0.2.0, importa como `nanobot` e responde ao comando `nanobot`.
+- [x] Uma instalação nova persiste em `~/.percival` e, no container, em `/home/nanobot/.percival`.
+- [x] Nenhuma partida copia ou apaga `~/.nanobot`.
+- [x] Nenhuma página viva oferece PyPI `nanobot-ai` ou PyPI `percival-ai` como instalação do Percival.
+- [x] Tag, repositório público, upload e deploy continuam sem autorização.
 
-A frase de governança que dizia que o estado permanece `~/.nanobot` foi atualizada na fase 3. A fase 5 copiou o estado vivo em 2026-12-06 e manteve a origem. O encerramento continua aberto.
+A frase de governança que dizia que o estado permanece `~/.nanobot` foi atualizada na fase 3. A fase 5 copiou o estado vivo em 2026-12-06 e manteve a origem.
+
+**Registro do encerramento, 2026-12-06.** Base `3444c2f0af73412a8e99a32941da8c5ff0a77243`. A verificação usou CPython 3.12.14 em `UV_PROJECT_ENVIRONMENT=/tmp/percival-fase4-venv`, com `uv run --no-sync`. Não é resultado de GitHub Actions. A imagem não foi construída. O venv do operador não foi reinstalado. O `.venv` de root do checkout não foi recriado. Nenhuma árvore viva foi copiada nem apagada.
+
+- Instalação. No ambiente descartável, `metadata('percival-ai')` mostrou `Name: percival-ai` e `Version: 0.2.0`. `version('percival-ai')`, `nanobot.__version__` e `distribution_name()` foram `percival-ai` / `0.2.0`. `nanobot --version` imprimiu `nanobot v0.2.0`. Os console scripts são `nanobot` e `nanobot-desktop-tui`. Não há script `percival`. `tests/test_package_version.py` passou.
+- Instalação nova. Com `HOME=/tmp/percival-encerramento-home`, `nanobot onboard` criou `~/.percival/config.json` em modo `0600` e `~/.percival/workspace`. O campo `workspace` ficou `~/.percival/workspace`. `~/.nanobot` não nasceu. Esse home temporário foi removido em seguida. No checkout, o diretório do container é `/home/nanobot/.percival`: `nanobot/product.py`, `entrypoint.sh` (`$HOME/.percival`), `Dockerfile`, `render.yaml`, `docker-compose.yml` (origem `~/.percival`, alvo e workspace da API) e os três alvos de `docker-compose.mcp-broker.yml`. A imagem que já está em execução não foi reconstruída e continua montando a origem em `/home/nanobot/.nanobot`.
+- Partida. `test_lone_nanobot_tree_is_not_read_or_moved` passou: uma leitura não abre, copia, renomeia nem apaga uma árvore só em `~/.nanobot`, e não cria `~/.percival`. `/home/bill/.nanobot` e `/home/bill/.percival` continuam presentes. O `workspace` da origem continua `~/.nanobot/workspace`.
+- Páginas. `pip install percival-ai` aparece como o que não é instalador, em `README.md`, `docs/percival-governance.md` e `docs/start/troubleshooting.md`. `nanobot-ai` nas páginas vivas é o aviso de não instalar a HKUDS como Percival, o bloco rotulado de `docs/start/quick-start.md`, a frase histórica do I2, ou a distribuição herdada `0.3.5`. `docs/iac-p0-contract-handoff.md` conserva o registro da época.
+- Publicação. Este encerramento não cria tag, repositório público, upload nem deploy. O push pedido em seguida é o da `main` privada `bill-kopp-ai-dev/nanobot`. Não é release.
