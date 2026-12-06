@@ -57,7 +57,7 @@ docker rm -f percival-mcp-f2weather percival-mcp-f2osm >/dev/null 2>&1 || true
 docker run -d --name "$GATEWAY" \
   --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
   --security-opt=no-new-privileges \
-  --mount "type=bind,src=$STATE,dst=/home/nanobot/.nanobot" \
+  --mount "type=bind,src=$STATE,dst=/home/nanobot/.percival" \
   -e PERCIVAL_BROKER_TOKEN_GID="$TOKEN_GID" \
   -e F2_WEATHER_ID="$WEATHER" -e F2_OSM_ID="$OSM" -e F2_FAIL_IMAGE_ID="$FAIL_IMAGE" \
   -e F2_WEATHER_OLD_ID="$WEATHER_OLD" -e F2_OSM_OLD_ID="$OSM_OLD" \
@@ -69,8 +69,8 @@ for _ in {1..40}; do
   sleep 0.25
 done
 [[ "$(docker inspect -f '{{.State.Running}}' "$GATEWAY")" == true ]] || { docker logs "$GATEWAY" >&2; exit 1; }
-docker exec --user 1000:1000 "$GATEWAY" python -c 'import secrets; from pathlib import Path; p=Path("/home/nanobot/.nanobot/mcp-docker/broker-token"); p.write_text(secrets.token_hex(32)); p.chmod(0o640)'
-docker exec --user 1000:1000 "$GATEWAY" python -c 'import os,stat; from pathlib import Path; s=Path("/home/nanobot/.nanobot/mcp-docker/broker-token").stat(); group=int(os.environ.get("PERCIVAL_BROKER_TOKEN_GID","65532")); mode=stat.S_IMODE(s.st_mode); print("token uid={} gid={} mode={:04o} expected_gid={} allowed={}".format(s.st_uid,s.st_gid,mode,group,s.st_uid in {os.getuid(),0} and not mode & 0o027 and (not mode & 0o040 or s.st_gid == group)))'
+docker exec --user 1000:1000 "$GATEWAY" python -c 'import secrets; from pathlib import Path; p=Path("/home/nanobot/.percival/mcp-docker/broker-token"); p.write_text(secrets.token_hex(32)); p.chmod(0o640)'
+docker exec --user 1000:1000 "$GATEWAY" python -c 'import os,stat; from pathlib import Path; s=Path("/home/nanobot/.percival/mcp-docker/broker-token").stat(); group=int(os.environ.get("PERCIVAL_BROKER_TOKEN_GID","65532")); mode=stat.S_IMODE(s.st_mode); print("token uid={} gid={} mode={:04o} expected_gid={} allowed={}".format(s.st_uid,s.st_gid,mode,group,s.st_uid in {os.getuid(),0} and not mode & 0o027 and (not mode & 0o040 or s.st_gid == group)))'
 
 BROKER_ID="$(docker run -d --name "$BROKER" \
   --network "container:$GATEWAY" --cap-drop=ALL --security-opt=no-new-privileges \

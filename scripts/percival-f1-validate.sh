@@ -34,7 +34,7 @@ start_gateway() {
   GW="$(docker run -d --pull=never --name percival-f1-gateway --label percival-f1=gateway \
     --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
     --security-opt=no-new-privileges \
-    --mount "type=bind,src=$STATE_DIR,dst=/home/nanobot/.nanobot" \
+    --mount "type=bind,src=$STATE_DIR,dst=/home/nanobot/.percival" \
     --mount "type=bind,src=$ROOT/scripts/percival_mcp_f1_driver.py,dst=/f1_driver.py,readonly" \
     -e "F1_BROKER_TOKEN=$TOKEN" -e "F1_WEATHER_ID=$IMAGE_WEATHER" -e "F1_OSM_ID=$IMAGE_OSM" \
     -e "F1_WEATHER_OLD_ID=$IMAGE_WEATHER_OLD" -e "F1_OSM_OLD_ID=$IMAGE_OSM_OLD" \

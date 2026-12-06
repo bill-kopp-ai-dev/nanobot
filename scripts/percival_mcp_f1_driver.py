@@ -20,7 +20,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-ROOT = Path("/home/nanobot/.nanobot")
+ROOT = Path("/home/nanobot/.percival")
 CONFIG = ROOT / "config.json"
 AUDIT = ROOT / "mcp-docker" / "audit.jsonl"
 BACKUPS = ROOT / "mcp-docker" / "backups"

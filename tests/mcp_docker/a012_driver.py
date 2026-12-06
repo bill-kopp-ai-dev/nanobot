@@ -14,7 +14,7 @@ from nanobot.mcp_docker.client import BrokerClient
 from nanobot.mcp_docker.service import DockerMcpService
 from nanobot.webui.settings_services import WebUISettingsConfig
 
-ROOT = Path.home() / ".nanobot"
+ROOT = Path.home() / ".percival"
 SERVER_ID = "a012fixture"
 
 

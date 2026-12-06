@@ -6,7 +6,7 @@ class D9Rehearsal(Rehearsal):  # noqa: F821
     def finish(self):
         gateway = self.env['PERCIVAL_GATEWAY_CONTAINER_NAME']
         self.compose('up', '-d', '--no-build', '--no-deps', 'percival-mcp-broker')
-        self.wait(gateway, "from pathlib import Path; from nanobot.mcp_docker.client import BrokerClient; assert BrokerClient(Path('/home/nanobot/.nanobot/mcp-docker/broker-token')).action('health','broker',{})['ready'] is True")
+        self.wait(gateway, "from pathlib import Path; from nanobot.mcp_docker.client import BrokerClient; assert BrokerClient(Path('/home/nanobot/.percival/mcp-docker/broker-token')).action('health','broker',{})['ready'] is True")
         source = (self.repo / 'tests/mcp_docker/runtime_server.py').read_text()
         dockerfile_a = f"FROM {self.args.gateway_image}\nUSER 1000:1000\nENTRYPOINT " + json.dumps(['python', '-u', '-c', source]) + '\n'
         source_b = source.replace('"pong"', '"pong-b"')
@@ -21,7 +21,7 @@ class D9Rehearsal(Rehearsal):  # noqa: F821
         before_fixture_mutation = getattr(self, 'before_fixture_mutation', None)
         if before_fixture_mutation:
             before_fixture_mutation(a_id, b_id, h_id)
-        state = '/home/nanobot/.nanobot'
+        state = '/home/nanobot/.percival'
         def mutate(action, image_id=None):
             image = f"\npayload['source']={{'type':'local-image','reference':'{image_id}'}}" if image_id else ''
             code = f"""

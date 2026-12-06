@@ -25,7 +25,7 @@ from pathlib import Path
 
 DIND = "docker:27.5.1-dind@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce"
 ROOT = Path(__file__).resolve().parents[1]
-STATE = "/home/nanobot/.nanobot"
+STATE = "/home/nanobot/.percival"
 PASSWORD = "A012-fixture-2026!"
 SERVER_ID = "a012fixture"
 

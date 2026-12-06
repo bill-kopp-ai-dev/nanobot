@@ -77,10 +77,10 @@ RUN printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian
     rm -rf /var/lib/apt/lists/*
 RUN useradd -m -s /bin/sh {FIXTURE_USER} && \\
     usermod -p 'x' {FIXTURE_USER} && \\
-    mkdir -p /home/{FIXTURE_USER}/.nanobot/auth /srv && \\
+    mkdir -p /home/{FIXTURE_USER}/.percival/auth /srv && \\
     printf '{{"channels":{{"websocket":{{"enabled":true,"port":{FIXTURE_PORT}}}}}}}' \\
-        > /home/{FIXTURE_USER}/.nanobot/config.json && \\
-    : > /home/{FIXTURE_USER}/.nanobot/auth/verifier.json && \\
+        > /home/{FIXTURE_USER}/.percival/config.json && \\
+    : > /home/{FIXTURE_USER}/.percival/auth/verifier.json && \\
     printf '{MARKER}' > /srv/marker.txt
 COPY sshd_config /etc/ssh/sshd_config
 COPY start.sh /usr/local/bin/start.sh

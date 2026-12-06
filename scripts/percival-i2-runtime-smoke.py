@@ -23,7 +23,7 @@ from pathlib import Path
 
 DIND = "docker:27.5.1-dind@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce"
 ROOT = Path(__file__).resolve().parents[1]
-STATE = "/home/nanobot/.nanobot"
+STATE = "/home/nanobot/.percival"
 PASSWORD = "Runtime-fixture-2026!"
 
 
@@ -545,7 +545,7 @@ except urllib.error.HTTPError as e:
         alternate_config["tools"]["mcpDocker"]={"schemaVersion":1}
         self.docker("run", "--rm", "-i", "--user", "1001:1001", "--entrypoint", "python",
                     "--mount", f"type=bind,src=/fixture/alternate,dst={STATE}", self.args.gateway_image,
-                    "-c", "import sys; from pathlib import Path; p=Path.home()/'.nanobot/config.json'; p.write_text(sys.stdin.read()); p.chmod(0o600)",
+                    "-c", "import sys; from pathlib import Path; p=Path.home()/'.percival/config.json'; p.write_text(sys.stdin.read()); p.chmod(0o600)",
                     input=json.dumps(alternate_config))
         self.env.update({"NANOBOT_UID":"1001", "NANOBOT_GID":"1001",
                          "PERCIVAL_STATE_HOST_PATH":"/fixture/alternate",

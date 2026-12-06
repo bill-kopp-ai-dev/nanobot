@@ -77,7 +77,7 @@ from nanobot.config.loader import load_config
 from nanobot.mcp_docker.client import BrokerClient
 from nanobot.mcp_docker.service import DockerMcpService
 from nanobot.webui.settings_services import WebUISettingsConfig
-root=Path('/home/nanobot/.nanobot')
+root=Path('/home/nanobot/.percival')
 service=DockerMcpService(WebUISettingsConfig(root/'config.json'),BrokerClient(root/'mcp-docker/broker-token'))
 snapshot=service.list()
 section=load_config(root/'config.json').tools.mcp_docker
@@ -119,7 +119,7 @@ import hashlib, json
 from pathlib import Path
 from nanobot.agent.skills import SkillsLoader
 from nanobot.config.loader import load_config
-root=Path('/home/nanobot/.nanobot')
+root=Path('/home/nanobot/.percival')
 config=load_config(root/'config.json')
 loader=SkillsLoader(Path('/tmp/d11-agent-workspace'), disabled_skills=set(config.agents.defaults.disabled_skills or []))
 all_entries=loader.list_skills(filter_unavailable=False)

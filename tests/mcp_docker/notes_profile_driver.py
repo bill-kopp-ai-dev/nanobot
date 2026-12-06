@@ -13,7 +13,7 @@ from nanobot.mcp_docker.client import BrokerClient, BrokerRejectedError
 from nanobot.mcp_docker.service import DockerMcpService
 from nanobot.webui.settings_services import WebUISettingsConfig
 
-ROOT = Path.home() / ".nanobot"
+ROOT = Path.home() / ".percival"
 SERVER_ID = "notesmanaged"
 VAULT_HOST_PATH = "/notes-profile-scratch/notes-vault"
 NOTE_PATH = "stage2-notes-fixture.md"

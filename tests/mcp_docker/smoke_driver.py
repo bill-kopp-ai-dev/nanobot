@@ -16,7 +16,7 @@ from nanobot.mcp_docker.client import BrokerClient, BrokerRejectedError, BrokerU
 from nanobot.mcp_docker.service import DockerMcpService, DomainError
 from nanobot.webui.settings_services import WebUISettingsConfig
 
-ROOT = Path.home() / ".nanobot"
+ROOT = Path.home() / ".percival"
 BROKER = BrokerClient(ROOT / "mcp-docker" / "broker-token")
 DOMAIN = DockerMcpService(WebUISettingsConfig(ROOT / "config.json"), BROKER)
 

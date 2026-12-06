@@ -54,7 +54,7 @@ DISALLOWED_MOUNT_PATHS = (
     "/var/lib/docker",
     "/etc/docker",
     "/root/.percival",
-    "/home/nanobot/.nanobot",
+    "/home/nanobot/.percival",
     "/var/run/docker.sock",
     "/run/docker.sock",
 )
