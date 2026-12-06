@@ -169,7 +169,7 @@ COPY render-config.json ./
 
 # Create the non-root user and hand ownership of the writable virtualenv to it.
 RUN useradd -m -u 1000 -s /bin/bash nanobot && \
-    mkdir -p /home/nanobot/.nanobot && \
+    mkdir -p /home/nanobot/.percival && \
     chmod 755 /home/nanobot && \
     chmod -R a+rX /app/nanobot /app/scripts /app/channel-locks /app/.venv && \
     chmod a+r /app/pyproject.toml /app/uv.lock && \

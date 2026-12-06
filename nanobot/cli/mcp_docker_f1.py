@@ -14,6 +14,7 @@ from typing import Any, cast
 
 import typer
 
+from nanobot.product import state_dir
 from nanobot.utils.helpers import _write_text_atomic  # pyright: ignore[reportPrivateUsage]
 
 app = typer.Typer(help="MCP Docker administration and restoration")
@@ -91,7 +92,7 @@ def restore_f1(
     try:
         if os.environ.get("PERCIVAL_F1_DISPOSABLE") != "1":
             raise ValueError("restore is available only in the F1 disposable environment")
-        root = Path.home() / ".nanobot"
+        root = state_dir()
         if config.is_symlink() or config.resolve() != (root / "config.json").resolve() or not config.is_file():
             raise ValueError("config must be the disposable gateway config.json")
         data = _object(json.loads(config.read_text()), "config")

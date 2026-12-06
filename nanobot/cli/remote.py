@@ -185,12 +185,18 @@ def pair(
         invitation = read_request(request)
         host_key = " ".join(Path("/etc/ssh/ssh_host_ed25519_key.pub").read_text().split()[:2])
         if config is None:
+            from nanobot.product import default_config_path
             from nanobot.webui.remote_discovery import (
                 _LOCATE,  # pyright: ignore[reportPrivateUsage]
                 RemoteInspection,
             )
 
-            result = subprocess.run([sys.executable, "-c", _LOCATE, str(Path.home() / ".nanobot/config.json")], capture_output=True, text=True, timeout=8)
+            result = subprocess.run(
+                [sys.executable, "-c", _LOCATE, str(default_config_path())],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
             records = [line.partition("NANOBOT_REMOTE:")[2] for line in result.stdout.splitlines() if "NANOBOT_REMOTE:" in line]
             candidates = RemoteInspection.model_validate_json(records[-1]).candidates if records else []
             if len(candidates) == 1:

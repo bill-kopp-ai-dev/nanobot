@@ -32,6 +32,7 @@ from nanobot.process_runtime import (
     process_identity_record,
     process_is_running,
 )
+from nanobot.product import default_config_path
 
 GatewayStartOptions = ProcessStartOptions
 
@@ -67,7 +68,7 @@ def _gateway_health_ready(host: str, port: int, *, timeout_s: float = 0.4) -> bo
 
 
 def _default_config_path() -> Path:
-    return (Path.home() / ".nanobot" / "config.json").resolve(strict=False)
+    return default_config_path().resolve(strict=False)
 
 
 @dataclass(frozen=True)

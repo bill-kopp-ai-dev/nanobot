@@ -1,5 +1,5 @@
 #!/bin/sh
-dir="$HOME/.nanobot"
+dir="$HOME/.percival"
 
 # Render deploy path (see render.yaml + render-config.json). Gated on Render's
 # automatic RENDER=true env var so local Docker/podman usage is unaffected.
@@ -62,7 +62,7 @@ if [ -d "$dir" ] && [ ! -w "$dir" ]; then
 Error: $dir is not writable (owned by UID $owner_uid, running as UID $(id -u)).
 
 Fix (pick one):
-  Host:   sudo chown -R 1000:1000 ~/.nanobot
+  Host:   sudo chown -R 1000:1000 ~/.percival
   Docker: docker run --user \$(id -u):\$(id -g) ...
   Podman: podman run --userns=keep-id ...
 EOF

@@ -40,6 +40,7 @@ from nanobot.mcp_docker.resource_policy import (
     SpawnResourcePolicy,
     load_spawn_resource_policy,
 )
+from nanobot.product import CONTAINER_STATE_DIR
 
 DOCKER = "/usr/bin/docker"
 PROTOCOL = "2025-03-26"
@@ -197,7 +198,7 @@ def ready() -> MountPolicy:
         if not isinstance(mounts, list):
             raise ValueError("gateway state mount unavailable")
         sources = [cast(dict[str, object], m).get("Source") for m in cast(list[object], mounts)
-                   if isinstance(m, dict) and cast(dict[str, object], m).get("Destination") == "/home/nanobot/.nanobot"
+                   if isinstance(m, dict) and cast(dict[str, object], m).get("Destination") == CONTAINER_STATE_DIR
                    and cast(dict[str, object], m).get("Type") == "bind"]
         if len(sources) != 1 or sources[0] != state_root:
             raise ValueError("gateway state mount does not match host inventory")

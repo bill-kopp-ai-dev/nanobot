@@ -171,7 +171,7 @@ def test_paths_use_stable_instance_suffix_for_custom_selectors(tmp_path):
 
 
 def test_default_instance_preserves_released_gateway_paths() -> None:
-    config_path = Path.home() / ".nanobot" / "config.json"
+    config_path = Path.home() / ".percival" / "config.json"
 
     instance = GatewayInstance.resolve(config_path=config_path)
 

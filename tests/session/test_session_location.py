@@ -127,7 +127,7 @@ def test_sessions_follow_active_custom_config_data_root(
 
     assert manager.sessions_dir.parent == custom_instance / "sessions"
     assert manager._get_session_path(session.key).exists()
-    assert not (default_home / ".nanobot" / "sessions").exists()
+    assert not (default_home / ".percival" / "sessions").exists()
 
 
 def test_session_root_inside_workspace_fails_closed(tmp_path: Path) -> None:

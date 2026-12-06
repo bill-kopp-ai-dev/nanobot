@@ -16,10 +16,11 @@ import stat
 import struct
 import tarfile
 import tempfile
-import tomllib
 import zipfile
 from email.parser import BytesParser
 from pathlib import Path, PurePosixPath
+
+from nanobot.product import project_identity, wheel_file_stem
 
 ROOT = Path(__file__).resolve().parents[1]
 # Minimums verified against BOTH the Bun executable and its embedded OpenTUI library.
@@ -145,8 +146,10 @@ def _verify_architecture(binary: bytes, target: str) -> None:
         raise ValueError(f"TUI executable architecture does not match {target}")
 
 
-def _base_files(wheel: Path, version: str) -> tuple[dict[str, bytes], dict[str, int], str]:
-    prefix = f"nanobot_ai-{version}"
+def _base_files(
+    wheel: Path, version: str, distribution: str,
+) -> tuple[dict[str, bytes], dict[str, int], str]:
+    prefix = f"{wheel_file_stem(distribution)}-{version}"
     if wheel.name != f"{prefix}-py3-none-any.whl":
         raise ValueError(f"Expected the candidate's universal wheel ({version})")
     info_dir = f"{prefix}.dist-info"
@@ -164,7 +167,7 @@ def _base_files(wheel: Path, version: str) -> tuple[dict[str, bytes], dict[str, 
         modes = {name: archive.getinfo(name).external_attr >> 16 for name in files}
     metadata = BytesParser().parsebytes(files[f"{info_dir}/METADATA"])
     wheel_metadata = BytesParser().parsebytes(files[f"{info_dir}/WHEEL"])
-    if (metadata["Name"] != "nanobot-ai" or metadata["Version"] != version
+    if (metadata["Name"] != distribution or metadata["Version"] != version
             or wheel_metadata["Root-Is-Purelib"] != "true"
             or wheel_metadata.get_all("Tag") != ["py3-none-any"]):
         raise ValueError("Base wheel metadata does not match the candidate")
@@ -182,12 +185,12 @@ def _base_files(wheel: Path, version: str) -> tuple[dict[str, bytes], dict[str, 
 def build_wheel(wheel: Path, tui_dir: Path, out_dir: Path, target: str, *,
                 root: Path = ROOT) -> Path:
     """Fail closed on stale sources, damaged archives, or existing output files."""
-    version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+    distribution, version = project_identity(root)
     tag = f"py3-none-{PLATFORMS[target]}"
-    output = out_dir / f"nanobot_ai-{version}-{tag}.whl"
+    output = out_dir / f"{wheel_file_stem(distribution)}-{version}-{tag}.whl"
     if output.exists():
         raise FileExistsError(output)
-    files, modes, info_dir = _base_files(wheel, version)
+    files, modes, info_dir = _base_files(wheel, version, distribution)
     asset = f"nanobot-tui-{target}" + (".exe" if target.startswith("win32-") else "")
     archive = tui_dir / f"{asset}.zip"
     raw = archive.read_bytes()

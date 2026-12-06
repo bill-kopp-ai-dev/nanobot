@@ -9,7 +9,7 @@ services:
       # daemon create the state directory with root ownership.
       - type: bind
         source: ${PERCIVAL_STATE_HOST_PATH:?Set absolute persisted host state path}
-        target: /home/nanobot/.nanobot
+        target: /home/nanobot/.percival
         bind:
           create_host_path: false
     environment:
@@ -20,7 +20,7 @@ services:
     volumes:
       - type: bind
         source: ${PERCIVAL_STATE_HOST_PATH:?Set absolute persisted host state path}
-        target: /home/nanobot/.nanobot
+        target: /home/nanobot/.percival
         bind:
           create_host_path: false
     environment:
@@ -30,7 +30,7 @@ services:
     volumes:
       - type: bind
         source: ${PERCIVAL_STATE_HOST_PATH:?Set absolute persisted host state path}
-        target: /home/nanobot/.nanobot
+        target: /home/nanobot/.percival
         bind:
           create_host_path: false
     environment:

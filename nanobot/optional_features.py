@@ -31,6 +31,7 @@ from nanobot.channels.contracts import (
 )
 from nanobot.channels.registry import channel_default_enabled
 from nanobot.config.schema import Config
+from nanobot.product import distribution_name
 
 
 class OptionalFeatureError(Exception):
@@ -78,9 +79,10 @@ def optional_dependency_groups_from_metadata() -> dict[str, list[str] | None]:
     from importlib.metadata import metadata, requires
 
     try:
-        extras = metadata("nanobot-ai").get_all("Provides-Extra") or []
-        raw_requirements = requires("nanobot-ai") or []
-    except PackageNotFoundError:
+        name = distribution_name()
+        extras = metadata(name).get_all("Provides-Extra") or []
+        raw_requirements = requires(name) or []
+    except (PackageNotFoundError, FileNotFoundError, ValueError, OSError):
         return {}
     groups: dict[str, list[str] | None] = {name: [] for name in extras if name != "dev"}
     for raw in raw_requirements:
@@ -130,7 +132,7 @@ def install_args_for_extra(
         if install_args:
             return install_args, f"{extra} support"
         return [], f"{extra} support"
-    target = f"nanobot-ai[{extra}]"
+    target = f"{distribution_name()}[{extra}]"
     return [target], f'"{target}"'
 
 

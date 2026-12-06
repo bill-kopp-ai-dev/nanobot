@@ -11,6 +11,7 @@ from nanobot.config.paths import (
     get_workspace_path,
     is_default_workspace,
 )
+from nanobot.product import STATE_DIR_NAME
 
 
 def test_runtime_dirs_follow_config_path(monkeypatch, tmp_path: Path) -> None:
@@ -31,17 +32,22 @@ def test_media_dir_supports_channel_namespace(monkeypatch, tmp_path: Path) -> No
     assert get_media_dir("telegram") == config_file.parent / "media" / "telegram"
 
 
+def test_instance_state_directory_is_percival() -> None:
+    assert STATE_DIR_NAME == ".percival"
+
+
 def test_shared_and_legacy_paths_remain_global() -> None:
-    assert get_cli_history_path() == Path.home() / ".nanobot" / "history" / "cli_history"
-    assert get_legacy_sessions_dir() == Path.home() / ".nanobot" / "sessions"
+    assert get_cli_history_path() == Path.home() / STATE_DIR_NAME / "history" / "cli_history"
+    assert get_legacy_sessions_dir() == Path.home() / STATE_DIR_NAME / "sessions"
 
 
-def test_workspace_path_is_explicitly_resolved() -> None:
-    assert get_workspace_path() == Path.home() / ".nanobot" / "workspace"
-    assert get_workspace_path("~/custom-workspace") == Path.home() / "custom-workspace"
+def test_workspace_path_is_explicitly_resolved(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert get_workspace_path() == tmp_path / STATE_DIR_NAME / "workspace"
+    assert get_workspace_path("~/custom-workspace") == tmp_path / "custom-workspace"
 
 
 def test_is_default_workspace_distinguishes_default_and_custom_paths() -> None:
     assert is_default_workspace(None) is True
-    assert is_default_workspace(Path.home() / ".nanobot" / "workspace") is True
+    assert is_default_workspace(Path.home() / STATE_DIR_NAME / "workspace") is True
     assert is_default_workspace("~/custom-workspace") is False

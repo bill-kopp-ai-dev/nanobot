@@ -46,7 +46,7 @@ def test_default_config_found_without_reading_contents(tmp_path, monkeypatch, ca
 
 @pytest.mark.skipif(sys.platform == "win32", reason="systemd account discovery targets Unix servers")
 def test_service_account_and_private_path_are_offered_without_sudo(tmp_path, monkeypatch, capsys):
-    path = tmp_path / ".nanobot/config.json"
+    path = tmp_path / ".percival/config.json"
     original_stat = Path.stat
 
     def stat(self, *args, **kwargs):

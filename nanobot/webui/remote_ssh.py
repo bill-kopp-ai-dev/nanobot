@@ -20,6 +20,7 @@ from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from nanobot.product import default_config_display
 from nanobot.webui.remote_mux import SSHMaster
 
 _BRIDGE_READY = b"NANOBOT_REMOTE_BRIDGE_2\n"
@@ -37,7 +38,7 @@ class RemoteProfile(BaseModel):
     port: int | None = Field(default=None, ge=1, le=65535)
     ssh_config: str = Field(default="", max_length=2048)
     identity_file: str = Field(default="", max_length=2048)
-    config_path: str = Field(default="~/.nanobot/config.json", min_length=1, max_length=2048)
+    config_path: str = Field(default=default_config_display(), min_length=1, max_length=2048)
     runtime_user: str = Field(default="", max_length=64, pattern=r"^([a-zA-Z_][a-zA-Z0-9_-]*)?$")
 
     @field_validator("ssh_config", "identity_file", "config_path")

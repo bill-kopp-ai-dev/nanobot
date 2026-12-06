@@ -1,5 +1,5 @@
 x-common-config: &common-config
-  # Run as the host user that owns ~/.nanobot so the bind-mounted persistent
+  # Run as the host user that owns ~/.percival so the bind-mounted persistent
   # state is writable end-to-end. Override with `NANOBOT_UID`/`NANOBOT_GID`
   # when the host user has a non-default UID/GID, e.g.:
   #   NANOBOT_UID=$(id -u) NANOBOT_GID=$(id -g) docker compose up -d
@@ -20,10 +20,10 @@ x-common-config: &common-config
     # Long form with `create_host_path: false`: a missing state directory
     # must fail loudly at `up` time instead of being created by the daemon
     # with root ownership. Prepare it first:
-    #   mkdir -p ~/.nanobot && chown "$(id -u):$(id -g)" ~/.nanobot
+    #   mkdir -p ~/.percival && chown "$(id -u):$(id -g)" ~/.percival
     - type: bind
-      source: ~/.nanobot
-      target: /home/nanobot/.nanobot
+      source: ~/.percival
+      target: /home/nanobot/.percival
       bind:
         create_host_path: false
   # Read-only root filesystem. Everything the agent writes goes to the
@@ -84,7 +84,7 @@ services:
     # Alternate runtime, not a second writer started beside the gateway by default.
     profiles: [api]
     command:
-      ["serve", "--host", "0.0.0.0", "-w", "/home/nanobot/.nanobot/api-workspace"]
+      ["serve", "--host", "0.0.0.0", "-w", "/home/nanobot/.percival/api-workspace"]
     init: true
     stop_grace_period: 60s
     # The API reads its mandatory bearer key from config.json. Do not create a

@@ -1608,7 +1608,7 @@ class SessionManager:
         return self._jsonl_store.get_legacy_lossy_path(key)
 
     def _get_legacy_session_path(self, key: str) -> Path:
-        """Legacy global session path (~/.nanobot/sessions/)."""
+        """Legacy global session path (~/.percival/sessions/)."""
         return self._jsonl_store.get_legacy_session_path(key)
 
     @contextmanager

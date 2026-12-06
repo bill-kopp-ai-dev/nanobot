@@ -17,6 +17,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
+from nanobot.product import STATE_DIR_NAME
+
 OCI_LABELS = frozenset({
     "org.opencontainers.image.title",
     "org.opencontainers.image.description",
@@ -244,7 +246,7 @@ def collect_inventory(*, docker_bin: str = "docker", projects_root: Path | None 
     projects_root = projects_root or Path.home() / "Projects"
     home = home or Path.home()
     config_paths = [
-        home / ".nanobot" / "config.json",
+        home / STATE_DIR_NAME / "config.json",
         home / ".positronic" / "mcp" / "registry.json",
         home / ".config" / "opencode" / "opencode.json",
     ]

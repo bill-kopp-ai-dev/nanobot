@@ -5,8 +5,9 @@ nanobot - A lightweight AI agent framework
 import tomllib
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+from nanobot.product import distribution_name, project_version
 
 if TYPE_CHECKING:
     from .agent.tools.context import RequestContext
@@ -35,21 +36,12 @@ if TYPE_CHECKING:
     from .runtime_context import RuntimeContextBlock, RuntimeContextProvider
 
 
-def _read_pyproject_version() -> str | None:
-    """Read the source-tree version when package metadata is unavailable."""
-    pyproject = Path(__file__).resolve().parent.parent / "pyproject.toml"
-    if not pyproject.exists():
-        return None
-    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-    return data.get("project", {}).get("version")
-
-
 def _resolve_version() -> str:
     try:
-        return _pkg_version("nanobot-ai")
-    except PackageNotFoundError:
+        return _pkg_version(distribution_name())
+    except (PackageNotFoundError, FileNotFoundError, ValueError, OSError, tomllib.TOMLDecodeError):
         # Source checkouts often import nanobot without installed dist-info.
-        return _read_pyproject_version() or "0.2.0"
+        return project_version() or "0.2.0"
 
 
 __version__ = _resolve_version()

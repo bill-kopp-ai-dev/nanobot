@@ -23,7 +23,7 @@ import "./remote-layout.css";
 
 const emptyProfile = (): Omit<RemoteProfile, "id" | "connected"> => ({
   name: "", host: "", port: null, ssh_config: "", identity_file: "",
-  config_path: "~/.nanobot/config.json", runtime_user: "",
+  config_path: "~/.percival/config.json", runtime_user: "",
 });
 
 /** The page is a server directory. Add/edit/first-use verification share one dialog. */

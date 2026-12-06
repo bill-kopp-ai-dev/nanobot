@@ -13,7 +13,7 @@ services:
     # the entrypoint path is reinjected as an argument and nanobot fails with
     # "No such command /usr/local/bin/entrypoint.sh". When RENDER=true the
     # entrypoint initializes render-config.json on the mounted disk at
-    # $HOME/.nanobot/config.json (so the runtime data_dir lands on the persistent
+    # $HOME/.percival/config.json (so the runtime data_dir lands on the persistent
     # disk), chowns the root-owned mount, drops to the non-root nanobot user, and
     # appends the --config flag itself.
     dockerCommand: gateway
@@ -44,5 +44,5 @@ services:
     # (they are unavailable on Render's free tier).
     disk:
       name: nanobot-data
-      mountPath: /home/nanobot/.nanobot
+      mountPath: /home/nanobot/.percival
       sizeGB: 1

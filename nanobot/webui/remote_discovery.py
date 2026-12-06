@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from nanobot.product import STATE_DIR_NAME
 from nanobot.webui.remote_ssh import RemoteError, RemoteProfile, run_check
 
 _LOCATE = r'''
@@ -93,13 +94,13 @@ try:
                 else:
                     path = pathlib.Path(fields.get("WorkingDirectory") or str(home)) / config
             else:
-                path = home / ".nanobot/config.json"
+                path = home / "__STATE_DIR__/config.json"
             add(path, user, service)
 except (OSError, subprocess.TimeoutExpired):
     incomplete = True
 
 print("\n\x1eNANOBOT_REMOTE:" + json.dumps({"hostname": socket.gethostname(), "candidates": candidates, "incomplete": incomplete}))
-'''
+'''.replace("__STATE_DIR__", STATE_DIR_NAME)
 
 
 class RemoteLocation(BaseModel):

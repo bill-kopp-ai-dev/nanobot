@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from nanobot.gateway import GatewayStartOptions, build_gateway_command
+from nanobot.product import STATE_DIR_NAME
 
 ServiceManagerKind = Literal["auto", "systemd", "launchd"]
 
@@ -135,8 +136,8 @@ class GatewayServiceInstaller:
         label = _launchd_label(options.name)
         path = self.home / "Library" / "LaunchAgents" / f"{label}.plist"
         log_stem = _safe_service_name(options.name)
-        stdout_path = self.home / ".nanobot" / "logs" / f"{log_stem}.launchd.log"
-        stderr_path = self.home / ".nanobot" / "logs" / f"{log_stem}.launchd.err.log"
+        stdout_path = self.home / STATE_DIR_NAME / "logs" / f"{log_stem}.launchd.log"
+        stderr_path = self.home / STATE_DIR_NAME / "logs" / f"{log_stem}.launchd.err.log"
         payload = {
             "Label": label,
             "ProgramArguments": build_gateway_command(options.python_executable, options.start),
