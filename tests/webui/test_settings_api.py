@@ -1918,7 +1918,7 @@ def test_oauth_login_reports_missing_oauth_cli_kit(
 
     assert str(exc.value) == (
         "This nanobot installation is missing the required oauth-cli-kit package. "
-        "Reinstall or upgrade nanobot-ai using the same installation method."
+        "Reinstall this checkout using the same installation method."
     )
 
 

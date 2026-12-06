@@ -495,18 +495,20 @@ async def test_settings_get_mutation_route_is_method_not_allowed() -> None:
 @pytest.mark.parametrize(
     ("update_info", "expected"),
     [
+        # check_for_update returns None until a Percival release exists.
         (None, {"updateAvailable": None}),
+        # The route still forwards a payload. This stub is not a PyPI lookup.
         (
             {
                 "currentVersion": "1.2.0",
                 "latestVersion": "1.3.0",
-                "pypiUrl": "https://pypi.org/project/nanobot-ai/",
+                "pypiUrl": "https://example.invalid/not-a-percival-release",
             },
             {
                 "updateAvailable": {
                     "currentVersion": "1.2.0",
                     "latestVersion": "1.3.0",
-                    "pypiUrl": "https://pypi.org/project/nanobot-ai/",
+                    "pypiUrl": "https://example.invalid/not-a-percival-release",
                 }
             },
         ),

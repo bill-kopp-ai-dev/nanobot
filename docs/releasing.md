@@ -107,7 +107,7 @@ From the exact release checkout, after `uv build` and the native archive checks:
 
 ```bash
 uv run python -m scripts.build_tui_wheels \
-  --wheel <intermediates>/nanobot_ai-X.Y.Z-py3-none-any.whl \
+  --wheel <intermediates>/percival_ai-X.Y.Z-py3-none-any.whl \
   --tui-dir <verified-tui-archives> \
   --out-dir <final-wheels>
 ```
@@ -150,7 +150,7 @@ public repository history, credentials/data, licenses and provenance first.
 5. Make the GitHub Release and all TUI attachments publicly available. Verify their public
    downloads for fallback/source-built installations. Supported platform-wheel installs do not
    need these downloads to start the TUI.
-6. Upload only the checked `nanobot_ai-X.Y.Z.tar.gz` and the five final platform wheels
+6. Upload only the checked `percival_ai-X.Y.Z.tar.gz` and the five final platform wheels
    to PyPI. Do not upload the intermediate universal wheel or stale files from a shared `dist/` directory. This repository has no
    automatic PyPI publication workflow.
 7. Verify installation from PyPI, bundled WebUI startup, and bundled TUI startup without downloads in

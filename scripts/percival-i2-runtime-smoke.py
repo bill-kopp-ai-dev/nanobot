@@ -195,10 +195,9 @@ services:
             self.docker("run", "--rm", "--network", "none", "--user", f"{uid}:{uid}",
                         "--entrypoint", "python", image, "-c",
                         "import neonize,segno,nanobot; from importlib.metadata import version; "
-                        "from nanobot.product import distribution_name; "
                         f"import os; assert os.access('/app/.venv',os.W_OK) is {uid == 1000}; "
                         "assert not os.access('/app/nanobot',os.W_OK); "
-                        "assert nanobot.__version__ == version(distribution_name()) == '0.2.0'")
+                        "assert nanobot.__version__ == version('percival-ai') == '0.2.0'")
         self.record("inherited root assertion reproduced; installed metadata/channels offline at UID 1000/1001")
         self.docker("run", "--rm", "--user", "0:0", "--entrypoint", "sh",
                     "--mount", "type=bind,src=/fixture,dst=/fixture", image, "-c",

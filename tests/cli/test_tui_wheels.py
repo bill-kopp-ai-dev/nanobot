@@ -8,7 +8,6 @@ import runpy
 import stat
 import struct
 import tarfile
-import tomllib
 import zipfile
 from email.parser import BytesParser
 from types import SimpleNamespace
@@ -16,16 +15,21 @@ from types import SimpleNamespace
 import pytest
 
 from nanobot.cli import tui_launcher
+from nanobot.product import project_identity, wheel_file_stem
 from scripts import build_tui_wheels as packager
 
 
 @pytest.fixture
 def candidate(tmp_path):
-    version = tomllib.loads((packager.ROOT / "pyproject.toml").read_text())["project"]["version"]
-    info = f"nanobot_ai-{version}.dist-info"
+    distribution, version = project_identity(packager.ROOT)
+    stem = wheel_file_stem(distribution)
+    assert (distribution, stem) == ("percival-ai", "percival_ai")
+    info = f"{stem}-{version}.dist-info"
     files = {
         "nanobot/__init__.py": f"__version__ = '{version}'\n".encode(),
-        f"{info}/METADATA": f"Metadata-Version: 2.4\nName: nanobot-ai\nVersion: {version}\n".encode(),
+        f"{info}/METADATA": (
+            f"Metadata-Version: 2.4\nName: {distribution}\nVersion: {version}\n".encode()
+        ),
         f"{info}/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
     }
     record = io.StringIO(newline="")
@@ -34,7 +38,7 @@ def candidate(tmp_path):
         writer.writerow((name, packager._digest(content), len(content)))
     writer.writerow((f"{info}/RECORD", "", ""))
     files[f"{info}/RECORD"] = record.getvalue().encode()
-    wheel = tmp_path / f"nanobot_ai-{version}-py3-none-any.whl"
+    wheel = tmp_path / f"{stem}-{version}-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
         for name, content in files.items():
             archive.writestr(name, content)
