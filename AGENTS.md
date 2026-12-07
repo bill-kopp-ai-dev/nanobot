@@ -139,8 +139,11 @@ The Python gateway owns agent execution, sessions, tools, memory, and security p
 - Desired state is `deployment.yaml`; external deployment tooling writes
   `deployment.lock` atomically after verified acquisition/start/readiness/persistence.
   The MCP Manager exports `capabilities.lock` from canonical `tools.mcpDocker` state;
-  IaC/WUD must not write it or introduce a second registry. These exports remain
-  planned work, contain no secrets, and must not be advertised as implemented.
+  IaC/WUD must not write it or introduce a second registry. The IaC
+  `deployment.lock` remains planned. The manager already exports
+  a redacted `capabilities.lock` from configuration; observed runtime status
+  and public catalog qualification remain pending. See the
+  [manager contract](docs/mcp-manager-contract.md#capabilitieslock).
 - Publishing a release never silently updates a host. Classify runtime-only versus
   migration-bearing changes; preserve compatible image/config/auth/data backups and
   rehearse restore. Image rollback does not undo data migration. Existing vulnerability

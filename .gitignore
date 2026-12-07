@@ -124,3 +124,7 @@ exp/
 bridge/node_modules/
 webui/.verify-*
 .playwright-cli/
+
+# Tool state directories
+.positronic/
+.obsidian/
