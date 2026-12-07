@@ -1,6 +1,6 @@
 # Percival 01 — TLS do Codex e validação de rede
 
-**Revisão 3 · Proposto · Sequência 01 de 05.** Base Percival `f8a3af76`. O código de runtime continua o de `a78afed5`, analisado no relatório; `d30bc50b` e `f8a3af76` só alteram documentação. A revisão upstream cobriu as tags v0.4.0–v0.4.2 e a ponta pública `02e04a6c` como referência para correções posteriores. [Relatório, item 1](../reports/2026-11-30-nanobot-upstream-release-review.md#1-tls-do-codex-e-validação-de-rede) · [Releases HKUDS](https://github.com/HKUDS/nanobot/releases) · [Ponta revisada](https://github.com/HKUDS/nanobot/commit/02e04a6cfd75ad305c0a0a6b72b0c90b27659bb5).
+**Revisão 3 · Fechado · Sequência 01 de 05.** Base Percival `f8a3af76`. Encerrado em `bdc9f9d4` com verificação local. O código de runtime continua o de `a78afed5`, analisado no relatório; `d30bc50b` e `f8a3af76` só alteram documentação. A revisão upstream cobriu as tags v0.4.0–v0.4.2 e a ponta pública `02e04a6c` como referência para correções posteriores. [Relatório, item 1](../reports/2026-11-30-nanobot-upstream-release-review.md#1-tls-do-codex-e-validação-de-rede) · [Releases HKUDS](https://github.com/HKUDS/nanobot/releases) · [Ponta revisada](https://github.com/HKUDS/nanobot/commit/02e04a6cfd75ad305c0a0a6b72b0c90b27659bb5).
 
 > **Comentário de execução.** Por decisão de Bill Kopp, fazer as atualizações desta campanha diretamente no `main` privado do Percival. O projeto ainda não foi lançado e Bill é a única pessoa trabalhando nele. [Exceção em B11](../percival-governance.md#b11-selective-upstream-intake).
 

@@ -1,6 +1,6 @@
 # Percival 04 — Mensagens longas na WebUI e Mermaid no TUI
 
-**Revisão 3 · Proposto · Sequência 04 de 05.** Base de execução `15701510`. O rascunho usava `d30bc50b`; o `MessageBubble` vigente já inclui o indicador de espera do plano 03 em `0319abb9`. Entregar primeiro a melhoria WebUI e depois decidir sobre Mermaid. Ambas funcionam com o protocolo e o armazenamento atuais. [Relatório, item 4](../reports/2026-11-30-nanobot-upstream-release-review.md#4-recursos-de-interface-que-podem-avançar-sem-migração) · [Preparação comum](01-2026-11-30-upstream-tls-network.md#fase-0--preparar-a-execução-e-o-registro).
+**Revisão 3 · Fechado · Sequência 04 de 05.** Base de execução `15701510`. WebUI e Mermaid integrados até `a877de42`, com pacote TUI `linux-x64` verificado localmente. O rascunho usava `d30bc50b`; o `MessageBubble` vigente já inclui o indicador de espera do plano 03 em `0319abb9`. Entregar primeiro a melhoria WebUI e depois decidir sobre Mermaid. Ambas funcionam com o protocolo e o armazenamento atuais. [Relatório, item 4](../reports/2026-11-30-nanobot-upstream-release-review.md#4-recursos-de-interface-que-podem-avançar-sem-migração) · [Preparação comum](01-2026-11-30-upstream-tls-network.md#fase-0--preparar-a-execução-e-o-registro).
 
 > **Comentário de execução.** Aplicar as atualizações diretamente no `main` privado do Percival, conforme a decisão de Bill Kopp para esta campanha pré-lançamento. Bill é a única pessoa trabalhando no projeto. [Exceção em B11](../percival-governance.md#b11-selective-upstream-intake).
 
