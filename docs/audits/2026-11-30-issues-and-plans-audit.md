@@ -247,9 +247,13 @@ uv run --no-sync python -m pytest \
 # 227 passed, 4 warnings in 1.96s
 
 export GH_CONFIG_DIR=/home/bill/.config/gh
-gh run list --repo bill-kopp-ai-dev/nanobot --event schedule --limit 10
-gh run view 42807263178 --repo bill-kopp-ai-dev/nanobot --log-failed
+gh run list --repo p-bean-labs/percival --event schedule --limit 10
+gh run view 42807263178 --repo p-bean-labs/percival --log-failed
 ```
+
+O repositório mudou de nome e de dono em 2026-12-11: é o mesmo repositório
+antes `bill-kopp-ai-dev/nanobot`, agora `p-bean-labs/percival`. Os comandos
+acima usam o nome atual e o run `42807263178` continua acessível nele.
 
 Verificações read-only de runtime:
 

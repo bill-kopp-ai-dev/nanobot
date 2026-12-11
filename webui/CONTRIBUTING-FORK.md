@@ -10,13 +10,15 @@ a webui customizada do Percival. Cobre:
 > Última atualização: 2026-08-02.
 > Branch: `feat/percival-branding` (no remote do submodule).
 > Estado: pós-rebrand P8 etapas 1–7 + revisão visual/funcional de 2026-08-02.
+> Repositório: `p-bean-labs/percival` desde 2026-12-11 (mesmo repositório, antes
+> `bill-kopp-ai-dev/nanobot`; a branch `feat/percival-branding` foi preservada).
 
 ---
 
 ## 1. Filosofia do fork
 
 A webui vive como **submodule** de `agent-docker/mcp_servers/spa/percival` apontando
-para https://github.com/bill-kopp-ai-dev/nanobot.git, branch `feat/percival-branding`.
+para https://github.com/p-bean-labs/percival.git, branch `feat/percival-branding`.
 A upstream é `git://github.com/HKUDS/nanobot.git` (remote `upstream`).
 
 **Dois princípios guiam todas as mudanças neste fork:**
@@ -404,4 +406,4 @@ git log --oneline 2cb6fd1c^..HEAD
 - Decisões históricas (B1, B2, B4, G2-AltB): ver índice em
   `agent-docker/mcp_servers/MCP_Docs/percival-collective-memory-Docs/plans/P8-decisions-2026-08-01.md`.
 - Upstream remoto: `https://github.com/HKUDS/nanobot`.
-- Branch remoto fork: `https://github.com/bill-kopp-ai-dev/nanobot/tree/feat/percival-branding`.
+- Branch remoto fork: `https://github.com/p-bean-labs/percival/tree/feat/percival-branding`.
