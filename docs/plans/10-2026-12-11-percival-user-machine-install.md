@@ -275,6 +275,12 @@ da verificação das chaves SSH e das contas GitHub.
   Carga e pull por digest no Engine descartável 27.5.1 devolvem o mesmo
   image ID `sha256:f2a8fcc674ad…`, igual ao digest da configuração. Evidência
   no [Registro de execução](#fase-1--artefato-transportável-e-identidades--2026-12-11).
+  **Refeito em 11/12 para a candidata 0.2.1.** Artefato em
+  `.worktrees/artifact-fc0fa46/percival-gateway-0.2.1-fc0fa46.tar`
+  (260386816 bytes), SHA-256 do arquivo `08c27c23866a9a46…`; carga e pull por
+  digest no Engine descartável 27.5.1 devolvem o image ID
+  `sha256:5c7c6ecaf1eb…`, igual ao digest da configuração. Evidência nos
+  [ensaios de instalação e da WebUI](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11).
 - [x] Reusar o job Docker da CI e `write_docker_ci_manifest.py` para registrar
   o contexto de build, os locks, as bases fixadas, o SBOM
   CycloneDX e os resultados já gerados. O manifestador valida plataforma e
@@ -297,6 +303,10 @@ da verificação das chaves SSH e das contas GitHub.
   path do gate mudou até a candidata — e o gate também passou localmente no
   SHA da candidata. Evidência no
   [Registro de execução](#fase-1--job-docker-da-ci-manifesto-de-build-e-checks-da-candidata--2026-12-11).
+  O manifesto de build foi refeito para a candidata 0.2.1 no SHA
+  `fc0fa461`, com os dois manifestos gerados; o SBOM CycloneDX citado acima
+  pertence à candidata superada e ainda não foi refeito. Evidência no
+  [Registro de execução](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11).
   [CI](../../.github/workflows/ci.yml) · [Manifesto de build](../../scripts/write_docker_ci_manifest.py) · [Gate KG](../../.github/workflows/kg-platform.yml) · [Checklist de release](../releasing.md#prepare-a-candidate)
 - [x] Fazer o scan de release na imagem exata com versão do scanner, data
   da base e triagem conforme a política vigente. A decisão D-4 mantém a CI
@@ -308,7 +318,9 @@ da verificação das chaves SSH e das contas GitHub.
   base fixada de 348 sem correspondência nela, comparou a versão instalada com
   a versão corrigida de cada achado e apontou 557 registros expostos.
   D-4 mantém a CI só com SBOM: o scan não reprova o build e não aprova VEX,
-  release ou promoção. Evidência no
+  release ou promoção. **Este scan cobre a candidata superada
+  `0.2.0-97396de`**; o scan da candidata 0.2.1 (`fc0fa461…`) permanece
+  pendente. Evidência no
   [Registro de execução](#fase-1--scan-de-release-e-triagem--2026-12-11).
   [Stage-2, decisões do owner](closed/01-2026-10-27-stage-2-remediation-plan.md#83-decisões-registradas-e-ações-do-owner)
 - [x] Extrair ou reusar no [smoke do produto](../../scripts/percival-i2-runtime-smoke.py)
@@ -326,7 +338,10 @@ da verificação das chaves SSH e das contas GitHub.
   herda as provas de core do smoke I2 sem alterá-lo: a candidata preservada
   foi carregada num Engine 27.5.1 descartável, publicada num registry
   descartável com identidade de teste e puxada por digest
-  (`sha256:2b9bceb6…`, config `sha256:f2a8fcc674ad…`). O Compose de
+  (`sha256:2b9bceb6…`, config `sha256:f2a8fcc674ad…`).
+  **Refeito em 11/12 para a candidata 0.2.1**, com o tar `08c27c23866a9a46…`,
+  digest `sha256:cd1807958ab6b494…` e config `sha256:5c7c6ecaf1eb…`; ver os
+  [ensaios de instalação e da WebUI](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11). O Compose de
   instalação da Fase 2, em cópia de ensaio, foi ativado: um bind de estado,
   usuário `1000:1000`, raiz somente leitura, portas em loopback e nenhum
   socket Docker no gateway; parada graciosa com saída 0. O `/health` respondeu
@@ -368,10 +383,13 @@ da verificação das chaves SSH e das contas GitHub.
   **Parcial em 11/12.** O bump de versão para 0.2.1 e o build das duas imagens
   foram executados no SHA `fc0fa461`, com os dois manifestos de metadados
   gerados: `percival-gateway:0.2.1-fc0fa46` e
-  `percival-mcp-broker:0.2.1-fc0fa46`. Faltam, para esta candidata, o SBOM,
-  o scan de release, o artefato transportável, o ensaio de instalação e o
-  ensaio da WebUI. Evidência no
-  [Registro de execução](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11).
+  `percival-mcp-broker:0.2.1-fc0fa46`. O artefato transportável, o ensaio de
+  instalação e o ensaio da WebUI rodaram sobre o tar preservado
+  (`08c27c23866a9a46…`), no Engine descartável 27.5.1. Faltam, para esta
+  candidata, o SBOM e o scan de release. Evidência no
+  [Registro de execução](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11)
+  e nos
+  [ensaios de instalação e da WebUI](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11).
 - [ ] Registrar a prova do novo bind do gateway com a candidata escolhida
   e referenciá-la uma vez no gate do Plano 09. O subensaio do perfil
   com broker do Plano 09 segue junto ao
@@ -1963,6 +1981,118 @@ espelhos que faltavam entraram no mesmo commit de bump. As duas imagens
 `percival-mcp-broker:0.2.1-4e81408`) e a worktree correspondente foram
 removidas do daemon e do git, para que não exista candidata sem revisão
 correspondente. Só as imagens do SHA `fc0fa461` permanecem.
+
+### Fase 1 — Ensaios de instalação e da WebUI na candidata 0.2.1 — 2026-12-11
+
+**Artefato preservado**
+
+| Campo | Valor |
+|---|---|
+| Caminho | `.worktrees/artifact-fc0fa46/percival-gateway-0.2.1-fc0fa46.tar` |
+| SHA-256 do arquivo | `08c27c23866a9a461c488834d8143b780d47e9cd102b1f892cb74d8d502eb0b9` |
+| Tamanho | 260386816 bytes |
+| Formato | OCI image layout, produzido por `docker image save` |
+| Origem | `percival-gateway:0.2.1-fc0fa46`, o SHA `fc0fa461…` |
+
+**As quatro identidades, separadas**
+
+| Identidade | Valor | Onde |
+|---|---|---|
+| SHA-256 do arquivo | `08c27c23866a9a461c488834d8143b780d47e9cd102b1f892cb74d8d502eb0b9` | o tar, byte a byte |
+| Image ID no host | `sha256:1d217843753c42e877a418bf0a6515700caf9c27e0323bafaf240a530130eb99` | Engine 29.10.1, store `containerd`: digest do índice OCI |
+| Digest da configuração | `sha256:5c7c6ecaf1ebcfa9cbcfa1384321be5f428b9e1802d1f8fb2702261977f2c032` | Engine 27.5.1, store `overlay2`: o image ID da candidata carregada |
+| Digest do manifesto | `sha256:cd1807958ab6b4944b6d965e3747cb49aa3f7d38c2a156a669ea92dd2cab0cbf` | registry descartável do ensaio, `manifest.v2+json`, não índice |
+
+O valor comparável entre engines é o digest da configuração: a carga do tar e
+o pull por digest devolveram os dois `sha256:5c7c6eca…`. O digest do manifesto
+pertence ao registry descartável do ensaio, não a um registry publicado: o
+digest de publicação só existe depois da promoção da Fase 5.
+
+**Ensaio de instalação no Engine descartável**
+
+O [ensaio de instalação](../../scripts/percival-install-smoke.py) rodou com o
+tar preservado e passou nos 15 checks: Engine `27.5.1` isolado e rootful;
+candidata carregada do tar e conferida por rótulo (`version 0.2.1`,
+`revision fc0fa461…`); registry descartável `registry:2.8.3` no loopback do
+Engine, com identidade de teste `127.0.0.1:5000/percival-rehearsal/percival-gateway`
+e tag `0.2.1`; Compose de ensaio com a referência
+`…:0.2.1@sha256:cd180795…`; contrato da receita conferido antes da ativação
+(um bind de estado, imagem por digest, usuário não root, raiz somente
+leitura, portas no loopback, sem socket Docker); estado ausente faz a
+ativação falhar em vez de ser criado pelo daemon; pull por digest reproduz o
+image ID `sha256:5c7c6eca…`; gateway rodando como `1000:1000` com
+`/health` respondendo `{"status": "ok", "process": "alive", "ready": true,
+"websocket": "running"}`; herança de root reproduzida e metadados/canais
+instalados offline; erro de propriedade e falha de `setpriv` saindo com 1;
+perfil `cli` rodando como serviço pontual não root sobre o mesmo bind de
+estado; `/health` respondendo **503 degraded** com `websocket: "failed"`
+quando o listener exigido está indisponível e voltando a 200 quando ele pode
+ binds de novo; parada graciosa com saída 0 e sem SIGKILL em 0,685 s.
+
+**Ensaio da WebUI, sem o Percival vivo**
+
+O [ensaio da WebUI](../../scripts/percival-webui-smoke.py) precisou de uma
+adaptação, porque a instância viva foi removida pelo operador em 11/12 e
+fica removida até o fim do plano. A recusa por porta ocupada passa a ser
+exercitada contra um listener descartável que o próprio ensaio possui e
+liberra nas mesmas portas canônicas — um `PortHolder` que abre e escuta
+`127.0.0.1:18790` e `127.0.0.1:8765` — e a remoção da instância viva vira
+um registro de "não se aplica", com o motivo, sem tocar em container algum.
+A recusa observada é a mesma da rodada anterior, no mesmo caminho de ativação:
+`failed to bind host port 127.0.0.1:8765/tcp: address already in use`.
+
+Os 18 checks passaram: HOME de ensaio fora do HOME real e do estado vivo;
+inventário da instância viva vazio; recusa sem mutar o estado do operador e
+sem entrada durável perdida; ambiente descartável ativo antes da primeira
+escrita (HOME, `DOCKER_HOST` e Engine 27.5.1 conferidos); fixture publicado
+no loopback do host, com `127.0.0.1:18790` e `127.0.0.1:8765` como únicos
+listeners; candidata preservada carregada no Engine descartável; Compose
+renderizado pelo gerador do produto e contrato conferido antes da ativação;
+verificador de acesso gravado pelo próprio código da imagem, modo `0600`;
+**`/health` respondendo 200 com `{"status": "ok", "process": "alive",
+"ready": true, "websocket": "running"}` sem qualquer configuração de
+provedor**, com a página servida em 8827 bytes; sessão descartável aberta
+pela interface (WebSocket `ready` → `attached` + `session_updated`);
+fixture sintético de provedor no Engine, na rede do Compose, com o alias
+`provider`; turno respondido por ele (`delta` com `synthetic-provider-answer`,
+`stream_end`, `turn_end`); releitura da sessão depois de `compose restart`,
+com novo login porque as sessões de login vivem em memória; e página e
+assets servidos idênticos aos empacotados na imagem — o SHA-256 do
+`index.html` é `7b38fe4f59891ced278795775e66cc8cafa505dc812283995701fee9a9b9aafe`,
+o mesmo da candidata anterior, e os três assets de entrada conferem
+byte a byte.
+
+**Estado do operador**
+
+O inventário de `~/.percival` e `~/.nanobot` tinha 1089 entradas antes do
+ensaio e 1089 depois, nenhuma durável perdida, e as duas árvores seguem
+intactas. As portas canônicas foram liberadas ao fim e nenhum container do
+ensaio ficou para trás no daemon do host.
+
+**Arquivos de evidência**
+
+| Arquivo | Bytes | SHA-256 |
+|---|---|---|
+| `.worktrees/artifact-fc0fa46/percival-gateway-0.2.1-fc0fa46.tar` | 260386816 | `08c27c23866a9a46…` |
+| `.worktrees/artifact-fc0fa46/install/results.json` | 3903 | `2bf649019bd7202d…` |
+| `.worktrees/artifact-fc0fa46/install/run.log` | 1221 | `0f4d71530a1f8055…` |
+| `.worktrees/artifact-fc0fa46/install/install-compose.yml` | 1759 | `53aaad1f6ccfc76a…` |
+| `.worktrees/artifact-fc0fa46/install/install-compose.rendered.json` | 2712 | `7be9e0e605d5af26…` |
+| `.worktrees/artifact-fc0fa46/webui/results.json` | 5911 | `d1768f4f2b761d81…` |
+| `.worktrees/artifact-fc0fa46/webui/run.log` | 1308 | `0061b10ef660abd6…` |
+| `.worktrees/artifact-fc0fa46/webui/compose.yml` | 1639 | `56690a12f7c4832b…` |
+| `.worktrees/artifact-fc0fa46/webui/compose.rendered.json` | 2672 | `b7d8ccb217a2c503…` |
+
+Os arquivos ficam fora do checkout, em `.worktrees/`, e não entram no commit.
+
+**O que não foi executado**
+
+Faltam, para esta candidata, o SBOM CycloneDX e o scan de release, que ainda
+pertencem à candidata superada. Nada foi enviado a nenhum remoto: não houve
+push de imagem, tag nem publicação, e o digest de manifesto publicado não
+existe. A restauração da instância viva continua sendo decisão do operador e
+não foi feita.
+
 
 **O que não foi executado**
 
