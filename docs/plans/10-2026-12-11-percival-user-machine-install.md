@@ -152,7 +152,11 @@ da verificação das chaves SSH e das contas GitHub.
   comando de ensaio confere `HOME`, `DOCKER_HOST` e a versão
   do Engine antes da primeira escrita, abortando se o ambiente descartável não
   estiver ativo. Um ensaio que caia no daemon ou no HOME reais é falha de
-  procedimento, não resultado de teste.
+  procedimento, não resultado de teste. Em 11/12 a remoção autorizada ocorreu
+  e está registrada no
+  [Registro de execução](#fase-1--ativação-do-compose-e-webui-pelas-portas-canônicas--2026-12-11);
+  o ensaio que a executou conferiu `HOME`, `DOCKER_HOST` e a versão do Engine
+  antes da primeira escrita e manteve toda a mutação no ambiente descartável.
 - [x] **Portas do host ocupadas.** **Resolvido em 11/12.** O instalador não
   aceita portas de host alternativas: os ensaios usam as portas canônicas
   `127.0.0.1:18790` e `127.0.0.1:8765`, e Bill autorizou remover o Percival
@@ -163,7 +167,10 @@ da verificação das chaves SSH e das contas GitHub.
   gateway interno em `127.0.0.1:18790` e `127.0.0.1:8765` do host: o
   `--publish` atual publica portas do container do Engine descartável e não
   alcança um gateway ligado ao loopback interno, então a Fase 2 escolhe o
-  mecanismo sem alterar o Compose de distribuição.
+  mecanismo sem alterar o Compose de distribuição. Em 11/12 a recusa foi
+  exercitada antes da remoção, contra o Percival vivo e sem mutação, e o
+  alcance pelo fixture ficou validado no
+  [ensaio da WebUI](#fase-1--ativação-do-compose-e-webui-pelas-portas-canônicas--2026-12-11).
 - [x] **Python do bootstrap.** **Resolvido em 11/12.** O bootstrap aceita a
   faixa do produto (`requires-python >= 3.11`, em
   [pyproject.toml](../../pyproject.toml)) e valida a versão selecionada; 3.12
@@ -325,7 +332,7 @@ da verificação das chaves SSH e das contas GitHub.
   depois. Evidência no
   [Registro de execução](#fase-1--ensaio-de-instalação-no-engine-descartável--2026-12-11).
   [Teste de saúde](../../tests/cli/test_commands.py)
-- [ ] Rodar a ativação do Compose entregue pela entrada Linux e verificar
+- [x] Rodar a ativação do Compose entregue pela entrada Linux e verificar
   a WebUI pelas portas canônicas do host, liberadas pela remoção autorizada do
   Percival vivo e alcançadas pelo fixture segundo a
   [restrição de portas](#restrições-e-decisões-abertas-observadas-na-fase-0). Exercitar
@@ -337,6 +344,18 @@ da verificação das chaves SSH e das contas GitHub.
   empacotados na imagem e registrar prontidão do core independente da
   configuração de provedor.
   [Smoke WebUI](../../tests/webui/test_gateway_webui_smoke.py)
+  **Executado em 11/12.** Ensaio novo do produto
+  ([percival-webui-smoke.py](../../scripts/percival-webui-smoke.py)), com
+  fixture sintético de provedor ao lado: a recusa por porta ocupada foi
+  exercitada contra o Percival vivo e sem mutação, e só depois a remoção
+  autorizada da instância, com o estado em `~/.percival` e `~/.nanobot`
+  preservado. A WebUI foi verificada pelas portas canônicas do host,
+  alcançadas pelo fixture: `/auth/login`, `/webui/bootstrap`, WebSocket
+  autenticada, sessão descartável relida após restart com novo login, turno
+  respondido por fixture sintético, página e assets idênticos aos
+  empacotados na imagem e core pronto sem configuração de provedor.
+  Evidência no
+  [Registro de execução](#fase-1--ativação-do-compose-e-webui-pelas-portas-canônicas--2026-12-11).
 - [ ] Registrar a prova do novo bind do gateway com a candidata escolhida
   e referenciá-la uma vez no gate do Plano 09. O subensaio do perfil
   com broker do Plano 09 segue junto ao
@@ -1584,6 +1603,144 @@ O Compose de instalação definitivo, com o registry real e a promoção, contin
 sendo da Fase 2 e da Fase 5: este ensaio usou uma cópia de ensaio e um
 registry descartável com identidade de teste. A verificação de saúde no
 loopback do host pelas portas canônicas, a sessão WebUI autenticada e a
-remoção autorizada do Percival vivo continuam pendentes, assim como push,
-tag ou publicação: o `origin/main` do produto continua em `9fe3ceb6` e nada
-foi enviado a nenhum remoto.
+remoção autorizada do Percival vivo ficaram pendentes neste ensaio e foram
+executadas depois, no
+[ensaio da WebUI](#fase-1--ativação-do-compose-e-webui-pelas-portas-canônicas--2026-12-11).
+Push, tag ou publicação continuam pendentes: o `origin/main` do produto
+continua em `9fe3ceb6` e nada foi enviado a nenhum remoto.
+
+### Fase 1 — Ativação do Compose e WebUI pelas portas canônicas — 2026-12-11
+
+**Ferramenta e escopo**
+
+O ensaio é o [script novo do produto](../../scripts/percival-webui-smoke.py),
+com o [fixture sintético de provedor](../../scripts/percival-webui-provider-fixture.py)
+ao lado. O script reusa o gerador de Compose do
+[ensaio de instalação](../../scripts/percival-install-smoke.py), sem duplicar a
+receita: a única alteração no gerador é o parâmetro `engine_bind`, que separa
+o bind de publicação dentro do Engine do bind de host. O smoke do produto
+(`tests/webui/test_gateway_webui_smoke.py`) não foi alterado e é o padrão
+seguido no percurso WebSocket.
+
+O alvo é a imagem preservada, não um rebuild: o script confere o SHA-256 do
+tar `151ef6b40682dad5f73c0f0a9aae3b4861aa97a7786a0dd38d236f6fcd4ffaa2` e
+carrega esse tar no Engine descartável, onde reproduziu o image ID
+`sha256:f2a8fcc674ad…`. O Engine é um Docker Server 27.5.1 isolado, em
+container `docker:27.5.1-dind` fixado por digest, com o HOME de ensaio
+montado no mesmo caminho dentro e fora do container. O HOME de ensaio é
+descartável e o contexto Docker global não foi tocado.
+
+Antes do ensaio com as portas canônicas, o mesmo script rodou de ponta a
+ponta no fixture de sondagem, com a publicação do host remapeada para portas
+não canônicas, para que a recusa e a remoção fossem exercitadas só depois
+que o percurso estivesse validado. Esse ensaio não tocou o Percival vivo: o
+`/health` respondeu 200 durante e depois dele.
+
+**Recusa por porta ocupada, antes da remoção**
+
+Com o Percival vivo ocupando `127.0.0.1:18790` e `127.0.0.1:8765`, a
+ativação foi tentada e recusada, sem mutação: o daemon respondeu `bind for
+127.0.0.1:8765 failed: port is already allocated`. O `/health` do Percival
+vivo continuou respondendo 200, nenhum container do fixture ficou para trás
+e nenhuma entrada durável do estado sumiu. A recusa foi observada no mesmo
+caminho de ativação que o ensaio usa depois.
+
+**Remoção autorizada da instância viva**
+
+A remoção foi registrada antes de ocorrer: os oito containers da instância
+foram inventariados com nome, imagem, id e status — `nanobot-nanobot-gateway-1`
+e `nanobot-percival-mcp-broker-1`, do projeto Compose `nanobot`, mais os seis
+`positronic-mcp-*` gerenciados pelo broker. O broker e o gateway foram
+parados com `docker stop --time 60`, com código 0 nos dois, e os oito
+containers foram removidos.
+
+O estado foi preservado: o inventário de `~/.percival` e `~/.nanobot` tinha
+1090 entradas antes da remoção e 1089 depois. A única entrada ausente é
+`.percival/run/gateway.json`, que o próprio gateway apaga no encerramento
+gracioso, e nenhuma entrada durável — `auth`, `config.json`, `sessions`,
+`mcp-docker`, `webui`, `cli-apps`, `cron`, `history`, `media` — se perdeu.
+Restaurar a instância é decisão separada do operador e não foi feito.
+
+**Ativação e alcance pelas portas canônicas**
+
+O mecanismo de alcance é provisório e fica na fronteira do fixture: o
+`--publish` do [percival-disposable-env.sh](../../scripts/percival-disposable-env.sh)
+publica as portas do Engine no loopback do host, e o Compose de ensaio publica
+no Engine a partir de todas as interfaces, porque o Engine descartável não é
+o host. A garantia de loopback ficou no host: `ss` mostrou `127.0.0.1:18790`
+e `127.0.0.1:8765` como únicos listeners, e o Compose de distribuição não
+foi alterado. O mecanismo definitivo continua sendo escolha da Fase 2.
+
+O Compose de ensaio é a mesma cópia de ensaio do ensaio de instalação: gateway
+e CLI com a mesma referência de imagem, `platform: linux/amd64`, um único bind
+de estado em `/home/nanobot/.percival` em formato longo com
+`create_host_path: false`, usuário `1000:1000`, `init: true`, raiz somente
+leitura, tmpfs, `no-new-privileges`, `cap_drop: ALL`, `mem_limit 2048m`,
+`memswap_limit 2560m`, parada graciosa de 60 s, healthcheck no `/health` e
+CLI em perfil explícito, sem portas, healthcheck ou restart. O contrato
+renderizado foi conferido antes de qualquer `up`.
+
+**Percurso da WebUI**
+
+- `/health` na porta canônica do host respondeu 200 com `{"status": "ok",
+  "process": "alive", "ready": true, "websocket": "running"}` **sem
+  qualquer configuração de provedor**: o core sobe, o canal WebSocket fica em
+  `running` e a página é servida (8827 bytes) com o modelo padrão, ainda não
+  configurado;
+- `/auth/login` aceitou a senha do verificador gravado no estado descartável
+  pelo próprio código da imagem e devolveu o cookie `percival_session`;
+- `/webui/bootstrap`, com esse cookie, devolveu `token`, `api_token`,
+  `ws_url` (`ws://127.0.0.1:8765/`), `model_name` e `terminal`;
+- a WebSocket autenticada respondeu `ready` para `client_id=webui-rehearsal`,
+  e `new_chat` produziu `attached` com `chat_id` e `session_updated`: a
+  sessão descartável foi aberta pela interface;
+- o turno que precisa de resposta foi atendido por um fixture sintético: um
+  container descartável no Engine, na rede do Compose, com o alias
+  `provider`, servindo o contrato `chat.completion.chunk` com uma resposta
+  fixa. A configuração aponta para `http://provider:8080/v1`, com o modelo
+  `custom/smoke-model`. O gateway registrou o turno como concluído, com
+  `provider=custom`, e a WebUI recebeu `message_accepted`,
+  `turn_model_updated`, `delta` com `synthetic-provider-answer`, `stream_end`
+  e `turn_end`;
+- depois de `compose restart`, o `/health` voltou a 200 e um novo login foi
+  necessário, porque as sessões de login vivem em memória: a sessão
+  `websocket:c62c2175-…` continuou registrada em `/api/sessions`, e a
+  leitura de `/api/sessions/<chave codificada>/webui-thread` devolveu a
+  pergunta e a resposta sintética, com o estado persistido no bind de estado.
+
+**Assets empacotados**
+
+A página e os assets servidos são os que a imagem embute: o SHA-256 do
+`index.html` servido é
+`7b38fe4f59891ced278795775e66cc8cafa505dc812283995701fee9a9b9aafe`, igual ao
+de `/app/nanobot/web/dist/index.html` dentro do container em execução. O
+`asset-manifest.json` e os três assets de entrada da página
+(`assets/index-ByFVOm7h.js`, `assets/react-vendor-CenIYebu.js`,
+`assets/clipboard-C_SoI3kI.js`) também conferem byte a byte. Não é um build de
+desenvolvimento.
+
+**Arquivos de evidência**
+
+| Arquivo | Bytes | SHA-256 |
+|---|---|---|
+| `.worktrees/webui-jaksqqdg/results.json` | 16811 | `63d3831e0b3a263013a046430ee97e702ce25fb8f5c4b94b2e7516290acde6f9` |
+| `.worktrees/webui-jaksqqdg/compose.yml` | 1639 | `17148b34f8632ff386334076432d5a646c9ce3d6db77d5a40db9eda3f45fc1f5` |
+| `.worktrees/webui-jaksqqdg/compose.rendered.json` | 2672 | `8f09c9a590e8ada1b5c97a24f3908a659c2e57d44806817c66df8d4f059acaff` |
+| `.worktrees/webui-jaksqqdg/run.log` | 1300 | `7b4608d2970ed7465296884c788987e1aeb695353e14ee0c978a59ad6552166b` |
+
+Os arquivos ficam fora do checkout, em `.worktrees/`, e não entram no commit.
+
+**O que não foi executado**
+
+A ativação do Compose definitivo, entregue pela entrada Linux com o bundle e
+o registry reais, continua sendo da Fase 2 e da Fase 5: este ensaio ativou a
+cópia de ensaio da receita de instalação, pelo mesmo gerador do ensaio
+anterior. O pull por digest do registry descartável não foi repetido: a
+evidência do
+[ensaio de instalação](#fase-1--ensaio-de-instalação-no-engine-descartável--2026-12-11),
+com o mesmo tar preservado e o mesmo image ID, é reaproveitada por identidade
+do artefato. O mecanismo de publicação no host do Compose de distribuição
+continua aberto para a Fase 2. A restauração da instância viva não foi feita,
+por ser decisão separada do operador. Push, tag e publicação continuam
+pendentes: o `origin/main` do produto continua em `9fe3ceb6` e nada foi
+enviado a nenhum remoto.
