@@ -59,7 +59,7 @@ checkout da distribuição Docker.
 |---|---|---|
 | Imagem e Compose | `percival-ai` 0.2.0, módulo e CLI `nanobot`. O `Dockerfile` constrói gateway, WebUI e CLI numa imagem, com `status` como comando padrão. Os labels OCI apontam para `p-bean-labs/percival`, e a Fase 0 construiu a candidata local `percival-gateway:0.2.0-209f306` (`sha256:6351ebd2…`, `linux/amd64`) em worktree limpa. O Compose do checkout constrói localmente, monta `~/.percival` com `create_host_path: false`, usa UID/GID configurável e inclui o perfil opcional `api`. O overlay IaC D-6 acrescenta limites de memória e depende de uma composição base. [Pacote](../../pyproject.toml) · [Caminhos](../../nanobot/product.py) · [Imagem](../../Dockerfile) · [Compose](../../docker-compose.yml) · [Overlay D-6](../../../positronic-bean-IaC/compose/percival.deploy.yml) | Produzir o Compose de distribuição com dois serviços e imagem por digest. Qualificar o novo bind nos bytes candidatos. |
 | Saúde e senha | O endpoint da porta `18790` pode devolver 200 com WebSocket desativado ou antes de existir senha. `auth status` termina com 0 nos dois resultados e verifica apenas se `auth/verifier.json` existe. A camada de credenciais já oferece `is_usable()` para verificar a estrutura do arquivo. [Saúde](../../nanobot/cli/gateway_runtime.py) · [CLI de auth](../../nanobot/cli/auth.py) · [Credencial](../../nanobot/access/credential.py) | Disponibilizar ao instalador um resultado estável sobre a credencial e exigir WebSocket ativo no aceite do core. Provar login em ensaio próprio. |
-| CI do produto | O job `docker` constrói gateway e broker `linux/amd64`, executa verificações da imagem e guarda manifestos locais, SBOM e resultados. O smoke I2 exige gateway e broker e usa um Engine descartável com overlays de fixture. [CI](../../.github/workflows/ci.yml) · [Smoke I2](../../scripts/percival-i2-runtime-smoke.py) | Guardar o artefato promovível e testar a composição de distribuição pelo instalador. O checkout não tem workflow de promoção Docker Hub para o core, e o repositório de publicação `p-bean-labs/positronic-apps` está vazio: falta decidir onde a rotina de promoção vive. |
+| CI do produto | O job `docker` constrói gateway e broker `linux/amd64`, executa verificações da imagem e guarda manifestos locais, SBOM e resultados. O smoke I2 exige gateway e broker e usa um Engine descartável com overlays de fixture. [CI](../../.github/workflows/ci.yml) · [Smoke I2](../../scripts/percival-i2-runtime-smoke.py) | Guardar o artefato promovível e testar a composição de distribuição pelo instalador. O checkout não tem workflow de promoção Docker Hub para o core; por decisão de Bill em 11/12 a rotina vive em `p-bean-labs/positronic-apps`, que está vazio, e publica em `docker.io/pbeanlabs/percival`. |
 | Bundle e preflight | `bootstrap/install.sh` exige checkout, invoca `bundle.py` (schema 1, entrada Bash) e delega a `preflight.py`. O preflight lê o Engine do ambiente, valida ou cria o claim antes do writer e remove o writer pelo nome. Fixtures usam dublês de Docker e `gh`. [Bootstrap](../../../positronic-bean-IaC/bootstrap/install.sh) · [Verificador](../../../positronic-bean-IaC/scripts/bundle.py) · [Preflight](../../../positronic-bean-IaC/scripts/preflight.py) · [Fixtures](../../../positronic-bean-IaC/tests/test_preflight.py) | Criar os dois assets autônomos e o empacotador, estender o verificador e adaptar o preflight compartilhado a um Engine fixado e à exclusão comprovada. Definir o registro e a recuperação do core na IaC. O repositório do bundle está definido, é SHA-256 e o workflow atestador ainda não existe. |
 | Ambiente de ensaio | `scripts/percival-disposable-env.sh` cria HOME descartável e Engine `docker:27.5.1-dind` fixado por digest, com socket Unix no host e o HOME montado no mesmo caminho dentro do container; `up`, `status` e `down` falam sempre com o daemon externo. [Fixture](../../scripts/percival-disposable-env.sh) | Usar o fixture em todo ensaio com mutação, com verificação fail-fast antes da primeira escrita. O host de ensaio tem um Percival vivo em `127.0.0.1:18790` e `127.0.0.1:8765`, não tem `python3.12`, `shellcheck` nem `pwsh`, e o `.venv` do checkout está quebrado. |
 | Página | `/ptbr` usa `Download.astro` com aviso e contagem regressiva para 15/01/2027. O schema de conteúdo modela a seção de pré-lançamento. [Seção](../../../pblabs-landing-pages/percival/src/components/sections/Download.astro) · [Schema](../../../pblabs-landing-pages/percival/src/lib/content-schema.ts) · [FAQ](../../../pblabs-landing-pages/percival/src/data/percival/faq.ts) | Acrescentar os dados por alvo, a interação de seleção e cópia e os testes de `/ptbr` na etapa autorizada. |
@@ -71,10 +71,11 @@ checkout da distribuição Docker.
   `/ptbr`. O build recebe versão de `project.version` e revisão explícita.
   Os scripts do checkout instalam `nanobot-ai` do PyPI upstream por padrão.
   [Bash](../../scripts/install.sh) · [PowerShell](../../scripts/install.ps1)
-- [ ] Confirmar namespace e nome canônico da imagem, repositório que publica o
+- [x] Confirmar namespace e nome canônico da imagem, repositório que publica o
   bundle, workflow atestador e referência pública de origem/documentação dos
   labels OCI. A governança já registra `pbeanlabs` como namespace pretendido
-  e o nome `percival-gateway` aparece no [AGENTS.md do produto](../../AGENTS.md).
+  e o nome `percival-gateway` aparecia no [AGENTS.md do produto](../../AGENTS.md)
+  antes desta decisão.
   O Plano 02 usa `percival` no exemplo de pull. Unificar o nome no registro de
   release, Compose, bundle e guia após confirmar o alvo e suas permissões.
   Os labels OCI foram resolvidos na Fase 0 e apontam para
@@ -88,14 +89,19 @@ checkout da distribuição Docker.
   A divulgação de histórico privado segue a governança. A escolha e a
   verificação dos destinos públicos pertencem a P0-A. Fixtures podem usar
   identidades próprias enquanto essa etapa estiver aberta.
-  **Fase 0 (11/12).** Namespace, repositório do bundle e referência pública dos
-  labels OCI confirmados e registrados em
-  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
-  O label `org.opencontainers.image.source` e o `documentation` apontam para
-  `p-bean-labs/percival` e a candidata construída usa os valores novos.
-  Restam para P0-A o nome canônico do repositório da imagem e a verificação da
-  permissão de push, e para a Fase 2 o workflow atestador, que ainda não
-  existe.
+  **Resolvido em 11/12.** Namespace, repositório do bundle e referência
+  pública dos labels OCI estão confirmados e registrados em
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry);
+  o label `org.opencontainers.image.source` e o `documentation` apontam para
+  `p-bean-labs/percival` e a candidata construída usa os valores novos. Por
+  decisão de Bill em 11/12, o nome canônico do repositório da imagem do gateway
+  é `docker.io/pbeanlabs/percival`, o broker permanece
+  `docker.io/pbeanlabs/percival-mcp-broker`, e a rotina protegida de promoção
+  e o workflow atestador vivem em `p-bean-labs/positronic-apps`, com o atestador
+  em `.github/workflows/attest-bundle.yml`. O registro está em
+  [Registro de execução](#registro-de-execução). Restam a verificação da
+  permissão de push, com `docker login` do operador, e a criação dos dois
+  workflows nas Fases 2 e 5.
 - [x] Inventariar os ambientes disponíveis e registrar arquitetura e versões
   de Engine, Compose, shell e Python. Preparar fixtures, build local e
   documentação de recuperação enquanto os destinos públicos estiverem
@@ -143,10 +149,11 @@ da verificação das chaves SSH e das contas GitHub.
   prova cada etapa: build e imagem preservada no host, ensaio com mutação no
   descartável.
 - [ ] **Credenciais de registry.** Não há credencial do Docker Hub na máquina de
-  ensaio, e o Docker Hub autentica por token, não por SSH. A permissão de push e
-  o nome canônico do repositório da imagem ficam em P0-A, com `docker login`
-  do próprio operador; até lá, os ensaios de pull usam registry descartável
-  com identidade de teste.
+  ensaio, e o Docker Hub autentica por token, não por SSH. O nome canônico do
+  repositório da imagem foi decidido em 11/12 (`docker.io/pbeanlabs/percival`,
+  com `percival-mcp-broker` para o broker); a permissão de push continua em
+  P0-A, com `docker login` do próprio operador. Até lá, os ensaios de pull
+  usam registry descartável com identidade de teste.
 - [x] **Identidade GitHub de escrita.** A máquina tem duas identidades SSH.
   `~/.ssh/id_ed25519` (`SHA256:qA9jaUf…`) autentica como `bill-kopp-ai-dev`
   (id `266513903`), com push sem admin em `p-bean-labs/percival`,
@@ -177,11 +184,12 @@ da verificação das chaves SSH e das contas GitHub.
   público com o histórico inteiro do repositório privado, e a descrição pública
   ainda é a do upstream. A revisão B13 do histórico e a atualização da descrição
   são pendências do operador antes da primeira publicação.
-- [ ] **Workflow de promoção.** O repositório de publicação
-  `p-bean-labs/positronic-apps` existe e está vazio. Definir se a
-  rotina protegida de promoção da imagem e o workflow atestador do bundle
-  vivem nele, no produto ou na IaC, e registrar a decisão em
+- [x] **Workflow de promoção.** Por decisão de Bill em 11/12, a rotina
+  protegida de promoção da imagem e o workflow atestador do bundle vivem em
+  `p-bean-labs/positronic-apps`, que existe e está vazio, com o atestador em
+  `.github/workflows/attest-bundle.yml`. A decisão está registrada em
   [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
+  Criar os dois workflows é trabalho das Fases 2 e 5.
 
 ## Fase 1 — Qualificar a imagem no produto
 
@@ -294,7 +302,7 @@ da verificação das chaves SSH e das contas GitHub.
   ID do repositório extraído do resultado criptograficamente verificado
   com o ID fixado no bootstrap. Os valores de confiança são
   `--repo p-bean-labs/positronic-apps` (id `1492901350`),
-  `--signer-workflow p-bean-labs/positronic-apps/.github/workflows/<atestador>.yml`
+  `--signer-workflow p-bean-labs/positronic-apps/.github/workflows/attest-bundle.yml`
   e `--source-ref refs/tags/v<versão>`. Fixar também a raiz ou seu hash no
   script.
   Exercitar uma assinatura real e as recusas de arquivo alterado e de
@@ -557,16 +565,18 @@ dele.
   `~/.docker/config.json` e verificar a permissão de push no namespace
   pretendido com um push de prova em tag descartável, removida em seguida; se
   Bill preferir não publicar nada antes do B13, registrar a verificação como
-  pendente. Definir e registrar o nome canônico do repositório da imagem
-  (P0-A) em
-  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
+  pendente. O nome canônico do repositório da imagem foi decidido em 11/12 e
+  está registrado em
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry);
+  o alvo do push de prova é `docker.io/pbeanlabs/percival`.
 - [ ] **Token de API da conta dona.** Autenticar o `gh` também como
   `p-bean-labs`, com escopos `repo` e `workflow`, para criar e alterar
   workflows, segredos, ambiente protegido e releases. Sem esse token, essas
   ações ficam com o operador. Registrar a conta publicadora em
   [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
-- [ ] **Segredos e ambiente protegido.** Definir em qual repositório vive a
-  rotina de publicação e criar ali o ambiente protegido de release, com
+- [ ] **Segredos e ambiente protegido.** A rotina de publicação vive em
+  `p-bean-labs/positronic-apps`, por decisão de Bill em 11/12; criar ali o
+  ambiente protegido de release, com
   aprovação exigida e escopo mínimo, contendo as credenciais de push do
   Docker Hub e o token de atestação. Nenhum segredo entra em commit, log,
   plano ou conversa.
@@ -588,9 +598,10 @@ dele.
 
 - [ ] Preparar a rotina protegida de publicação, referenciando o artefato da
   execução candidata. Conferir seu hash, recarregar, verificar image ID e
-  aplicar a tag local da imagem sem reconstrução. Registrar em
-  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry)
-  em qual repositório a rotina vive.
+  aplicar a tag local da imagem sem reconstrução. A rotina vive em
+  `p-bean-labs/positronic-apps`, por decisão de Bill em 11/12, e publica em
+  `docker.io/pbeanlabs/percival`, conforme
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
 - [ ] Submeter a candidata exata e as evidências aplicáveis ao B13 de Bill
   antes da publicação.
 - [ ] Publicar o build verificado no Docker Hub e obter o digest do manifesto.
@@ -742,9 +753,9 @@ HOME do operador.
    `auths` e o store do Docker Desktop (`credsStore: desktop`) responde
    `{}`. Docker Hub autentica por token, não por SSH; o SSH desta máquina é o
    do GitHub. Verificar com `docker login` do próprio operador. O nome
-   canônico do repositório da imagem (`percival-gateway` ou `percival`) fica
-   para P0-A, porque a unificação de nomes exige o alvo e suas permissões
-   confirmados. A preparação de credenciais está na [Fase 5](#fase-5--promover-os-artefatos-e-habilitar-a-página).
+   canônico do repositório da imagem foi decidido em 11/12
+   (`docker.io/pbeanlabs/percival`). A preparação de credenciais está na
+   [Fase 5](#fase-5--promover-os-artefatos-e-habilitar-a-página).
 2. `p-bean-labs/percival` está público com o histórico inteiro do repositório
    privado. O B13 pede a revisão desse histórico.
 3. A descrição pública do repositório ainda é a do upstream ("🐈 nanobot: The
@@ -752,8 +763,9 @@ HOME do operador.
 4. **Resolvido em 11/12.** `AGENTS.md` foi atualizado com o repositório
    público, a conta dona `p-bean-labs`, as duas identidades SSH e as lacunas
    de credencial.
-5. O workflow atestador entra em `p-bean-labs/positronic-apps` na Fase 2; os
-   valores de confiança ficam em
+5. O workflow atestador entra em
+   `p-bean-labs/positronic-apps/.github/workflows/attest-bundle.yml` na
+   Fase 2, junto com a rotina de promoção; os valores de confiança ficam em
    [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
 6. **Resolvido em 11/12.** O tema `.obsidian/themes/Omarchy/theme.css` foi
    commitado na IaC (`513ab76…`) por pedido de Bill; reversível com
@@ -794,3 +806,40 @@ API de permissões de Actions de `p-bean-labs/percival` responde 403 para essa
 conta. `p-bean-labs/positronic-apps` anuncia `object-format=sha256` e recusa
 push SHA-1. Não há credencial do Docker Hub na máquina. As tarefas
 preparatórias correspondentes estão na [Fase 5](#fase-5--promover-os-artefatos-e-habilitar-a-página).
+
+### Nome canônico da imagem e rotina de promoção — 2026-12-11
+
+**Decisões de Bill**
+
+- O nome canônico do repositório da imagem do gateway é
+  `docker.io/pbeanlabs/percival`; o broker permanece
+  `docker.io/pbeanlabs/percival-mcp-broker`.
+- A rotina protegida de promoção da imagem e o workflow atestador do bundle
+  vivem em `p-bean-labs/positronic-apps`, com o atestador em
+  `.github/workflows/attest-bundle.yml`.
+
+**Evidência do alvo**
+
+`https://hub.docker.com/v2/repositories/pbeanlabs/` respondeu 200 com
+`count: 0` em consulta anônima, e `pbeanlabs/percival`,
+`pbeanlabs/percival-gateway` e `pbeanlabs/percival-mcp-broker` responderam
+404. O namespace existe e não tem repositório público. A permissão de push
+continua não verificada: não há credencial do Docker Hub nesta máquina e o
+Docker Hub autentica por token.
+
+**Efeito da unificação**
+
+`AGENTS.md` e
+[releasing.md](../releasing.md#docker-image-and-installation-bundle-registry)
+passam a registrar `docker.io/pbeanlabs/percival` e o caminho fixo do
+atestador. As tags locais — `percival-gateway:ci` na CI e
+`percival-gateway:0.2.0-209f306`, a candidata desta fase — continuam nomes
+locais e não mudam a identidade da imagem já construída. O Compose de
+distribuição, o bundle e o guia, que ainda não existem, usam a referência
+canônica quando forem criados. O exemplo de pull do Plano 02 da IaC já usa
+`percival` e permanece válido; nada foi alterado na IaC.
+
+**O que resta**
+
+A verificação da permissão de push, com `docker login` do operador, e a
+criação dos dois workflows nas Fases 2 e 5.

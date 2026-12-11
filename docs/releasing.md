@@ -169,23 +169,26 @@ separate; each one needs its own approval before use.
 | Role | Identity | State on 2026-12-11 |
 |---|---|---|
 | Source repository | `p-bean-labs/percival` (id `1188236610`, node `R_kgDORtMNQg`) | Public, branch `main`. The OCI `source` and `documentation` labels point here. |
-| Image registry | Docker Hub namespace `pbeanlabs` | User account of Bill Kopp, no public repository yet. Push permission unverified. |
-| Bundle and publication repository | `p-bean-labs/positronic-apps` (id `1492901350`, node `R_kgDOWPvd5g`) | Public, empty at the first phase. Holds the agent and MCP server images, the installer bundle and the attesting workflow. |
+| Image registry | Docker Hub namespace `pbeanlabs`, gateway repository `docker.io/pbeanlabs/percival` and broker repository `docker.io/pbeanlabs/percival-mcp-broker` | User account of Bill Kopp, 0 public repositories on 2026-12-11. Push permission unverified. |
+| Bundle and publication repository | `p-bean-labs/positronic-apps` (id `1492901350`, node `R_kgDOWPvd5g`) | Public, empty at the first phase. Holds the agent and MCP server images, the installer bundle, the attesting workflow at `.github/workflows/attest-bundle.yml` and, by Bill's decision of 2026-12-11, the protected image promotion routine. |
 | IaC repository | `p-bean-labs/positronic-bean-IaC` (id `1470118955`, node `R_kgDOV6A8Kw`) | Private. The bundle records its revision. |
 
-The canonical image repository name, `percival-gateway` or `percival`, is
-still open and belongs to step P0-A of the IaC plan. The name is unified in the
-release record, Compose, bundle and guide only after the destination and its
-permissions are confirmed.
+**Canonical image repository (decided 2026-12-11).** The gateway image is
+published as `docker.io/pbeanlabs/percival` and the broker as
+`docker.io/pbeanlabs/percival-mcp-broker`, by Bill's decision of 2026-12-11.
+The distribution Compose, the installer bundle and the guide use this
+reference, and the promotion maps the local build tag to it without rebuilding.
+Local tags such as `percival-gateway:ci` and `percival-gateway:0.2.0-209f306`
+are local names, not registry identities. Only the push permission
+verification remains open, as an operator action in step P0-A.
 
 The bundle is published as an immutable release of `p-bean-labs/positronic-apps`
 and attested at `refs/tags/vX.Y.Z`. The installer receives three trust inputs
 from an operator-controlled policy, never from the bundle: `--repo
 p-bean-labs/positronic-apps`, `--signer-workflow
-p-bean-labs/positronic-apps/.github/workflows/<attestor>.yml` and
+p-bean-labs/positronic-apps/.github/workflows/attest-bundle.yml` and
 `--source-ref refs/tags/vX.Y.Z`. The attesting workflow does not exist yet; it
-is implemented in the installation phase and its path is fixed here when it
-does.
+is implemented in the installation phase at that fixed path.
 
 The release tag identifies the published bundle bytes. The bundle metadata
 records the product and IaC revisions it was generated from, so the check that

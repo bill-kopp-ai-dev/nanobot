@@ -114,7 +114,7 @@ Credentials never appear in flags, logs, plans or commits.
 - Target distribution: GitHub holds source/IaC/curation; protected GitHub Actions
   publishes approved releases once the I3/I5 pipelines are implemented and validated.
   Docker Hub is the target primary registry for official open images:
-  `docker.io/pbeanlabs/percival-gateway` and `docker.io/pbeanlabs/percival-mcp-broker`.
+  `docker.io/pbeanlabs/percival` and `docker.io/pbeanlabs/percival-mcp-broker`.
   Weather and OSM are the first selected official MCPs; I3/I5 still must verify account
   permissions, publication and actual digests. Curated third parties use their
   verified upstream OCI registry, without mandatory mirroring. The GitHub MCP index
