@@ -69,7 +69,7 @@ checkout da distribuição Docker.
 
 | Workspace | Base local da revisão |
 |---|---|
-| Produto | `97396ded9b6623379227cb3895c5217d689bee9e` (base da candidata da Fase 1) mais este commit, dez commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
+| Produto | `97396ded9b6623379227cb3895c5217d689bee9e` (base da candidata da Fase 1) mais este commit, treze commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
 | IaC | `513ab76a10f37470d2553c35f58de44fe9b677a1`, árvore limpa, três commits à frente de `origin/main` (`10f60d1…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/positronic-bean-IaC.git`. O código de `bootstrap/`, `scripts/`, `compose/` e `tests/` continua o de `6b1b484cc44b2f54dd88b8f97975e41930f3c081`; `513ab76` traz o tema do Obsidian commitado por pedido de Bill. |
 | Site | `5627f12ae03cf637ac4d012da238498763fea223`, árvore limpa. Remote `origin` em `git@github.com:bill-kopp-ai-dev/pblabs-landing-pages.git`, na conta pessoal; a chave da conta dona não tem acesso a esse repositório. |
 
@@ -260,7 +260,7 @@ da verificação das chaves SSH e das contas GitHub.
   Carga e pull por digest no Engine descartável 27.5.1 devolvem o mesmo
   image ID `sha256:f2a8fcc674ad…`, igual ao digest da configuração. Evidência
   no [Registro de execução](#fase-1--artefato-transportável-e-identidades--2026-12-11).
-- [ ] Reusar o job Docker da CI e `write_docker_ci_manifest.py` para registrar
+- [x] Reusar o job Docker da CI e `write_docker_ci_manifest.py` para registrar
   o contexto de build, os locks, as bases fixadas, o SBOM
   CycloneDX e os resultados já gerados. O manifestador valida plataforma e
   revisão e lê o rótulo de versão. Conferir também a igualdade do rótulo
@@ -270,6 +270,18 @@ da verificação das chaves SSH e das contas GitHub.
   com KG, registrar o run verde de `kg-platform.yml` no SHA candidato.
   Evidência reaproveitada mantém SHA, identidade do artefato e justificativa
   de aplicabilidade.
+  **Executado em 11/12.** O manifestador aceitou a execução (exit 0) com image ID
+  `sha256:04c5eadf…`, `linux/amd64`, revisão `97396ded…`, versão `0.2.0`, quatro
+  bases por digest e os três hashes de lock; o contexto de build foi auditado
+  em 22,24 MB, com 0 canaries vazados de 19; o SBOM CycloneDX 1.6 tem 5125
+  componentes; `pyproject.toml`, rótulo OCI e `nanobot --version` dão o mesmo
+  `0.2.0`. Checks vinculados ao SHA da candidata: `pytest`, Ruff,
+  BasedPyright, WebUI (2655 testes), TUI (275 testes) e empacotamento
+  (`uv build` e `twine check`). O gate KG remoto verde `40955054971` em
+  `0c303def` foi reaproveitado com justificativa de aplicabilidade — nenhum
+  path do gate mudou até a candidata — e o gate também passou localmente no
+  SHA da candidata. Evidência no
+  [Registro de execução](#fase-1--job-docker-da-ci-manifesto-de-build-e-checks-da-candidata--2026-12-11).
   [CI](../../.github/workflows/ci.yml) · [Manifesto de build](../../scripts/write_docker_ci_manifest.py) · [Gate KG](../../.github/workflows/kg-platform.yml) · [Checklist de release](../releasing.md#prepare-a-candidate)
 - [ ] Fazer o scan de release na imagem exata com versão do scanner, data
   da base e triagem conforme a política vigente. A decisão D-4 mantém a CI
@@ -1148,6 +1160,182 @@ preservado continua com o mesmo SHA-256 depois do teardown.
 **O que não foi executado**
 
 O digest do manifesto publicado continua sem valor: a promoção é Fase 5 e
-depende do `docker login` do operador. Não houve scan de release, smoke,
-manifesto de CI nem ativação do Compose. O registro completo do ensaio está
-em `.worktrees/artifact-97396de/artifact-evidence.json`, fora do checkout.
+depende do `docker login` do operador. Não houve scan de release, smoke nem
+ativação do Compose. O registro completo do ensaio está em
+`.worktrees/artifact-97396de/artifact-evidence.json`, fora do checkout.
+
+### Fase 1 — Job Docker da CI, manifesto de build e checks da candidata — 2026-12-11
+
+**Manifesto de build**
+
+O `scripts/write_docker_ci_manifest.py` foi executado dentro da worktree da
+candidata, com `--image percival-gateway:0.2.0-97396de`, `--source-sha
+97396ded9b6623379227cb3895c5217d689bee9e` e os três locks (`uv.lock`,
+`channel-locks`, `webui/package-lock.json`). O manifestador aceitou a
+execução (exit 0) e gravou
+`.worktrees/artifact-97396de/ci/gateway-build-manifest.json`
+(SHA-256 `b33e644e7f86fe0417f14698c25278940ff13ab0b081303dde259e4160e51244`):
+
+| Campo | Valor |
+|---|---|
+| Imagem | `percival-gateway:0.2.0-97396de` |
+| Image ID | `sha256:04c5eadfdd5b64452c43332685d4eecb9a0492fad7325a02d5eb1774dc159afa` |
+| Plataforma | `linux/amd64` |
+| Revisão (`revision` e `source_sha`) | `97396ded9b6623379227cb3895c5217d689bee9e` |
+| Versão | `0.2.0` |
+| Bases fixadas | `node:24-trixie-slim@sha256:c83040f7…`, `ghcr.io/astral-sh/uv:0.9.30-python3.12-trixie-slim@sha256:41eb2281…`, `debian:trixie-slim@sha256:f6b08b09…` (duas `FROM`) |
+| Locks | `uv.lock` `374e2bb3…`, `channel-locks` `8c70128d…`, `webui/package-lock.json` `f0e59130…` |
+
+Os campos validados pelo manifestador são exatamente esses: a plataforma tem
+de ser `linux/amd64`, o rótulo de revisão tem de igualar o SHA de origem e o
+rótulo de versão não pode ser placeholder. O `repo_digests` do manifesto é o
+digest local da imagem, não o de um manifesto publicado.
+
+**Auditoria do contexto de build**
+
+`scripts/check_docker_context.py --budget-bytes 41943040` (exit 0) gravou
+`.worktrees/artifact-97396de/ci/core-context.json`
+(SHA-256 `33b9aa543e268c75b7c818e17590abf4981bb6714b5cc2268ae2740e63231221`),
+com `passed: true`: 22.172.692 bytes, 1209 arquivos, 19 canaries e nenhum
+vazado. O `sourceDiffSha256` é `e3b0c442…`, o hash do diff vazio, o que
+confirma a worktree limpa. O contexto exportado **não** inclui o diretório
+`tests/` do repositório: nenhuma das 1209 entradas começa com `tests/` — as
+161 entradas que contêm `/tests/` são arquivos de teste do WebUI, em
+`webui/src/tests/`, e dos canais. Por isso a correção de testes registrada
+mais adiante não altera a imagem candidata.
+
+**SBOM CycloneDX**
+
+O SBOM foi gerado do artefato preservado, não do daemon: `syft`
+`anchore/syft:v1.24.0@sha256:f65bc0bbd4821ec80e7127ce0eea3861833c29ab38cfe844e5c7adbe5ac7c404`
+(linux/amd64), com `--network none`, lendo
+`docker-archive:/scan/artifact.tar`. O resultado está em
+`.worktrees/artifact-97396de/gateway-sbom.cdx.json` (2.044.519 bytes,
+SHA-256 `dec76caed75135356f2c565c1d9654f77157d938d12f415522729096c14938ad`):
+CycloneDX 1.6, serial `urn:uuid:158c382b-74dd-4f98-8f08-50254a36fba0`,
+5125 componentes — 255 `library`, 4868 `file`, 1 `application` e 1
+`operating-system` — e os labels OCI em `metadata.properties`, com
+`org.opencontainers.image.revision=97396ded…` e
+`org.opencontainers.image.version=0.2.0`.
+
+**Igualdade de versão**
+
+Os três valores conferem entre si sobre o mesmo artefato:
+
+| Fonte | Valor |
+|---|---|
+| `pyproject.toml` (`project.version`) no SHA da candidata | `0.2.0` |
+| Rótulo `org.opencontainers.image.version` na configuração | `0.2.0` |
+| `nanobot --version` executado na imagem preservada | `🐈 nanobot v0.2.0` |
+
+**Checks vinculados ao SHA da candidata**
+
+O ambiente de verificação ficou fora do checkout: venv Python 3.12.14 em
+`.worktrees/venv-97396de` para a worktree da candidata e
+`.worktrees/venv-main` para a árvore principal, `bun` 1.3.6 para o WebUI e
+`bun` 1.4.4 para o TUI, ambos via `mise`. Os logs estão em
+`.worktrees/artifact-97396de/checks/`.
+
+| Check | Resultado |
+|---|---|
+| `pytest` (suíte completa, `-n auto --dist loadfile`) | 9325 passed, 50 skipped, 7 warnings em 262,39 s no SHA da candidata, com 3 falhas e 3 erros de **coleta** (defeito herdado registrado adiante); nenhum teste de produto falhou. Após a correção: **9333 passed, 49 skipped**, cobertura 83,47 % (mínimo exigido 75 %) |
+| `pytest tests/cli/test_commands.py` (serial) | 161 passed em 14,34 s, cobertura 83,82 % |
+| `ruff check .` | `All checks passed!` |
+| `basedpyright` | `0 errors, 0 warnings, 0 notes` |
+| `compile_channel_locks --check` | `verified 13 hash-locked channel manifests` |
+| `uv pip check` | 170 pacotes compatíveis |
+| WebUI (`bun install --frozen-lockfile`, `lint`, `test:coverage`, `build`) | lint e build limpos; **155 arquivos e 2655 testes verdes** em 74,81 s |
+| TUI (`bun install --frozen-lockfile`, `check`, `test`, `build`, notas e pacote) | `tsc --noEmit` limpo, build e pacote `linux-x64` gerados, **268 pass, 7 skip, 0 fail** (275 testes em 32 arquivos) |
+| Empacotamento (`uv build` + `twine check`) | `percival_ai-0.2.0.tar.gz` (SHA-256 `53abef3d…`) e `percival_ai-0.2.0-py3-none-any.whl` (SHA-256 `85cc18c1…`); `twine check` PASSED nos dois |
+| Contrato de Compose (`tests/test_check_compose_contract.py`) | 6 passed |
+| Imagem candidata | `import neonize, segno` OK, dependências imutáveis resolvidas sem rede, `nanobot --version` OK, `docker compose config` do overlay bwrap validado (`cap_add` e `no-new-privileges:true` nos três serviços) |
+| Regressão Remote SSH (`percival-remote-ssh-regression.py`) | exit 0: versão do cliente SSH na imagem, scan de host key, sonda de credencial e túnel de transporte |
+
+Duas execuções concorrentes produziram falhas que não são do produto: a
+primeira rodada de `bun run test:coverage` teve 4 timeouts de 5000 ms e a
+primeira rodada do `pytest` paralelo teve conflito de arquivo `.coverage`
+("database disk image is malformed"). Reexecutadas em máquina ociosa, as
+duas suites ficaram verdes; `COVERAGE_FILE` isolado por execução evita a
+colisão do `.coverage`.
+
+**Gate KG**
+
+O `kg-platform.yml` verde mais recente é o run `40955054971`, em
+`0c303defb4a9622538061f1985ded6ab4d382961` (29/10, "KG platform matrix",
+`success`). **Não existe run remoto no SHA da candidata**, porque a CI do
+produto não roda desde 11/11. O run foi reaproveitado com os três elementos
+que o plano exige — SHA, identidade do artefato e justificativa de
+aplicabilidade:
+
+- SHA do run `0c303def…`, SHA da candidata `97396ded…`, mesmo repositório e
+  mesmo job `kg-platform.yml`;
+- identidade do artefato: a candidata não altera nenhum path do gate, de
+  modo que a evidência do run recai sobre a mesma árvore de código testada;
+- aplicabilidade: `git diff --name-only 0c303def..97396ded` é **vazio** para
+  a lista de paths do gate — `nanobot/agent/kg/**`,
+  `nanobot/agent/tools/cm_*.py`, `nanobot/agent/tools/ak_*.py`,
+  `nanobot/webui/kg_*.py`, `tests/kg/**`, `scripts/kg_platform_*.py` e o
+  próprio `.github/workflows/kg-platform.yml`.
+
+O gate também foi executado localmente no SHA da candidata, com o mesmo
+resultado verde: `kg_platform_lock_smoke.py` (`single-process mutual
+exclusion ok`, `cross-process lock ok (posix)`),
+`kg_platform_modality_smoke.py` (`modality defaults ok`) e `pytest tests/kg`
+com **128 passed, 2 skipped** (6,01 s), em backend de lock `posix`.
+
+**A CI do produto não roda desde 11/11**
+
+`gh api 'repos/p-bean-labs/percival/actions/runs?created=>2026-11-12T00:00:00Z'`
+devolve `total_count: 0`. O último run é o `43009954018` (11/11,
+`2e7d7f74…`, `success`); o workflow `Test Suite` está `active` e o
+repositório não está arquivado nem desabilitado. Entre o SHA desse run e a
+candidata há **88 commits**, com 275 arquivos alterados, entre eles paths que
+disparariam o workflow (`nanobot/**`, `tests/**`, `Dockerfile`). A causa não
+foi determinada e não é responsabilidade deste item; o efeito prático é que
+não há run remoto para servir de evidência da candidata, e por isso todos os
+checks aplicáveis do item foram executados localmente no SHA da candidata. O
+`gh` autenticado é `bill-kopp-ai-dev`, sem escopo `workflow` e sem leitura de
+check-runs nesse repositório: a consulta de permissões de Actions responde
+403, o que impede apurar do lado da API o motivo da ausência de runs.
+
+**Defeito herdado de coleta do `pytest` e correção**
+
+A execução da suíte no SHA da candidata reprovou por coleta, não por
+produto: `tests/session/test_comparison_baseline.py`,
+`tests/session/test_sqlite_continuity.py` e
+`tests/session/test_sqlite_prototype.py` importavam o helper como
+`tests.session.comparison_baseline` e falhavam com `ModuleNotFoundError:
+No module named 'tests.session'`.
+
+Causa raiz provada: a dependência `linkpreview` (exigida por `neonize`, do
+canal whatsapp) instala um pacote de nível superior `tests/` em
+`site-packages`, que sombreia o diretório `tests/` do repositório durante a
+coleta. Removendo `site-packages/tests`, os quatro testes passam, e o pin
+`linkpreview==0.12.1` do lock do whatsapp também embarca `tests/` (11
+arquivos), o que mostra que o defeito não é do ambiente de verificação. O
+defeito é herdado de `6d28b922` (01/12), que já está em `origin/main`, e
+`tests/session/test_*.py` não existiam em `2e7d7f74`, o último CI verde.
+
+Correção: os três módulos importam o helper como `session.comparison_baseline`,
+a mesma convenção já usada por `tests/agent/*`, que importam
+`agent.session_helpers`. A alternativa `tests/__init__.py` foi testada e
+rejeitada: ela impede o pytest de inserir o rootdir em `sys.path` e quebra a
+coleta de 24 módulos que importam `agent.*`. A correção toca apenas arquivos
+de teste, e o diretório `tests/` não entra no contexto de build da imagem.
+
+Com a correção aplicada, a suíte completa passa: **9333 passed, 49 skipped,
+7 warnings** em 134,92 s, cobertura 83,47 %, e Ruff e BasedPyright seguem
+limpos. A árvore principal e a worktree da candidata têm o mesmo código de
+produto — `git diff --stat 97396ded..HEAD -- nanobot/ webui/src tui/src` é
+vazio —, e a diferença entre elas é o registro deste plano e os três imports
+corrigidos.
+
+**O que não foi executado**
+
+Não houve scan de release, smoke no Engine descartável, ativação do Compose
+pelas portas canônicas, push, tag ou publicação: o `origin/main` do produto
+continua em `9fe3ceb6` e nada foi enviado a nenhum remoto. O digest do
+manifesto publicado continua sem valor, porque a promoção é Fase 5 e
+depende do `docker login` do operador, e o token de API da conta dona
+continua ausente. As duas credenciais seguem na
+[Preparação de credenciais do operador](#preparação-de-credenciais-do-operador-entre-as-fases-1-e-4).
