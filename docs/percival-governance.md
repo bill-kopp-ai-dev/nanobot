@@ -22,7 +22,8 @@ tag, an image publication, a registry push and a deployment remain subject to
 separate operator approval. I2 aligns local `nanobot-ai`
 metadata to 0.1.0; **no published Percival release** follows from that change.
 On 2026-12-06 the operator set the launch version to 0.2.0 and the local
-distribution name to `percival-ai`. Local metadata `percival-ai` 0.2.0 does not
+distribution name to `percival-ai`; on 2026-12-11 the local metadata moved to
+0.2.1 for the corrected candidate. Local metadata `percival-ai` 0.2.1 does not
 publish a release, create a tag, or upload a package.
 The inherited `nanobot-ai` 0.3.5 remains historical artifact metadata.
 `pip install percival-ai` is not an installer for this checkout.

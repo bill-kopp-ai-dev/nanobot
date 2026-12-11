@@ -139,12 +139,12 @@ The product is Percival. Several inherited names are still the names the softwar
 | Owner | Positronic Bean Labs, Bill Kopp (`bill.kopp.dev@gmail.com`) |
 | Command you run | `nanobot` |
 | Python import | `nanobot` |
-| Package metadata | `percival-ai` 0.2.0 in `pyproject.toml` |
+| Package metadata | `percival-ai` 0.2.1 in `pyproject.toml` |
 | Publication | local metadata only; not a published package |
 | State directory | `~/.percival` |
 | Container state directory | `/home/nanobot/.percival` |
 
-`percival-ai` 0.2.0 is the Percival launch version in local metadata. It does not publish Percival. On 2026-12-06 the operator set that name and the default directory `~/.percival`. That request replaces the 2026-12-03 refusal of the default name. An existing `~/.nanobot` tree is not copied. Previous data stays there until an explicit operator migration. The upstream project [HKUDS/nanobot](https://github.com/HKUDS/nanobot) has its own releases, its own PyPI package `nanobot-ai`, and its own site at `nanobot.wiki`. Do not install that package as Percival. `pip install percival-ai` is not an installer for this checkout. Install Percival from this checkout. Copyright in the inherited work remains with Xubin Ren and the nanobot contributors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+`percival-ai` 0.2.1 is the Percival launch version in local metadata. It does not publish Percival. On 2026-12-06 the operator set that name and the default directory `~/.percival`. That request replaces the 2026-12-03 refusal of the default name. An existing `~/.nanobot` tree is not copied. Previous data stays there until an explicit operator migration. The upstream project [HKUDS/nanobot](https://github.com/HKUDS/nanobot) has its own releases, its own PyPI package `nanobot-ai`, and its own site at `nanobot.wiki`. Do not install that package as Percival. `pip install percival-ai` is not an installer for this checkout. Install Percival from this checkout. Copyright in the inherited work remains with Xubin Ren and the nanobot contributors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Install from this checkout
 

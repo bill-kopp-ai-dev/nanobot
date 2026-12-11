@@ -2,16 +2,16 @@
 
 **Rascunho para revisão do operador — sem sign-off, tag ou publicação.**
 Percival é independente, derivado do nanobot. A versão de lançamento é
-0.2.0; o escopo inicial de imagem é `linux/amd64` com runtime Debian stable
+0.2.1; o escopo inicial de imagem é `linux/amd64` com runtime Debian stable
 slim. O conjunto final de artefatos/canais (incluindo eventual pacote Python ou
 TUI standalone) e seus destinos ainda requer definição e gates próprios. Ver
 [governança](percival-governance.md).
 
-- Metadados locais neste checkout: `percival-ai` 0.2.0, a versão de lançamento do Percival. Isso não é uma release publicada e não cria tag. `nanobot-ai` 0.3.5 é a distribuição herdada, histórica. Sem versão/tag KG aprovada.
+- Metadados locais neste checkout: `percival-ai` 0.2.1, a versão de lançamento do Percival. Isso não é uma release publicada e não cria tag. `nanobot-ai` 0.3.5 é a distribuição herdada, histórica. Sem versão/tag KG aprovada.
 - Native: 20 CM + 14 AK, 12 skills descobertas, CLI `nanobot kg`, gateway
   autenticado + SPA React/D3 em `/kg-interface/`.
 - SHA candidato final: **a definir** após gates e revisão do operador; o
-  commit F9 histórico não é automaticamente o candidato à versão 0.2.0.
+  commit F9 histórico não é automaticamente o candidato à versão 0.2.1.
   Verificar novamente o snapshot SPA e a exclusão dos assets obsoletos
   no SHA exato escolhido.
 - Migração: seguir [guia](kg-migration.md); manter os MCPs instaláveis para
@@ -84,6 +84,6 @@ O `MIGRATION.md` na raiz de cada repositório legado guarda o mapeamento de
 tools, migração de `config.json` e rollback via tag `legacy-final`. A flag
 `Archive this repository` será aplicada pelo operador no console web do
 GitHub (CM primeiro, AK em seguida); não depende de `gh auth login`.
-Evitar novas instalações dos MCPs legados. O metadado local `percival-ai` 0.2.0
+Evitar novas instalações dos MCPs legados. O metadado local `percival-ai` 0.2.1
 não é uma release publicada. `nanobot-ai` 0.3.5 é a distribuição herdada; não
 instalar esse pacote da HKUDS como Percival, e não recomendar upgrade público.

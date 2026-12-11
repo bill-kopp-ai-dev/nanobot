@@ -41,7 +41,7 @@ services:
       context: .
       dockerfile: Dockerfile.mcp-broker
       args:
-        VERSION: ${PERCIVAL_IMAGE_VERSION:-0.2.0}
+        VERSION: ${PERCIVAL_IMAGE_VERSION:-0.2.1}
         GIT_SHA: ${PERCIVAL_IMAGE_REVISION:-unknown}
     image: ${PERCIVAL_MCP_BROKER_IMAGE:-percival-mcp-broker:dev}
     user: "65532:65532"

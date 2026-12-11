@@ -26,12 +26,13 @@ takes place in `p-bean-labs/percival`, the repository formerly
 B13 review of the now-public history and the public description remain
 operator pendencies. The I2 aligned local `nanobot-ai` metadata to 0.1.0
 (committed at `0e7ff072`).
-On 2026-12-06 the local distribution became `percival-ai` 0.2.0. That metadata
-does not publish a package. The same request replaces the 2026-12-03 refusal
-of the default state name: the default directory is `~/.percival`, and in the
-container `/home/nanobot/.percival`. Automatic copy of a live `~/.nanobot` tree
-stays forbidden. Previous data remains there until an explicit operator
-migration. The proposed open distribution uses Docker/OCI
+On 2026-12-06 the local distribution became `percival-ai` 0.2.0, and on
+2026-12-11 the local metadata moved to `percival-ai` 0.2.1 for the corrected
+candidate. That metadata does not publish a package. The same request replaces
+the 2026-12-03 refusal of the default state name: the default directory is
+`~/.percival`, and in the container `/home/nanobot/.percival`. Automatic copy of
+a live `~/.nanobot` tree stays forbidden. Previous data remains there until an
+explicit operator migration. The proposed open distribution uses Docker/OCI
 as described below. Read the [project governance
 decision](docs/percival-governance.md) before sync, contribution, CI or
 publication work.
@@ -147,7 +148,7 @@ Credentials never appear in flags, logs, plans or commits.
   push from approved publication, recording source/version/platform/SBOM/scan and a
   clean anonymous pull/smoke. I1 chooses `pyproject.toml` as product version authority;
    I2 aligned inherited metadata/locks/defaults with Percival 0.1.0 locally.
-   The launch version is now 0.2.0. A release
+   The launch version is now 0.2.1. A release
    candidate still needs its exact clean SHA and I3 evidence.
 - I1 limits initial P0 support to one Percival instance per Docker daemon. New catalog
   installs require explicit local consent. Percival's broker default is broad host R/W

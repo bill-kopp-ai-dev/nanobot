@@ -802,7 +802,7 @@ def main() -> None:
                         help="expected SHA-256 of the preserved archive")
     parser.add_argument("--source-sha", required=True,
                         help="full revision the candidate was built from")
-    parser.add_argument("--image-version", default="0.2.0")
+    parser.add_argument("--image-version", default="0.2.1")
     parser.add_argument("--rehearsal-home", required=True,
                         help="disposable HOME the fixture owns")
     parser.add_argument("--fixture-name", default="percival-webui-fixture")

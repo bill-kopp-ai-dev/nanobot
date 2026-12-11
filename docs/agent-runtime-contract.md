@@ -1,6 +1,6 @@
 # Percival Agent Runtime Contract
 
-- **Contract:** runtime 1; **product metadata:** `percival-ai` 0.2.0 (launch version); Linux `amd64` only in this
+- **Contract:** runtime 1; **product metadata:** `percival-ai` 0.2.1 (launch version); Linux `amd64` only in this
   conformance run. Python distribution/import/CLI are `percival-ai` / `nanobot` /
   `nanobot`. This is a local development contract, not a published release.
 - **Authority:** the [Stage-2 tracker](plans/closed/01-2026-10-27-stage-2-remediation-plan.md)

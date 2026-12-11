@@ -41,7 +41,7 @@ def _resolve_version() -> str:
         return _pkg_version(distribution_name())
     except (PackageNotFoundError, FileNotFoundError, ValueError, OSError, tomllib.TOMLDecodeError):
         # Source checkouts often import nanobot without installed dist-info.
-        return project_version() or "0.2.0"
+        return project_version() or "0.2.1"
 
 
 __version__ = _resolve_version()
