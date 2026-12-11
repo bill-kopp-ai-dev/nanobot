@@ -13,10 +13,13 @@ or registry namespaces, grant runtime access, or authorize publication,
 deployment, or production changes.
 
 **Operator decision:** 2026-10-06. Percival is an independent project derived
-from HKUDS/nanobot. Development continues in the current private repository;
-after the planned changes and validation, the operator will create a separate
-public Percival repository. A public release, repository creation and transfer
-of private history require separate operator approval. I2 aligns local `nanobot-ai`
+from HKUDS/nanobot. Development continued in the then-current private
+repository, and the operator planned a separate public Percival repository
+after the planned changes and validation. Repository creation and the transfer
+of private history needed their own operator approval and were granted on
+2026-12-11, superseding the expectation recorded here. A public release, a
+tag, an image publication, a registry push and a deployment remain subject to
+separate operator approval. I2 aligns local `nanobot-ai`
 metadata to 0.1.0; **no published Percival release** follows from that change.
 On 2026-12-06 the operator set the launch version to 0.2.0 and the local
 distribution name to `percival-ai`. Local metadata `percival-ai` 0.2.0 does not
@@ -54,6 +57,9 @@ Percival upstream intake plans be implemented directly on the private `main`.
 Percival has yet to launch and Bill is the sole contributor. This replaces
 the integration-branch step for this campaign. The remaining B11–B13 checks
 and authorities continue to apply. [Campaign, plan 01](plans/01-2026-11-30-upstream-tls-network.md).
+That campaign ran while `main` was still private; since the 2026-12-11 change
+the repository and its history are public, so later intake integrates into the
+public `main` under the B13 review of that already-public history.
 
 ## B12: Percival-owned verification
 
@@ -96,25 +102,33 @@ and production cutover remain operator-owned; neither is implied by a
 documentation update. Unfinished planned features are not advertised as
 shipped. The public repository should use reviewed history, with secrets,
 private data, dependency licenses and provenance checked before publication;
-do not assume that all private commits will be published.
+do not assume that all private commits will be published. The public repository
+already exists (`p-bean-labs/percival`) and carries the pre-migration history
+as a consequence of the 2026-12-11 visibility change; reviewing that now-public
+history and replacing the inherited upstream repository description are operator
+pendencies that this change does not resolve.
 
 ## I1: open distribution contracts and release sequencing
 
-**Operator confirmations:** 2026-10-23. The current GitHub owner is
-`bill-kopp-ai-dev`; the future Positronic Bean Labs owner is `p-bean-labs`.
-Docker Hub uses `pbeanlabs`, independently of that future GitHub migration.
-Local access is not configured yet, per the operator; permissions and image/repository
-availability have not been checked remotely.
+**Operator confirmations:** 2026-10-23. At that date the GitHub owner was
+`bill-kopp-ai-dev` and `p-bean-labs` was the planned future Positronic Bean
+Labs owner. Docker Hub uses `pbeanlabs`, independently of that GitHub
+migration. Local access was not configured then, and remote permissions and
+image/repository availability had not been checked. Both the owner and the
+access state are superseded by the 2026-12-11 confirmation below.
 
-Subsequent evidence: the private repository's SSH commit/push to `main` succeeded
-for `eb4e3555` (I1 documentation). This does not verify Actions credentials,
-Docker Hub push authorization, public repository creation or registry availability.
+Subsequent evidence: the then-private repository's SSH commit/push to `main`
+succeeded for `eb4e3555` (I1 documentation). This does not verify Actions
+credentials, Docker Hub push authorization, public repository creation or
+registry availability.
 
-The private development repository stays `bill-kopp-ai-dev/nanobot`. The separate
-reviewed public source repository will be named `percival`, under the current owner
-if published before migration, then under `p-bean-labs`. A migration of ownership is
-not approval to disclose private history or publish an image. The decision creates
-no remote repository and changes no remote URL.
+At that decision the private development repository was `bill-kopp-ai-dev/nanobot`,
+and a separate reviewed public repository named `percival` was to be created,
+first under the current owner and then under `p-bean-labs`. A migration of
+ownership was never approval to disclose private history or publish an image,
+and the decision itself created no remote repository. The naming and the remote
+state changed on 2026-12-11: there is now a single repository,
+`p-bean-labs/percival`, and its history is public.
 
 The historical [handoff](iac-p0-contract-handoff.md) records the P0 contracts,
 restricted broker acquisition, catalog consent, the one-instance-per-daemon limit
@@ -146,3 +160,36 @@ tag, a package, an image publication, a registry push or a deployment, and the
 B13 review of the exact candidate still applies. The repository's history is
 public as a consequence of that visibility; the B13 requirement to review that
 history before further publication is unchanged.
+
+**Repository and identity state, verified 2026-12-11.** `p-bean-labs` is a
+GitHub *user* account (id `281259585`), not an organization, and it owns the
+four `p-bean-labs/*` repositories. The `bill-kopp-ai-dev` account (id
+`266513903`) keeps push without admin on `p-bean-labs/percival`,
+`p-bean-labs/positronic-bean-IaC` and `p-bean-labs/percival-osm`, read-only
+access on `p-bean-labs/positronic-apps`, and admin on the private
+`bill-kopp-ai-dev/pblabs-landing-pages`.
+
+| Repository | Visibility | Object format | Role |
+|---|---|---|---|
+| `p-bean-labs/percival` | public | SHA-1 | Product source; `bill-kopp-ai-dev/nanobot` now redirects here. |
+| `p-bean-labs/positronic-bean-IaC` | private | SHA-1 | Infrastructure workspace. |
+| `p-bean-labs/positronic-apps` | public | SHA-256 | Bundle and attestor content; must be initialized with `git init --object-format=sha256`. |
+| `p-bean-labs/percival-osm` | public | SHA-1 | OSM MCP application. |
+| `bill-kopp-ai-dev/pblabs-landing-pages` | private | SHA-1 | Company site; the owner key has no access, so it stays on the personal account. |
+
+By Bill's decision of the same date, the product and IaC remotes use the owner
+account through the SSH alias `github.com-pblabs`
+(`git@github.com-pblabs:p-bean-labs/…`), while the site remote stays on
+`github.com`. Git-level write was confirmed with `git push --dry-run`; nothing
+has been pushed. The machine-level identity and credential table lives in
+[`AGENTS.md`](../AGENTS.md) under "GitHub identities and credentials" and is not
+restated here.
+
+Credential state on the same date: `gh` authenticates only as
+`bill-kopp-ai-dev`, its token lacks the `workflow` scope, and the Actions
+permissions API of `p-bean-labs/percival` returns 403 for that account. No
+API token exists for the owner account, and the machine holds no Docker Hub
+credential. Secrets, protected environments, Actions permissions, releases,
+attestations and registry pushes therefore remain operator actions and are not
+authorized by this document. Credentials never appear in flags, logs, plans or
+commits.
