@@ -1,6 +1,6 @@
 # Security policy
 
-Percival is the product in this private tree. The command and the Python import stay `nanobot`. The default state directory is `~/.percival` (in a container, `/home/nanobot/.percival`). Local metadata is `percival-ai` 0.2.0 and is not a published release. On 2026-12-06 that default replaced the 2026-12-03 refusal of the name. Automatic copy of an existing `~/.nanobot` tree stays forbidden. Previous data remains there until an explicit operator migration. A report about this tree goes to Positronic Bean Labs, not to the HKUDS/nanobot maintainers.
+Percival is the product in this tree. The command and the Python import stay `nanobot`. The default state directory is `~/.percival` (in a container, `/home/nanobot/.percival`). Local metadata is `percival-ai` 0.2.0 and is not a published release. On 2026-12-06 that default replaced the 2026-12-03 refusal of the name. Automatic copy of an existing `~/.nanobot` tree stays forbidden. Previous data remains there until an explicit operator migration. A report about this tree goes to Positronic Bean Labs, not to the HKUDS/nanobot maintainers.
 
 ## Reporting a vulnerability
 
@@ -10,7 +10,7 @@ If you discover a security vulnerability in this tree:
 2. Email Bill Kopp at `bill.kopp.dev@gmail.com`.
 3. Include a description, the steps to reproduce, the potential impact, and a suggested fix when you have one.
 
-GitHub issues are disabled on `bill-kopp-ai-dev/nanobot`. Email is the reporting channel for this tree.
+GitHub issues are disabled on `p-bean-labs/percival`. Email is the reporting channel for this tree.
 
 ## Security Best Practices
 

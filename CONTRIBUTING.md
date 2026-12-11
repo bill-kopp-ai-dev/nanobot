@@ -1,10 +1,10 @@
 # Contributing to Percival
 
-Percival is the private project in this checkout. Positronic Bean Labs owns it, and Bill Kopp (`bill.kopp.dev@gmail.com`) is the sole decision-maker. Read [AGENTS.md](AGENTS.md), [project governance](docs/percival-governance.md), and the [upstream intake runbook](RUNBOOK-sync-upstream.md) before you sync, publish, or send anything outside this tree.
+Percival is the project in this checkout. Positronic Bean Labs owns it, and Bill Kopp (`bill.kopp.dev@gmail.com`) is the sole decision-maker. Read [AGENTS.md](AGENTS.md), [project governance](docs/percival-governance.md), and the [upstream intake runbook](RUNBOOK-sync-upstream.md) before you sync, publish, or send anything outside this tree.
 
 Work lands on Percival's own `main`. Do not fast-forward that branch to HKUDS/nanobot, and do not rebase a published `main`. A change goes upstream only when it is a separable, generic fix and the operator has approved the disclosure. Percival branding, UI, memory, and Docker-packaged MCP stay in this project.
 
-GitHub issues are disabled on `bill-kopp-ai-dev/nanobot`. Record an issue as a Markdown file under `docs/issues/` when the work needs a file. Do not open an HKUDS/nanobot issue or pull request for Percival work.
+GitHub issues are disabled on `p-bean-labs/percival`. Record an issue as a Markdown file under `docs/issues/` when the work needs a file. Do not open an HKUDS/nanobot issue or pull request for Percival work.
 
 WebUI and remote-host interface changes follow the [client/host compatibility review checklist](.agent/review-guide.md): independent client and server upgrades, host isolation, and update guidance a reader can act on.
 

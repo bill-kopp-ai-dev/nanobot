@@ -497,8 +497,8 @@ jobs:
           echo "F2_DOCKER_SOCKET_GID=$gid" >> "$GITHUB_ENV"
       - name: Fetch fixture sources at reviewed commits
         run: |
-          git clone --no-checkout https://github.com/bill-kopp-ai-dev/percival-weather-mcp.git "${RUNNER_TEMP}/weather"
-          git clone --no-checkout https://github.com/bill-kopp-ai-dev/percival-osm.git "${RUNNER_TEMP}/osm"
+          git clone --no-checkout https://github.com/p-bean-labs/percival-weather-mcp.git "${RUNNER_TEMP}/weather"
+          git clone --no-checkout https://github.com/p-bean-labs/percival-osm.git "${RUNNER_TEMP}/osm"
       - name: Build two MCP fixture versions and rollback images
         env:
           F2_WEATHER_REPO: ${{ runner.temp }}/weather

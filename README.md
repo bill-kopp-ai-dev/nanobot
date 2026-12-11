@@ -127,7 +127,7 @@ Percival is free to use, and it is intended to remain free of a license fee. The
 
 A server, a model, or another external service can still cost money. Those charges come from the provider you choose, not from a Percival license.
 
-The public repository has not been created. Development stays in the private repository `bill-kopp-ai-dev/nanobot`. A separate public repository, named `percival`, is planned after the agreed work and release gates are complete. Creating that repository, transferring history, tagging, and publishing a package each require their own approval. The rules are in [project governance](docs/percival-governance.md).
+The source repository is `p-bean-labs/percival`, and it is public. Tagging, publishing a package, and publishing an image each require their own approval. The rules are in [project governance](docs/percival-governance.md).
 
 ## Names in this checkout
 

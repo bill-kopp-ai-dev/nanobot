@@ -134,3 +134,15 @@ distinct target-specific deployment/acceptance gates after homologation. Any req
 earlier private staging/transfer needs its own authorization. Source publication,
 image publication, registry homologation and real-data cutover keep separate evidence
 and approvals. No operational release/deploy authorization was granted by I1.
+
+**Operator confirmation, 2026-12-11.** The Percival source repository is
+`p-bean-labs/percival` (numeric id `1188236610`, node id `R_kgDORtMNQg`), and
+it is public. It is the same repository previously named
+`bill-kopp-ai-dev/nanobot`, so the statements above that the public repository
+has not been created and that development stays in a private repository are
+superseded. The OCI source and documentation labels point to this repository.
+This confirmation records identity and visibility only: it does not approve a
+tag, a package, an image publication, a registry push or a deployment, and the
+B13 review of the exact candidate still applies. The repository's history is
+public as a consequence of that visibility; the B13 requirement to review that
+history before further publication is unchanged.

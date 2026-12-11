@@ -192,13 +192,13 @@ def build(
         "org.opencontainers.image.title": None,
         "org.opencontainers.image.description": None,
         "org.opencontainers.image.source": (
-            "https://github.com/bill-kopp-ai-dev/nanobot" if is_core_image
-            else f"https://github.com/bill-kopp-ai-dev/percival-{service}"
+            "https://github.com/p-bean-labs/percival" if is_core_image
+            else f"https://github.com/p-bean-labs/percival-{service}"
         ),
         "org.opencontainers.image.documentation": (
-            "https://github.com/bill-kopp-ai-dev/nanobot/blob/main/README.md" if service == "gateway"
-            else "https://github.com/bill-kopp-ai-dev/nanobot/blob/main/docs/operate/deployment.md" if service == "mcp-broker"
-            else f"https://github.com/bill-kopp-ai-dev/percival-{service}/blob/main/README.md"
+            "https://github.com/p-bean-labs/percival/blob/main/README.md" if service == "gateway"
+            else "https://github.com/p-bean-labs/percival/blob/main/docs/operate/deployment.md" if service == "mcp-broker"
+            else f"https://github.com/p-bean-labs/percival-{service}/blob/main/README.md"
         ),
         "org.opencontainers.image.licenses": "MIT",
         "org.opencontainers.image.version": version,
