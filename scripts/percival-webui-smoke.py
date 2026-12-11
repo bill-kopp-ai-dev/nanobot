@@ -7,9 +7,10 @@ The rehearsal activates the installation Compose on the disposable Engine and
 exercises the WebUI through the canonical host ports:
 
 * the refusal when the canonical host ports are occupied is exercised against
-  the live Percival, before the authorised removal, without mutating it;
-* the authorised removal of the live instance preserves ~/.percival and
-  ~/.nanobot and is recorded;
+  a disposable listener on the same ports: the operator removed the live
+  instance on 2026-12-11 and it stays removed until the end of the plan;
+* the removal step records that the live instance is gone, and ~/.percival
+  and ~/.nanobot stay untouched either way;
 * the disposable fixture publishes the Engine ports on the host loopback, so
   the WebUI is verified on 127.0.0.1:18790 and 127.0.0.1:8765 of the host;
 * /auth/login, /webui/bootstrap and the authenticated WebSocket follow the
@@ -43,9 +44,11 @@ import importlib.util
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -119,6 +122,60 @@ def _manifest_strings(payload: object) -> list[str]:
         for value in payload:
             found.extend(_manifest_strings(value))
     return found
+
+
+class PortHolder:
+    """A disposable listener that owns the canonical host ports.
+
+    The live Percival instance was removed by the operator decision of
+    2026-12-11 and stays removed until the end of the plan, so the refusal
+    path of the activation is exercised against a throwaway listener that
+    this rehearsal owns and releases.
+    """
+
+    def __init__(self, ports: tuple[int, ...]) -> None:
+        self.ports = ports
+        self._sockets: list[socket.socket] = []
+        self._thread: threading.Thread | None = None
+        self._stop = threading.Event()
+
+    def start(self) -> None:
+        for port in self.ports:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("127.0.0.1", port))
+            sock.listen(16)
+            sock.settimeout(0.2)
+            self._sockets.append(sock)
+        self._thread = threading.Thread(target=self._serve, name="port-holder", daemon=True)
+        self._thread.start()
+
+    def _serve(self) -> None:
+        while not self._stop.is_set():
+            for sock in self._sockets:
+                try:
+                    connection, _ = sock.accept()
+                except TimeoutError:
+                    continue
+                except OSError:
+                    return
+                connection.close()
+
+    def owns(self, port: int) -> bool:
+        """Report whether the listener still answers on the port."""
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=5):
+                return True
+        except OSError:
+            return False
+
+    def stop(self) -> None:
+        self._stop.set()
+        for sock in self._sockets:
+            sock.close()
+        if self._thread is not None:
+            self._thread.join(timeout=5)
+        self._sockets.clear()
 
 
 class WebUiRehearsal:
@@ -266,43 +323,80 @@ class WebUiRehearsal:
                     containers=containers)
 
     def port_refusal(self) -> None:
-        """The activation refuses while the canonical host ports are occupied."""
-        listeners = self.host_listeners()
-        for port in (GATEWAY_PORT, WEBUI_PORT):
-            assert port in listeners, listeners
-            assert all(address.startswith("127.") for address in listeners[port]), listeners[port]
-        health = self.client.get(f"http://127.0.0.1:{HOST_GATEWAY_PORT}/health")
-        assert health.status_code == 200, health.status_code
-        before = self.state_snapshot()
-        result = self.fixture_up()
-        assert result.returncode != 0, result.stdout
-        combined = (result.stdout + result.stderr).lower()
-        assert "port is already allocated" in combined or "address already in use" in combined, combined[-1500:]
-        leftovers = self.outer_docker(
-            "ps", "-aq", "--filter", f"name={self.fixture_name}").stdout.split()
-        deadline = time.monotonic() + 30
-        while leftovers and time.monotonic() < deadline:
-            # The daemon removes the container it could not start on its own.
-            time.sleep(1)
+        """The activation refuses while the canonical host ports are occupied.
+
+        The live instance was removed by the operator decision of 2026-12-11
+        and stays removed until the end of the plan, so the ports are held by
+        a disposable listener this rehearsal owns and releases. The refusal is
+        observed on the same activation path the rehearsal uses afterwards.
+        """
+        holder = PortHolder((GATEWAY_PORT, WEBUI_PORT))
+        holder.start()
+        try:
+            listeners = self.host_listeners()
+            for port in (GATEWAY_PORT, WEBUI_PORT):
+                assert port in listeners, listeners
+                assert all(address.startswith("127.") for address in listeners[port]), listeners[port]
+            before = self.state_snapshot()
+            result = self.fixture_up()
+            assert result.returncode != 0, result.stdout
+            combined = (result.stdout + result.stderr).lower()
+            assert "port is already allocated" in combined or "address already in use" in combined, combined[-1500:]
             leftovers = self.outer_docker(
                 "ps", "-aq", "--filter", f"name={self.fixture_name}").stdout.split()
-        if leftovers:
-            self.fixture_down()
-            leftovers = self.outer_docker(
-                "ps", "-aq", "--filter", f"name={self.fixture_name}").stdout.split()
-        assert not leftovers, leftovers
-        assert self.client.get(f"http://127.0.0.1:{HOST_GATEWAY_PORT}/health").status_code == 200
-        after = self.state_snapshot()
-        diff = self.state_diff(before, after)
-        lost_durable = [key for key in diff["missing"] if self._is_durable(key)]
-        assert not lost_durable, lost_durable
-        self.record("a ativação recusa as portas canônicas ocupadas, sem mutar o Percival vivo",
-                    refusal=[line for line in combined.splitlines() if "port" in line][:2],
-                    live_health=200, durable_entries_lost=lost_durable,
-                    state_entries=len(after))
+            deadline = time.monotonic() + 30
+            while leftovers and time.monotonic() < deadline:
+                # The daemon removes the container it could not start on its own.
+                time.sleep(1)
+                leftovers = self.outer_docker(
+                    "ps", "-aq", "--filter", f"name={self.fixture_name}").stdout.split()
+            if leftovers:
+                self.fixture_down()
+                leftovers = self.outer_docker(
+                    "ps", "-aq", "--filter", f"name={self.fixture_name}").stdout.split()
+            assert not leftovers, leftovers
+            for port in (GATEWAY_PORT, WEBUI_PORT):
+                assert holder.owns(port), port
+            after = self.state_snapshot()
+            diff = self.state_diff(before, after)
+            lost_durable = [key for key in diff["missing"] if self._is_durable(key)]
+            assert not lost_durable, lost_durable
+            self.record("a ativação recusa as portas canônicas ocupadas, sem mutar o estado do operador",
+                        refusal=[line for line in combined.splitlines() if "port" in line][:2],
+                        holder_ports=[GATEWAY_PORT, WEBUI_PORT],
+                        durable_entries_lost=lost_durable,
+                        state_entries=len(after))
+        finally:
+            holder.stop()
+
+    def _live_container_ids(self) -> list[str]:
+        """List the containers of the live instance on the host daemon."""
+        ids = self.outer_docker(
+            "ps", "-aq", "--filter", "label=com.docker.compose.project=nanobot").stdout.split()
+        ids += self.outer_docker(
+            "ps", "-aq", "--filter", "label=io.positronic.managed=mcp").stdout.split()
+        return ids
 
     def remove_live_instance(self) -> None:
-        """Remove the live instance, as authorised, preserving its state."""
+        """Remove the live instance, as authorised, preserving its state.
+
+        The operator removed the live instance on 2026-12-11 and it stays
+        removed until the end of the plan. When the inventory is empty the
+        step records the skip instead of reporting a removal that did not
+        happen.
+        """
+        if not self._live_container_ids():
+            assert (self.operator_home / ".percival").is_dir()
+            assert (self.operator_home / ".nanobot").is_dir()
+            self.removal = {
+                "skipped": True,
+                "reason": "the operator removed the live instance on 2026-12-11",
+                "removed": [],
+            }
+            self.record("remoção da instância viva não se aplica: o operador já a removeu em 11/12",
+                        removed=[], durable_entries_lost=[],
+                        state_entries=len(self.state_snapshot()))
+            return
         before = self.state_snapshot()
         stopped: list[dict[str, object]] = []
         for name in ("nanobot-percival-mcp-broker-1", "nanobot-nanobot-gateway-1"):
