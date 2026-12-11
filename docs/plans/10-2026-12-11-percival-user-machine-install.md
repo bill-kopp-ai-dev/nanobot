@@ -25,9 +25,12 @@ Fases 1 e 4 e o registro está no
 
 **Fase 1** iniciada em 2026-12-11: a candidata `linux/amd64` do gateway foi
 construída numa worktree exclusiva e limpa no SHA `97396ded`, com
-`percival-gateway:0.2.0-97396de` e image ID `sha256:04c5eadf…`. O registro
-está em
-[Registro de execução](#fase-1--candidata-construída--2026-12-11).
+`percival-gateway:0.2.0-97396de` e image ID `sha256:04c5eadf…`. O artefato
+transportável foi preservado com SHA-256 de arquivo próprio, e a carga e o
+pull por digest no Engine descartável confirmam o digest da configuração
+`sha256:f2a8fcc674ad…` como identidade estável. Os registros estão em
+[Registro de execução](#fase-1--candidata-construída--2026-12-11) e
+[Fase 1 — Artefato transportável e identidades](#fase-1--artefato-transportável-e-identidades--2026-12-11).
 
 **Dono** Bill Kopp · **Fases** P0-A a P0-C, com recuperação do core em P0-H
 
@@ -242,7 +245,7 @@ da verificação das chaves SSH e das contas GitHub.
   checkout; candidata `percival-gateway:0.2.0-97396de`, image ID
   `sha256:04c5eadf…`, `linux/amd64`. Evidência no
   [Registro de execução](#fase-1--candidata-construída--2026-12-11).
-- [ ] Guardar o artefato transportável do build, os labels OCI, a
+- [x] Guardar o artefato transportável do build, os labels OCI, a
   plataforma e o image ID. Usar, por exemplo, `docker image save` e
   `docker image load` com SHA-256 do arquivo e conferência do image ID após
   carga. O teste integrado, o scan e a promoção devem apontar para essa
@@ -250,6 +253,13 @@ da verificação das chaves SSH e das contas GitHub.
   image ID da configuração local e o digest do manifesto publicado. Se o
   registry devolver um índice, identificar também o manifesto selecionado
   para `linux/amd64` e conferir a configuração que ele referencia.
+  **Executado em 11/12.** Artefato em
+  `.worktrees/artifact-97396de/percival-gateway-0.2.0-97396de.tar`
+  (260387840 bytes), SHA-256 do arquivo
+  `151ef6b40682dad5f73c0f0a9aae3b4861aa97a7786a0dd38d236f6fcd4ffaa2`.
+  Carga e pull por digest no Engine descartável 27.5.1 devolvem o mesmo
+  image ID `sha256:f2a8fcc674ad…`, igual ao digest da configuração. Evidência
+  no [Registro de execução](#fase-1--artefato-transportável-e-identidades--2026-12-11).
 - [ ] Reusar o job Docker da CI e `write_docker_ci_manifest.py` para registrar
   o contexto de build, os locks, as bases fixadas, o SBOM
   CycloneDX e os resultados já gerados. O manifestador valida plataforma e
@@ -994,7 +1004,7 @@ descartável.
 | Bases | quatro `FROM` fixados por digest, sem tag flutuante |
 | Locks | 16 arquivos: `uv.lock`, `webui/package-lock.json`, `channel-locks/manifest.json` e os 13 `channel-locks/*.txt` |
 | Contexto | 22,24 MB |
-| Artefato transportável | ainda não gerado; é o item seguinte da Fase 1 |
+| Artefato transportável | `.worktrees/artifact-97396de/percival-gateway-0.2.0-97396de.tar`, SHA-256 `151ef6b4…` |
 
 **Como foi construída**
 
@@ -1043,3 +1053,101 @@ ativação do Compose pelas portas canônicas e não houve push, tag ou
 publicação: o `origin/main` do produto continua em `9fe3ceb6`. A credencial
 do Docker Hub e o token da conta dona continuam ausentes, na
 [Preparação de credenciais do operador](#preparação-de-credenciais-do-operador-entre-as-fases-1-e-4).
+
+### Fase 1 — Artefato transportável e identidades — 2026-12-11
+
+**Artefato preservado**
+
+| Campo | Valor |
+|---|---|
+| Caminho | `.worktrees/artifact-97396de/percival-gateway-0.2.0-97396de.tar` |
+| SHA-256 do arquivo | `151ef6b40682dad5f73c0f0a9aae3b4861aa97a7786a0dd38d236f6fcd4ffaa2` |
+| Tamanho | 260387840 bytes (248,3 MiB) |
+| Formato | OCI image layout, produzido por `docker image save` |
+| Conteúdo | `index.json`, `oci-layout`, `manifest.json` e 32 blobs `blobs/sha256/*` |
+| Camadas | 25 |
+
+O artefato saiu da candidata `percival-gateway:0.2.0-97396de`, no daemon do
+host, e é a imagem que o teste integrado, o scan e a promoção devem
+apontar. Ele fica fora do checkout, em `.worktrees/`, que é ignorado pelo
+git: o tar não entra em commit.
+
+**As três identidades, separadas**
+
+O plano pede três valores distintos. Os três foram medidos e não coincidem:
+
+| Identidade | Valor | O que é |
+|---|---|---|
+| SHA-256 do arquivo | `151ef6b40682dad5f73c0f0a9aae3b4861aa97a7786a0dd38d236f6fcd4ffaa2` | O tar, byte a byte. Muda a cada `save`, mesmo com a mesma imagem. |
+| Image ID no host | `sha256:04c5eadfdd5b64452c43332685d4eecb9a0492fad7325a02d5eb1774dc159afa` | Com o `containerd` image store do Engine 29.10.1, é o digest do índice OCI, não o da configuração. |
+| Digest da configuração | `sha256:f2a8fcc674ad0c3b02f11cd32a0bfff2b22503779c5980bbc6af743a4aec9a3e` | A configuração da imagem, estável entre engines e entre `save`/`load`/`pull`. |
+
+O ponto que o registro precisa fixar: **o image ID reportado pelo daemon não é
+a identidade da configuração**. O Engine 29.10.1, com `containerd` image
+store, reporta `sha256:04c5eadf…`, que é o digest do índice OCI; o Engine
+27.5.1, com o store clássico `overlay2`, reporta `sha256:f2a8fcc674ad…`, que
+é o digest da configuração. A mesma imagem aparece com dois image IDs em
+daemons diferentes. O digest da configuração é o valor comparável entre
+engines, e é ele que o registro carrega.
+
+O digest do manifesto publicado ainda não existe: nada foi publicado. O
+registro reserva o campo para o digest real, que só aparece depois da
+promoção na Fase 5.
+
+**Carga e pull por digest no Engine descartável**
+
+O ensaio rodou no fixture `percival-disposable-env.sh`, com Engine 27.5.1
+isolado e HOME descartável, nunca no daemon do host:
+
+1. `docker image load` do tar preservado: carregou
+   `percival-gateway:0.2.0-97396de` com image ID
+   `sha256:f2a8fcc674ad…`, os mesmos labels OCI, `linux/amd64` e
+   `nanobot --version` respondendo `v0.2.0`.
+2. `docker image rmi` removeu a imagem, deixando o store do Engine 27 sem a
+   candidata, para que o pull não reusasse nada da carga anterior.
+3. `docker pull` por digest, no registry descartável, devolveu o image ID
+   `sha256:f2a8fcc674ad…`. O carregamento e o pull produziram a mesma
+   identidade.
+
+**Registry descartável e o caso do índice**
+
+Para exercitar o caminho de pull por digest sem credencial real, o
+`.worktrees/artifact-97396de` recebeu um `registry:2` dentro do Engine
+descartável, publicado em `127.0.0.1:5000` no host. Nenhum registry externo
+foi tocado: o `docker login` do Docker Hub continua pendente.
+
+O push do host para o registry descartável expôs a diferença entre os dois
+stores: com `containerd`, o registry devolveu um **índice** OCI
+(`application/vnd.oci.image.index.v1+json`) com digest
+`sha256:04c5eadfdd5b64452c43332685d4eecb9a0492fad7325a02d5eb1774dc159afa`, e o
+push a partir do Engine 27, com store clássico, devolveu um manifesto único
+(`application/vnd.docker.distribution.manifest.v2+json`) com digest
+`sha256:2b9bceb6bd848b9e6e95b24ca72bf297ca0e25bab1270c1be498fcb51f1c9c20`.
+
+No caso do índice, o manifesto selecionado para `linux/amd64` é
+`sha256:645fae6a664eef64f63dce957fc3f0ce6887dbdb513b437303aef237afa4f7e9`
+(5062 bytes), ao lado de um manifesto de atestação com platform
+`unknown/unknown`. A configuração que esse manifesto referencia é
+`sha256:f2a8fcc674ad0c3b02f11cd32a0bfff2b22503779c5980bbc6af743a4aec9a3e`, e o
+blob baixado do registry, com o SHA-256 de seus bytes, dá exatamente
+esse digest. A cadeia fecha: índice → manifesto `linux/amd64` → configuração,
+e a configuração é a mesma do build e da carga.
+
+**Estado do host depois do ensaio**
+
+O fixture e o registry descartável foram derrubados com
+`down --purge-home`, sem resíduo: nenhum container com o label do fixture, a
+porta `127.0.0.1:5000` fechada e o HOME descartável removido. As duas tags de
+teste que o push tinha criado no daemon do host foram removidas. O Percival
+vivo continuou em execução e saudável nas portas `127.0.0.1:18790` e
+`127.0.0.1:8765`, com o broker e os seis containers `positronic-mcp-*`, e
+`~/.percival` e `~/.nanobot` seguem intactos. A candidata
+`percival-gateway:0.2.0-97396de` permanece no daemon do host, e o tar
+preservado continua com o mesmo SHA-256 depois do teardown.
+
+**O que não foi executado**
+
+O digest do manifesto publicado continua sem valor: a promoção é Fase 5 e
+depende do `docker login` do operador. Não houve scan de release, smoke,
+manifesto de CI nem ativação do Compose. O registro completo do ensaio está
+em `.worktrees/artifact-97396de/artifact-evidence.json`, fora do checkout.
