@@ -23,7 +23,7 @@ from nanobot.session.sqlite_store import (
 )
 from nanobot.session.types import SessionTypes
 from nanobot.webui.transcript import build_webui_thread_response
-from tests.session.comparison_baseline import (
+from session.comparison_baseline import (
     INTERRUPTED_KEY,
     LONG_KEY,
     MEDIA_REFERENCE,

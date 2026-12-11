@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tests.session.comparison_baseline import (
+from session.comparison_baseline import (
     LONG_MESSAGE_COUNT,
     build_comparison_tree,
 )

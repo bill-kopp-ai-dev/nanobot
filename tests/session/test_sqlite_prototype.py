@@ -15,7 +15,7 @@ from nanobot.session.sqlite_store import (
     candidate_is_active,
     import_history,
 )
-from tests.session.comparison_baseline import LONG_KEY, build_comparison_tree
+from session.comparison_baseline import LONG_KEY, build_comparison_tree
 
 
 def _hashes(root: Path) -> dict[str, str]:
