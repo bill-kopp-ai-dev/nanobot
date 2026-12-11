@@ -157,6 +157,8 @@ da verificação das chaves SSH e das contas GitHub.
   [Registro de execução](#fase-1--ativação-do-compose-e-webui-pelas-portas-canônicas--2026-12-11);
   o ensaio que a executou conferiu `HOME`, `DOCKER_HOST` e a versão do Engine
   antes da primeira escrita e manteve toda a mutação no ambiente descartável.
+  Bill decidiu em 11/12 restaurar a instância **no fim da execução do plano**,
+  não durante as Fases 2 e 3, que ainda precisam das portas canônicas.
 - [x] **Portas do host ocupadas.** **Resolvido em 11/12.** O instalador não
   aceita portas de host alternativas: os ensaios usam as portas canônicas
   `127.0.0.1:18790` e `127.0.0.1:8765`, e Bill autorizou remover o Percival
@@ -356,6 +358,13 @@ da verificação das chaves SSH e das contas GitHub.
   empacotados na imagem e core pronto sem configuração de provedor.
   Evidência no
   [Registro de execução](#fase-1--ativação-do-compose-e-webui-pelas-portas-canônicas--2026-12-11).
+- [ ] Reconstruir a candidata depois da correção da porta inválida e refazer a
+  cadeia de evidência da Fase 1. A candidata `0.2.0-97396de` foi superada pela
+  correção do `ValueError` de porta inválida
+  ([registro](#fase-1--correção-do-defeito-de-porta-inválida--2026-12-11)): novo
+  build a partir do SHA atual, versão 0.2.1, novo SBOM, novo scan de release,
+  novo ensaio de instalação e novo ensaio da WebUI. Só essa candidata pode ser
+  submetida ao B13 e promovida na Fase 5.
 - [ ] Registrar a prova do novo bind do gateway com a candidata escolhida
   e referenciá-la uma vez no gate do Plano 09. O subensaio do perfil
   com broker do Plano 09 segue junto ao
@@ -1744,3 +1753,91 @@ continua aberto para a Fase 2. A restauração da instância viva não foi feita
 por ser decisão separada do operador. Push, tag e publicação continuam
 pendentes: o `origin/main` do produto continua em `9fe3ceb6` e nada foi
 enviado a nenhum remoto.
+
+### Decisões do operador sobre os pontos em aberto — 2026-12-11
+
+Bill decidiu em 11/12 sobre os seis pontos que o ensaio da WebUI deixou em
+aberto. As decisões valem para o que está registrado aqui:
+
+1. **Restaurar a instância viva no fim da execução do plano, não agora.** As
+   Fases 2 e 3 ainda precisam das portas canônicas do host; o estado em
+   `~/.percival` e `~/.nanobot` segue preservado e a restauração da instância
+   é a última etapa da campanha.
+2. **O Compose de distribuição mantém a publicação no loopback do host** —
+   `127.0.0.1:18790` e `127.0.0.1:8765` — e o `--publish` do fixture fica
+   restrito ao ensaio. Nada muda no Compose de distribuição; a Fase 2
+   implementa a entrada Linux sobre essa base e registra no runbook da IaC
+   que o caminho de ensaio tem uma camada extra de publicação.
+3. **Corrigir agora o defeito de porta inválida.** A correção, os testes e o
+   efeito sobre a candidata estão no
+   [registro](#fase-1--correção-do-defeito-de-porta-inválida--2026-12-11).
+4. **Push dos commits locais para `main`.** `main` é publicado com a conta
+   dona; a CI do repositório, parada desde 11/11, volta a rodar.
+5. **As credenciais da Fase 5 seguem a sequência de tasks do plano.** Docker
+   Hub, token de API da conta dona, ambiente protegido, permissões de Actions
+   e o repositório do bundle em SHA-256 continuam sendo ações do operador, na
+   ordem do plano.
+6. **Reaproveitar a evidência do pull por digest** do
+   [ensaio de instalação](#fase-1--ensaio-de-instalação-no-engine-descartável--2026-12-11).
+   O pull não foi repetido no ensaio da WebUI; com a candidata reconstruída, o
+   ensaio de instalação roda de novo e cobre o pull com a identidade do
+   artefato novo.
+
+### Fase 1 — Correção do defeito de porta inválida — 2026-12-11
+
+**Causa raiz**
+
+O defeito observado no ensaio de instalação vinha de duas camadas: a porta do
+listener nunca era validada, e a sonda de prontidão da WebUI assumia uma URL
+sempre parseável. Com `channels.websocket.port` fora da faixa, o
+`urlparse(...).port` levanta `ValueError` em `_webui_endpoint_reachable`
+(`nanobot/cli/webui_support.py:446`), dentro do caminho de inicialização, e o
+gateway encerrava com a exceção não tratada (`ValueError: Port out of range
+0-65535`).
+
+**Correção**
+
+- as sondas de alcance não levantam mais: `_webui_endpoint_reachable` responde
+  "não alcançável" para uma URL com porta inutilizável, e
+  `_tcp_endpoint_reachable` trata o `OverflowError` de uma porta fora da faixa;
+- a faixa vira contrato de configuração: `GatewayConfig.port`, `ApiConfig.port`
+  e `WebSocketConfig.port` aceitam de 0 a 65535, e o `--port` da CLI do
+  gateway recusa valores fora da faixa;
+- o desfecho é o contrato já documentado do produto: com o listener WebSocket
+  indisponível, o gateway continua vivo e o `/health` responde 503 `degraded`
+  com `websocket: "failed"`, em vez de derrubar o processo.
+
+**Testes**
+
+Quatro testes novos, cada um com caminho alcançável, todos verificados
+falhando com o código anterior e passando com o corrigido:
+
+- `tests/cli/test_webui_support.py::test_reachability_probes_treat_an_unusable_port_as_unreachable`;
+- `tests/config/test_gateway_config.py::test_listener_ports_outside_the_valid_range_are_refused`;
+- `nanobot/channels/websocket/tests/test_websocket_channel.py::test_web_socket_config_port_must_be_in_the_valid_range`;
+- `tests/cli/test_gateway_runtime.py::test_gateway_survives_an_out_of_range_websocket_port`.
+
+**Candidata superada**
+
+A correção muda os bytes do produto: a candidata `percival-gateway:0.2.0-97396de`
+(image ID `sha256:f2a8fcc674ad…`, tar `151ef6b40682dad…`) **não representa mais
+o `main` atual**, e toda a evidência da Fase 1 registrada até aqui — manifesto de
+build, SBOM, scan de release, ensaio de instalação e ensaio da WebUI — pertence
+à candidata superada. A candidata de lançamento precisa ser reconstruída a
+partir do novo SHA, com a versão 0.2.1 que a triagem do scan já apontava, e a
+cadeia de evidência refeita: build, SBOM, scan, ensaio de instalação e ensaio
+da WebUI. O digest do manifesto publicado só existe depois da promoção da
+Fase 5.
+
+**Gates**
+
+`ruff check .` limpo. `basedpyright nanobot` com 0 erros, executado com o
+interpretador do venv de ensaio: o `.venv` do checkout está quebrado e faz o
+basedpyright resolver 12 738 erros falsos, todos de tipos desconhecidos. O
+`pytest` completo deu 9485 passed, 49 skipped e 13 failed; as 13 falhas são
+anteriores à correção e do ambiente, não do código tocado aqui: 10 em
+`tests/cli/test_session_startup.py` dependem da largura do console (com
+`COLUMNS=200` as 13 passam) e 3 em `tests/cli/test_commands.py` dependem do
+bundle da WebUI estar desatualizado neste checkout, o que faz o comando
+`webui` tentar reconstruir a interface e falhar por falta do `bun`. As 13
+falham igual em `9fe3ceb6`, o `origin/main`, e com a correção revertida.
