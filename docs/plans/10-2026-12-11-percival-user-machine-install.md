@@ -55,7 +55,7 @@ checkout da distribuição Docker.
 
 ## Fase 0 — Fixar base e preparar os repositórios
 
-- [ ] Selecionar os SHAs completos do produto e da IaC e registrar a árvore
+- [x] Selecionar os SHAs completos do produto e da IaC e registrar a árvore
   limpa usada para gerar os artefatos. Registrar o SHA do site ao alterar
   `/ptbr`. O build recebe versão de `project.version` e revisão explícita.
   Os scripts do checkout instalam `nanobot-ai` do PyPI upstream por padrão.
@@ -74,7 +74,15 @@ checkout da distribuição Docker.
   A divulgação de histórico privado segue a governança. A escolha e a
   verificação dos destinos públicos pertencem a P0-A. Fixtures podem usar
   identidades próprias enquanto essa etapa estiver aberta.
-- [ ] Inventariar os ambientes disponíveis e registrar arquitetura e versões
+  **Fase 0 (11/12).** Namespace, repositório do bundle e referência pública dos
+  labels OCI confirmados e registrados em
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
+  O label `org.opencontainers.image.source` e o `documentation` apontam para
+  `p-bean-labs/percival` e a candidata construída usa os valores novos.
+  Restam para P0-A o nome canônico do repositório da imagem e a verificação da
+  permissão de push, e para a Fase 2 o workflow atestador, que ainda não
+  existe.
+- [x] Inventariar os ambientes disponíveis e registrar arquitetura e versões
   de Engine, Compose, shell e Python. Preparar fixtures, build local e
   documentação de recuperação enquanto os destinos públicos estiverem
   pendentes. Usar HOME e Engine descartáveis para os ensaios com mutação.
@@ -480,5 +488,119 @@ reutilizáveis. Os IDs, digests e limites da release publicada ficam na ficha
 da tag do Plano 02, com referência única a partir dos planos afetados.
 
 A revisão de 11/12 conferiu o código e os contratos dos três checkouts.
+
+### Fase 0 — 2026-12-11
+
+**Bases e árvores usadas**
+
+| Workspace | Base | Estado |
+|---|---|---|
+| Produto | `209f3062cc797eb0eb19c7294e231a17e42bcbba` | Identidade pública e labels OCI. Árvore limpa sobre a base revisada `9fe3ceb6b29b7aa0bef936a4a7a4d6cd3100c584`. |
+| IaC | `6b1b484cc44b2f54dd88b8f97975e41930f3c081` + `0a4b9b43bfaaa91115eca9965fe23759e7b1ebac` | Código de `bootstrap/`, `scripts/`, `compose/` e `tests/` igual a `6b1b484c`; o segundo commit traz o Plano 01 e o Plano 02 reescritos. |
+| Site | `5627f12ae03cf637ac4d012da238498763fea223` | Árvore limpa. `/ptbr` não foi alterado nesta fase. |
+
+A candidata foi construída numa worktree limpa e exclusiva
+(`git worktree add --detach .worktrees/209f3062`), nunca na árvore de
+trabalho. Nada foi enviado a nenhum remoto: `origin/main` do produto continua
+em `9fe3ceb6` e a IaC local está dois commits à frente de `origin/main`. Os
+scripts de checkout continuam instalando `nanobot-ai` do PyPI upstream e não
+mudam nesta fase.
+
+**Identidade pública confirmada**
+
+| Papel | Identidade | Estado em 11/12/2026 |
+|---|---|---|
+| Repositório de origem | `p-bean-labs/percival` (id `1188236610`, node `R_kgDORtMNQg`) | Público, `main`. Mesmo repositório antes `bill-kopp-ai-dev/nanobot`. |
+| Registro das imagens | namespace Docker Hub `pbeanlabs` | Conta de usuário de Bill Kopp, 0 repositórios públicos. |
+| Repositório do bundle | `p-bean-labs/positronic-apps` (id `1492901350`, node `R_kgDOWPvd5g`) | Público, criado em 11/12, sem commits no início da fase. Recebe as imagens dos agentes e dos servidores MCP, o bundle do instalador e o workflow atestador. |
+| Repositório da IaC | `p-bean-labs/positronic-bean-IaC` (id `1470118955`, node `R_kgDOV6A8Kw`) | Privado. A revisão vai nos metadados do bundle. |
+
+O registro completo está em
+[releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
+O `org.opencontainers.image.source` e o `documentation` do gateway e do
+broker passaram a apontar para `p-bean-labs/percival`; o label de documentação
+do broker deixou de apontar para `docs/deployment.md`, que não existe, e
+passou a `docs/operate/deployment.md`. O script de build e os clones de
+fixture da CI foram alinhados ao mesmo owner.
+
+**Ambiente inventariado**
+
+- Host Linux x86-64 (kernel 7.3.6-17-omarchy), UID/GID 1000,
+  `HOME=/home/bill`.
+- Docker Engine 29.10.1 (cliente e servidor), `linux/x86_64`, Engine ID
+  `3ff6ad9a-7b61-4001-847a-8bffd1742cc7`, contexto `default`
+  (`unix:///var/run/docker.sock`) e `desktop-linux`; Compose v5.8.1; buildx
+  v0.39.0; sem `docker-compose` v1.
+- bash 5.3.20; Python 3.14.10 em `/usr/bin/python3` e 3.11 em
+  `~/.local/bin`; **sem `python3.12`**, que o bootstrap da Fase 2 exige;
+  `uv` presente; `gh` autenticado como `bill-kopp-ai-dev`; `jq`,
+  `shasum` e `sha256sum` presentes; **sem `shellcheck`** e **sem `pwsh`**.
+- Esta máquina roda um Percival vivo: `nanobot-nanobot-gateway-1` publica
+  `127.0.0.1:18790` e `127.0.0.1:8765`, com o broker e seis containers
+  `positronic-mcp-*`; o estado real está em `~/.percival` e `~/.nanobot`.
+  Ensaio com mutação exige o Engine descartável e portas de host livres; a
+  porta ocupada é o teste natural de recusa.
+- O `.venv` do checkout está quebrado (aponta para `/usr/local/bin/python3`,
+  inexistente, e é root) e `uv run --no-sync` falha. O lint desta fase rodou
+  com `uv tool run --from ruff==0.16.10 ruff check .`, a versão do `uv.lock`.
+
+**Build local**
+
+`python3 scripts/percival-docker-build.py gateway` na worktree limpa do SHA
+`209f3062` produziu `percival-gateway:0.2.0-209f306`, image ID
+`sha256:6351ebd2ee03a422b280d12ae965bb61f9f1e4fbd38e364872315c35a4cec3a1`,
+plataforma `linux/amd64`, `VERSION=0.2.0` vinda de `project.version` e
+revisão completa `209f3062cc797eb0eb19c7294e231a17e42bcbba` nos labels. O
+registro traz as quatro bases fixadas por digest, os hashes de `uv.lock`,
+`webui/package-lock.json` e de `channel-locks/*` e o contexto de 22,24 MB. O
+script validou os labels da imagem e `nanobot --version` responde `v0.2.0`,
+igual ao `project.version`. O `repoDigests` registrado aqui é o digest local
+da imagem, não o digest de um manifesto publicado.
+
+**Fixtures e recuperação**
+
+`scripts/percival-disposable-env.sh` cria um HOME descartável e um Engine
+descartável `docker:27.5.1-dind` fixado por digest, com socket Unix visível
+no host e o HOME montado no mesmo caminho dentro do container, para que o bind
+resolvido pelo Engine interno seja o mesmo diretório que o host enxerga.
+`up`, `status` e `down` falam sempre com o daemon externo (contexto padrão
+ou `--outer-host`) e ignoram `DOCKER_HOST`/`DOCKER_CONTEXT` herdados.
+
+Exercício desta fase: `up` → Engine `27.5.1` alcançado pelo socket do host →
+`alpine:3.20` puxado dentro do Engine descartável → container interno escreve
+em `$HOME/.percival` e o host lê o mesmo arquivo → `status` de dentro do
+shell de ensaio → `down --purge-home` recusado de dentro do ensaio, porque o
+HOME corrente é o HOME descartável, e aceito a partir de um shell normal,
+removendo container e diretório. Recusas verificadas: HOME real,
+`~/.percival` e `~/.nanobot` recusados como HOME descartável, e remoção de
+container que não é do fixture recusada, sem tocar no gateway vivo.
+
+Recuperação: `status` relata o container e o Engine; `down` remove apenas o
+container com o label `io.percival.fixture=disposable-engine`; `--purge-home`
+só apaga um diretório com o marcador `.percival-disposable-home` e nunca o
+HOME do operador.
+
+**Pendências para o operador**
+
+1. Permissão de push no Docker Hub: `~/.docker/config.json` está sem
+   `auths` e o store do Docker Desktop (`credsStore: desktop`) responde
+   `{}`. Docker Hub autentica por token, não por SSH; o SSH desta máquina é o
+   do GitHub. Verificar com `docker login` do próprio operador. O nome
+   canônico do repositório da imagem (`percival-gateway` ou `percival`) fica
+   para P0-A, porque a unificação de nomes exige o alvo e suas permissões
+   confirmados.
+2. `p-bean-labs/percival` está público com o histórico inteiro do repositório
+   privado. O B13 pede a revisão desse histórico.
+3. A descrição pública do repositório ainda é a do upstream ("🐈 nanobot: The
+   Ultra-Lightweight OpenClaw").
+4. `AGENTS.md` ainda afirma que o desenvolvimento acontece em repositório
+   privado e que o repositório público ainda não existe.
+5. O workflow atestador entra em `p-bean-labs/positronic-apps` na Fase 2; os
+   valores de confiança ficam em
+   [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
+6. `.obsidian/themes/Omarchy/theme.css` segue modificado e não commitado na
+   IaC: estado de ferramenta, fora do escopo desta fase.
+
+
 Build, instalação, execução da matriz, publicação e troca da página
 seguem pendentes.
