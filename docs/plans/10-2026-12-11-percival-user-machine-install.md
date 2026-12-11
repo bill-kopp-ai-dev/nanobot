@@ -34,8 +34,9 @@ candidata, e o scan de release rodou com Trivy 0.77.0 sobre o tar preservado,
 com a triagem registrada. Os registros estão em
 [Registro de execução](#fase-1--candidata-construída--2026-12-11),
 [Fase 1 — Artefato transportável e identidades](#fase-1--artefato-transportável-e-identidades--2026-12-11),
-[Fase 1 — Job Docker da CI, manifesto de build e checks da candidata](#fase-1--job-docker-da-ci-manifesto-de-build-e-checks-da-candidata--2026-12-11) e
-[Fase 1 — Scan de release e triagem](#fase-1--scan-de-release-e-triagem--2026-12-11).
+[Fase 1 — Job Docker da CI, manifesto de build e checks da candidata](#fase-1--job-docker-da-ci-manifesto-de-build-e-checks-da-candidata--2026-12-11),
+[Fase 1 — Scan de release e triagem](#fase-1--scan-de-release-e-triagem--2026-12-11) e
+[Fase 1 — Ensaio de instalação no Engine descartável](#fase-1--ensaio-de-instalação-no-engine-descartável--2026-12-11).
 
 **Dono** Bill Kopp · **Fases** P0-A a P0-C, com recuperação do core em P0-H
 
@@ -74,7 +75,7 @@ checkout da distribuição Docker.
 
 | Workspace | Base local da revisão |
 |---|---|
-| Produto | `97396ded9b6623379227cb3895c5217d689bee9e` (base da candidata da Fase 1) mais este commit, catorze commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
+| Produto | `97396ded9b6623379227cb3895c5217d689bee9e` (base da candidata da Fase 1) mais este commit, dezesseis commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
 | IaC | `513ab76a10f37470d2553c35f58de44fe9b677a1`, árvore limpa, três commits à frente de `origin/main` (`10f60d1…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/positronic-bean-IaC.git`. O código de `bootstrap/`, `scripts/`, `compose/` e `tests/` continua o de `6b1b484cc44b2f54dd88b8f97975e41930f3c081`; `513ab76` traz o tema do Obsidian commitado por pedido de Bill. |
 | Site | `5627f12ae03cf637ac4d012da238498763fea223`, árvore limpa. Remote `origin` em `git@github.com:bill-kopp-ai-dev/pblabs-landing-pages.git`, na conta pessoal; a chave da conta dona não tem acesso a esse repositório. |
 
@@ -301,7 +302,7 @@ da verificação das chaves SSH e das contas GitHub.
   release ou promoção. Evidência no
   [Registro de execução](#fase-1--scan-de-release-e-triagem--2026-12-11).
   [Stage-2, decisões do owner](closed/01-2026-10-27-stage-2-remediation-plan.md#83-decisões-registradas-e-ações-do-owner)
-- [ ] Extrair ou reusar no [smoke do produto](../../scripts/percival-i2-runtime-smoke.py)
+- [x] Extrair ou reusar no [smoke do produto](../../scripts/percival-i2-runtime-smoke.py)
   as provas do core. Carregar a candidata em Engine descartável e usar
   o Compose de instalação da Fase 2 no percurso integrado. Ensaiar o pull
   por digest em registry descartável com identidade de teste, reaproveitando
@@ -310,7 +311,20 @@ da verificação das chaves SSH e das contas GitHub.
   portas locais e ausência de socket Docker no gateway. Reusar as
   verificações I2 de processo, init, permissões e
   SIGTERM e os testes existentes da resposta 503 com o WebSocket requerido
-  indisponível. [Teste de saúde](../../tests/cli/test_commands.py)
+  indisponível.
+  **Executado em 11/12.** Ensaio novo do produto
+  ([percival-install-smoke.py](../../scripts/percival-install-smoke.py)) que
+  herda as provas de core do smoke I2 sem alterá-lo: a candidata preservada
+  foi carregada num Engine 27.5.1 descartável, publicada num registry
+  descartável com identidade de teste e puxada por digest
+  (`sha256:2b9bceb6…`, config `sha256:f2a8fcc674ad…`). O Compose de
+  instalação da Fase 2, em cópia de ensaio, foi ativado: um bind de estado,
+  usuário `1000:1000`, raiz somente leitura, portas em loopback e nenhum
+  socket Docker no gateway; parada graciosa com saída 0. O `/health` respondeu
+  503 `degraded` com o WebSocket requerido indisponível e voltou a 200
+  depois. Evidência no
+  [Registro de execução](#fase-1--ensaio-de-instalação-no-engine-descartável--2026-12-11).
+  [Teste de saúde](../../tests/cli/test_commands.py)
 - [ ] Rodar a ativação do Compose entregue pela entrada Linux e verificar
   a WebUI pelas portas canônicas do host, liberadas pela remoção autorizada do
   Percival vivo e alcançadas pelo fixture segundo a
@@ -1461,9 +1475,115 @@ Os arquivos ficam fora do checkout, em `.worktrees/`, e não entram no commit.
 
 **O que não foi executado**
 
-O scan não aprova VEX, release ou promoção, e não houve smoke no Engine
-descartável, ativação do Compose pelas portas canônicas, push, tag ou
-publicação: o `origin/main` do produto continua em `9fe3ceb6` e nada foi
-enviado a nenhum remoto. A disposição do owner sobre os achados sem correção
-publicada, sobre o advisory da distribuição do produto e sobre os pinos
-Python continua pendente.
+O scan não aprova VEX, release ou promoção, e o smoke no Engine descartável foi
+conduzido na entrada seguinte; não houve ativação do Compose pelas portas
+canônicas do host, push, tag ou publicação: o `origin/main` do produto continua
+em `9fe3ceb6` e nada foi enviado a nenhum remoto. A disposição do owner sobre
+os achados sem correção publicada, sobre o advisory da distribuição do produto
+e sobre os pinos Python continua pendente.
+
+### Fase 1 — Ensaio de instalação no Engine descartável — 2026-12-11
+
+**Ferramenta e escopo**
+
+O ensaio de instalação é o [script novo do produto](../../scripts/percival-install-smoke.py),
+que carrega o módulo do smoke I2 e herda as provas de core: `process()` para
+processo, init, UID/GID, capabilities e `no-new-privileges`, e
+`permissions()` para propriedade do estado, recusa de root e setpriv. O
+smoke I2 não foi alterado, e o ensaio não repete essas verificações — ele as
+executa contra a candidata no formato de instalação.
+
+O alvo é a imagem preservada, não um rebuild: o script confere o SHA-256 do
+tar `151ef6b40682dad5f73c0f0a9aae3b4861aa97a7786a0dd38d236f6fcd4ffaa2`,
+carrega esse tar no Engine descartável e confere os rótulos `version 0.2.0` e
+`revision 97396ded…`. O Engine é um Docker Server 27.5.1 isolado, em container
+`docker:27.5.1-dind` fixado por digest, com o diretório de ensaio montado no
+mesmo caminho dentro e fora do container: o bind de estado resolvido pelo
+Engine interno é o mesmo diretório que o host enxerga. O HOME de ensaio é
+descartável; `~/.percival`, `~/.nanobot`, o Percival vivo e o contexto Docker
+global não foram tocados.
+
+**Compose de instalação e registry descartável**
+
+O Compose de instalação da Fase 2 continua sendo entrega da Fase 2, na IaC.
+O ensaio usou uma cópia de ensaio do mesmo formato, gerada pelo script:
+gateway e CLI com a mesma referência `tag@sha256:…` e `platform:
+linux/amd64`, um único bind de estado em `/home/nanobot/.percival` em
+formato longo com `create_host_path: false`, portas `127.0.0.1:18790` e
+`127.0.0.1:8765`, `init: true`, raiz somente leitura, tmpfs,
+`no-new-privileges`, usuário `1000:1000`, `mem_limit 2048m` e `memswap_limit
+2560m`, parada graciosa de 60 s, e sem `build:` nem socket Docker.
+
+O pull por digest foi ensaiado num registry descartável (`registry:2.8.3`) com
+identidade de teste: a candidata foi publicada em
+`127.0.0.1:5000/percival-rehearsal/percival-gateway:0.2.0`, sem credencial e
+sem o namespace de produção. O registry devolveu um manifesto
+`application/vnd.docker.distribution.manifest.v2+json` — não um índice — de
+digest `sha256:2b9bceb6…`, e o `config` que ele referencia é o digest de
+configuração `sha256:f2a8fcc674ad…` da candidata. As cópias locais foram
+removidas antes do pull, e o pull por digest reproduziu o mesmo image ID
+`sha256:f2a8fcc674ad…`.
+
+**Propriedades verificadas**
+
+O contrato do Compose renderizado foi conferido antes de qualquer ativação, e
+o comportamento foi conferido no container em execução:
+
+- bind de estado único em `/home/nanobot/.percival`, do tipo bind, e nenhuma
+  outra montagem; a política `create_host_path: false` foi provada pelo
+  comportamento — um estado ausente faz a ativação falhar em vez de ser
+  criado pelo daemon;
+- usuário `1000:1000` effective, com `init: true`, capabilities zeradas e
+  `no-new-privileges`, pelas provas herdadas do I2;
+- raiz somente leitura (`ReadonlyRootfs`), conferido no container;
+- portas publicadas só em loopback (`HostIp 127.0.0.1` em 18790 e 8765), e o
+  endpoint de saúde respondendo no loopback do Engine;
+- ausência de socket Docker no gateway: nenhuma montagem do socket, sem
+  binário `docker` na imagem e sem `/var/run/docker.sock` no container;
+- CLI no perfil explícito `cli`, execução pontual, sem portas, healthcheck ou
+  restart, rodando como `1000` sobre o mesmo bind de estado;
+- parada graciosa: `compose stop` encerra o gateway com código de saída 0,
+  `Init` verdadeiro e `StopSignal` `SIGTERM`, sem SIGKILL (0,72 s).
+
+**Resposta 503 com o WebSocket requerido indisponível**
+
+O listener exigido e indisponível foi reproduzido na candidata viva: com o
+canal WebSocket habilitado e um caminho de socket que o container não pode
+criar, o canal fica em `failed` e o endpoint de saúde responde **HTTP 503**
+com `{"status": "degraded", "process": "alive", "ready": false,
+"websocket": "failed"}`. Depois de restaurar a configuração, a mesma rota
+volta a responder 200. Esse é o contrato dos testes existentes:
+`tests/cli/test_gateway_runtime.py::test_gateway_readiness_is_degraded_when_required_websocket_is_unavailable`
+e `tests/cli/test_commands.py::test_gateway_health_endpoint_binds_and_serves_expected_responses`
+passaram no checkout (3 testes, 1,65 s) e a mesma expectativa foi observada
+no container da candidata.
+
+**Achado lateral**
+
+Ao tentar produzir o caso do listener por uma porta fora da faixa válida, o
+gateway encerrou com `ValueError: Port out of range 0-65535` em
+`nanobot/cli/webui_support.py:446`, dentro de `_webui_endpoint_reachable`:
+`urlparse(...).port` levanta `ValueError` e o caminho de inicialização não a
+trata. A falha é real e reproduzível, mas está fora do escopo desta task e
+não foi corrigida aqui; ela precisa de decisão e de um teste próprio.
+
+**Arquivos de evidência**
+
+| Arquivo | Bytes | SHA-256 |
+|---|---|---|
+| `.worktrees/artifact-97396de/install/install-results.json` | 3903 | `10aa67eb4a952de8de0b30a71612c9f9138af845f874cc894aa56f8ad6b54f1f` |
+| `.worktrees/artifact-97396de/install/install-compose.yml` | 1759 | `7adffd3075cecba115134a47100498cc3b75f03a37f2a9201195e0c572a06e7e` |
+| `.worktrees/artifact-97396de/install/install-compose.rendered.json` | 2712 | `ad78573ab3ebb2a147b5dbad1887e770d2a04840a3885e4e1346d7c52096b8bc` |
+| `.worktrees/artifact-97396de/install/install-run.log` | 1211 | `93dae5aa7e94bc4c86f12b57f5fffa87fdb36537ef2e0432271401cbb5c76749` |
+
+Os arquivos ficam fora do checkout, em `.worktrees/`, e não entram no commit.
+
+**O que não foi executado**
+
+O Compose de instalação definitivo, com o registry real e a promoção, continua
+sendo da Fase 2 e da Fase 5: este ensaio usou uma cópia de ensaio e um
+registry descartável com identidade de teste. A verificação de saúde no
+loopback do host pelas portas canônicas, a sessão WebUI autenticada e a
+remoção autorizada do Percival vivo continuam pendentes, assim como push,
+tag ou publicação: o `origin/main` do produto continua em `9fe3ceb6` e nada
+foi enviado a nenhum remoto.
