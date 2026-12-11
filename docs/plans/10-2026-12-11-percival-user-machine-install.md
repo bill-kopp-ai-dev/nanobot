@@ -4,6 +4,12 @@
 
 **Revisão técnica** 2026-12-11, a partir dos checkouts locais registrados abaixo
 
+**Revisão de identidade e credenciais** 2026-12-11, após verificar as chaves
+SSH, as contas GitHub e as permissões de push: os remotes do produto e da IaC
+passaram a usar a conta dona `p-bean-labs`. As lacunas de credencial viraram
+tarefas preparatórias na [Fase 5](#fase-5--promover-os-artefatos-e-habilitar-a-página) e o registro está no
+[Registro de execução](#registro-de-execução).
+
 **Fase 0** executada em 2026-12-11. Esta revisão incorpora os achados, as
 restrições do ambiente e as decisões ainda abertas observadas nessa execução;
 o registro está no [Registro de execução](#registro-de-execução).
@@ -45,16 +51,16 @@ checkout da distribuição Docker.
 
 | Workspace | Base local da revisão |
 |---|---|
-| Produto | `2b3f7919e07326d862ccd0bd9d00f5390c54953f`, árvore limpa, três commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. |
-| IaC | `0a4b9b43bfaaa91115eca9965fe23759e7b1ebac`, dois commits à frente de `origin/main`, com `.obsidian/themes/Omarchy/theme.css` modificado. O código de `bootstrap/`, `scripts/`, `compose/` e `tests/` continua o de `6b1b484cc44b2f54dd88b8f97975e41930f3c081`; o commit novo traz o Plano 01 e o Plano 02 reescritos. |
-| Site | `5627f12ae03cf637ac4d012da238498763fea223`, árvore limpa. |
+| Produto | `5513a2a18164aa5aad7e613b4e7b7c7c9e6bc39c` (revisão anterior) mais este commit, cinco commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
+| IaC | `513ab76a10f37470d2553c35f58de44fe9b677a1`, árvore limpa, três commits à frente de `origin/main` (`10f60d1…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/positronic-bean-IaC.git`. O código de `bootstrap/`, `scripts/`, `compose/` e `tests/` continua o de `6b1b484cc44b2f54dd88b8f97975e41930f3c081`; `513ab76` traz o tema do Obsidian commitado por pedido de Bill. |
+| Site | `5627f12ae03cf637ac4d012da238498763fea223`, árvore limpa. Remote `origin` em `git@github.com:bill-kopp-ai-dev/pblabs-landing-pages.git`, na conta pessoal; a chave da conta dona não tem acesso a esse repositório. |
 
 | Área | O que o código entrega hoje | Lacuna para este plano |
 |---|---|---|
 | Imagem e Compose | `percival-ai` 0.2.0, módulo e CLI `nanobot`. O `Dockerfile` constrói gateway, WebUI e CLI numa imagem, com `status` como comando padrão. Os labels OCI apontam para `p-bean-labs/percival`, e a Fase 0 construiu a candidata local `percival-gateway:0.2.0-209f306` (`sha256:6351ebd2…`, `linux/amd64`) em worktree limpa. O Compose do checkout constrói localmente, monta `~/.percival` com `create_host_path: false`, usa UID/GID configurável e inclui o perfil opcional `api`. O overlay IaC D-6 acrescenta limites de memória e depende de uma composição base. [Pacote](../../pyproject.toml) · [Caminhos](../../nanobot/product.py) · [Imagem](../../Dockerfile) · [Compose](../../docker-compose.yml) · [Overlay D-6](../../../positronic-bean-IaC/compose/percival.deploy.yml) | Produzir o Compose de distribuição com dois serviços e imagem por digest. Qualificar o novo bind nos bytes candidatos. |
 | Saúde e senha | O endpoint da porta `18790` pode devolver 200 com WebSocket desativado ou antes de existir senha. `auth status` termina com 0 nos dois resultados e verifica apenas se `auth/verifier.json` existe. A camada de credenciais já oferece `is_usable()` para verificar a estrutura do arquivo. [Saúde](../../nanobot/cli/gateway_runtime.py) · [CLI de auth](../../nanobot/cli/auth.py) · [Credencial](../../nanobot/access/credential.py) | Disponibilizar ao instalador um resultado estável sobre a credencial e exigir WebSocket ativo no aceite do core. Provar login em ensaio próprio. |
 | CI do produto | O job `docker` constrói gateway e broker `linux/amd64`, executa verificações da imagem e guarda manifestos locais, SBOM e resultados. O smoke I2 exige gateway e broker e usa um Engine descartável com overlays de fixture. [CI](../../.github/workflows/ci.yml) · [Smoke I2](../../scripts/percival-i2-runtime-smoke.py) | Guardar o artefato promovível e testar a composição de distribuição pelo instalador. O checkout não tem workflow de promoção Docker Hub para o core, e o repositório de publicação `p-bean-labs/positronic-apps` está vazio: falta decidir onde a rotina de promoção vive. |
-| Bundle e preflight | `bootstrap/install.sh` exige checkout, invoca `bundle.py` (schema 1, entrada Bash) e delega a `preflight.py`. O preflight lê o Engine do ambiente, valida ou cria o claim antes do writer e remove o writer pelo nome. Fixtures usam dublês de Docker e `gh`. [Bootstrap](../../../positronic-bean-IaC/bootstrap/install.sh) · [Verificador](../../../positronic-bean-IaC/scripts/bundle.py) · [Preflight](../../../positronic-bean-IaC/scripts/preflight.py) · [Fixtures](../../../positronic-bean-IaC/tests/test_preflight.py) | Criar os dois assets autônomos e o empacotador, estender o verificador e adaptar o preflight compartilhado a um Engine fixado e à exclusão comprovada. Definir o registro e a recuperação do core na IaC. O repositório do bundle está definido e o workflow atestador ainda não existe. |
+| Bundle e preflight | `bootstrap/install.sh` exige checkout, invoca `bundle.py` (schema 1, entrada Bash) e delega a `preflight.py`. O preflight lê o Engine do ambiente, valida ou cria o claim antes do writer e remove o writer pelo nome. Fixtures usam dublês de Docker e `gh`. [Bootstrap](../../../positronic-bean-IaC/bootstrap/install.sh) · [Verificador](../../../positronic-bean-IaC/scripts/bundle.py) · [Preflight](../../../positronic-bean-IaC/scripts/preflight.py) · [Fixtures](../../../positronic-bean-IaC/tests/test_preflight.py) | Criar os dois assets autônomos e o empacotador, estender o verificador e adaptar o preflight compartilhado a um Engine fixado e à exclusão comprovada. Definir o registro e a recuperação do core na IaC. O repositório do bundle está definido, é SHA-256 e o workflow atestador ainda não existe. |
 | Ambiente de ensaio | `scripts/percival-disposable-env.sh` cria HOME descartável e Engine `docker:27.5.1-dind` fixado por digest, com socket Unix no host e o HOME montado no mesmo caminho dentro do container; `up`, `status` e `down` falam sempre com o daemon externo. [Fixture](../../scripts/percival-disposable-env.sh) | Usar o fixture em todo ensaio com mutação, com verificação fail-fast antes da primeira escrita. O host de ensaio tem um Percival vivo em `127.0.0.1:18790` e `127.0.0.1:8765`, não tem `python3.12`, `shellcheck` nem `pwsh`, e o `.venv` do checkout está quebrado. |
 | Página | `/ptbr` usa `Download.astro` com aviso e contagem regressiva para 15/01/2027. O schema de conteúdo modela a seção de pré-lançamento. [Seção](../../../pblabs-landing-pages/percival/src/components/sections/Download.astro) · [Schema](../../../pblabs-landing-pages/percival/src/lib/content-schema.ts) · [FAQ](../../../pblabs-landing-pages/percival/src/data/percival/faq.ts) | Acrescentar os dados por alvo, a interação de seleção e cópia e os testes de `/ptbr` na etapa autorizada. |
 
@@ -98,7 +104,8 @@ checkout da distribuição Docker.
 ## Restrições e decisões abertas observadas na Fase 0
 
 Estas restrições valem para as Fases 1 a 5 e foram medidas no host de ensaio em
-2026-12-11.
+2026-12-11. As de identidade e credencial foram revistas no mesmo dia, depois
+da verificação das chaves SSH e das contas GitHub.
 
 - [ ] **Ensaio com mutação só no ambiente descartável.** O host de ensaio roda
   um Percival vivo: `nanobot-nanobot-gateway-1` publica
@@ -140,6 +147,32 @@ Estas restrições valem para as Fases 1 a 5 e foram medidas no host de ensaio e
   o nome canônico do repositório da imagem ficam em P0-A, com `docker login`
   do próprio operador; até lá, os ensaios de pull usam registry descartável
   com identidade de teste.
+- [x] **Identidade GitHub de escrita.** A máquina tem duas identidades SSH.
+  `~/.ssh/id_ed25519` (`SHA256:qA9jaUf…`) autentica como `bill-kopp-ai-dev`
+  (id `266513903`), com push sem admin em `p-bean-labs/percival`,
+  `p-bean-labs/positronic-bean-IaC` e `p-bean-labs/percival-osm` e apenas
+  leitura em `p-bean-labs/positronic-apps`. `~/.ssh/id_ed25519_pblabs`
+  (`SHA256:bpNzS973…`) autentica como `p-bean-labs` (id `281259585`, conta
+  de usuário, não organização), dona dos quatro repositórios. O `~/.ssh/config`
+  separa as duas: `Host github.com` usa a primeira e `Host github.com-pblabs`
+  usa a segunda. Por decisão de Bill em 11/12, os remotes `origin` do produto
+  e da IaC passaram a `git@github.com-pblabs:p-bean-labs/…`; o site continua
+  em `bill-kopp-ai-dev/pblabs-landing-pages`, sem acesso pela chave da conta
+  dona. A escrita git foi confirmada por `git push --dry-run` em `percival` e
+  na IaC, sem envio e sem branch de prova no remoto.
+- [ ] **Credenciais de API da conta dona.** O `gh` conhece apenas
+  `bill-kopp-ai-dev` (`~/.config/gh/hosts.yml`, sem variável de ambiente com
+  token) e o token não tem o escopo `workflow`; a API de permissões de Actions
+  de `p-bean-labs/percival` responde 403 para essa conta. Segredos, ambiente
+  protegido, permissões de Actions, criação de release e atestação exigem
+  token da conta dona, que só o operador fornece. As tarefas preparatórias
+  estão na [Fase 5](#fase-5--promover-os-artefatos-e-habilitar-a-página).
+- [ ] **Repositório do bundle em SHA-256.** `p-bean-labs/positronic-apps`
+  anuncia `object-format=sha256`, enquanto produto e IaC são SHA-1, e um push
+  SHA-1 falha com `the receiving end does not support this repository's hash
+  algorithm`. O conteúdo do bundle e do workflow atestador precisa ser
+  iniciado com `git init --object-format=sha256`. Não é restrição de
+  permissão.
 - [ ] **Histórico tornado público.** `p-bean-labs/percival` está
   público com o histórico inteiro do repositório privado, e a descrição pública
   ainda é a do upstream. A revisão B13 do histórico e a atualização da descrição
@@ -498,7 +531,9 @@ Antes da promoção, conferir as seguintes provas.
   as plataformas com asset publicado.
 - [ ] Revisão B13 do histórico tornado público, descrição pública do
   repositório atualizada e `AGENTS.md` corrigido, com a decisão de
-  publicação registrada.
+  publicação registrada. `AGENTS.md` foi atualizado em 11/12 com o
+  repositório público, a conta dona e as lacunas de credencial; B13 e a
+  descrição continuam pendentes.
 
 No resumo da execução, relacionar cada falha testada ao ponto em que a
 operação para. Hash, atestação ou dependência divergentes param antes de
@@ -509,6 +544,47 @@ evidência suficiente para retomar ou recuperar. Registrar o comando,
 artefato, ambiente, resultado observado e a referência para a prova.
 
 ## Fase 5 — Promover os artefatos e habilitar a página
+
+### Preparação de credenciais e identidade
+
+Estas tarefas vêm antes da promoção e não publicam imagem, tag ou release.
+As que envolvem credencial são do operador ou exigem autorização explícita
+dele.
+
+- [ ] **Docker Hub.** Executar `docker login` na máquina de ensaio com a conta
+  `pbeanlabs`, pelo próprio operador, sem expor o token em flag, log ou
+  plano. Confirmar o usuário autenticado pelo host registrado em
+  `~/.docker/config.json` e verificar a permissão de push no namespace
+  pretendido com um push de prova em tag descartável, removida em seguida; se
+  Bill preferir não publicar nada antes do B13, registrar a verificação como
+  pendente. Definir e registrar o nome canônico do repositório da imagem
+  (P0-A) em
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
+- [ ] **Token de API da conta dona.** Autenticar o `gh` também como
+  `p-bean-labs`, com escopos `repo` e `workflow`, para criar e alterar
+  workflows, segredos, ambiente protegido e releases. Sem esse token, essas
+  ações ficam com o operador. Registrar a conta publicadora em
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
+- [ ] **Segredos e ambiente protegido.** Definir em qual repositório vive a
+  rotina de publicação e criar ali o ambiente protegido de release, com
+  aprovação exigida e escopo mínimo, contendo as credenciais de push do
+  Docker Hub e o token de atestação. Nenhum segredo entra em commit, log,
+  plano ou conversa.
+- [ ] **Permissões de Actions.** Confirmar, com a conta dona, as permissões de
+  workflow do repositório da rotina, a criação de tags e releases e a
+  política de atestação. Hoje a API de permissões responde 403 para
+  `bill-kopp-ai-dev`.
+- [ ] **Repositório do bundle em SHA-256.** Inicializar o conteúdo de
+  `p-bean-labs/positronic-apps` com `git init --object-format=sha256`, já que
+  o repositório anuncia esse formato, e confirmar um push de prova antes de
+  gerar o bundle e o workflow atestador.
+- [x] **Identidade de escrita.** Os remotes `origin` do produto e da IaC
+  apontam para `git@github.com-pblabs:p-bean-labs/…` desde 11/12, por decisão
+  de Bill, e o site permanece em
+  `git@github.com:bill-kopp-ai-dev/pblabs-landing-pages.git`. A identidade
+  publicadora de cada artefato é registrada junto com o token da conta dona.
+
+### Promoção
 
 - [ ] Preparar a rotina protegida de publicação, referenciando o artefato da
   execução candidata. Conferir seu hash, recarregar, verificar image ID e
@@ -668,19 +744,53 @@ HOME do operador.
    do GitHub. Verificar com `docker login` do próprio operador. O nome
    canônico do repositório da imagem (`percival-gateway` ou `percival`) fica
    para P0-A, porque a unificação de nomes exige o alvo e suas permissões
-   confirmados.
+   confirmados. A preparação de credenciais está na [Fase 5](#fase-5--promover-os-artefatos-e-habilitar-a-página).
 2. `p-bean-labs/percival` está público com o histórico inteiro do repositório
    privado. O B13 pede a revisão desse histórico.
 3. A descrição pública do repositório ainda é a do upstream ("🐈 nanobot: The
    Ultra-Lightweight OpenClaw").
-4. `AGENTS.md` ainda afirma que o desenvolvimento acontece em repositório
-   privado e que o repositório público ainda não existe.
+4. **Resolvido em 11/12.** `AGENTS.md` foi atualizado com o repositório
+   público, a conta dona `p-bean-labs`, as duas identidades SSH e as lacunas
+   de credencial.
 5. O workflow atestador entra em `p-bean-labs/positronic-apps` na Fase 2; os
    valores de confiança ficam em
    [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
-6. `.obsidian/themes/Omarchy/theme.css` segue modificado e não commitado na
-   IaC: estado de ferramenta, fora do escopo desta fase.
+6. **Resolvido em 11/12.** O tema `.obsidian/themes/Omarchy/theme.css` foi
+   commitado na IaC (`513ab76…`) por pedido de Bill; reversível com
+   `git revert`.
 
 
 Build, instalação, execução da matriz, publicação e troca da página
 seguem pendentes.
+
+### Revisão de identidade e credenciais — 2026-12-11
+
+**Contas e chaves verificadas**
+
+| Host SSH | Chave local | Impressão digital | Conta GitHub | Papel |
+|---|---|---|---|---|
+| `github.com` | `~/.ssh/id_ed25519` | `SHA256:qA9jaUfGrkux2X3OZn9SX1Q9OmgSoRH93GABqneJx80` | `bill-kopp-ai-dev` (id `266513903`) | Push sem admin em `percival`, `positronic-bean-IaC` e `percival-osm`; leitura em `positronic-apps`. |
+| `github.com-pblabs` | `~/.ssh/id_ed25519_pblabs` | `SHA256:bpNzS973I8lXpzspE5/DP1fXpJMyVb3i5qdtucoOodQ` | `p-bean-labs` (id `281259585`, conta de usuário) | Dona dos quatro repositórios. |
+
+A conta `bill-kopp-ai-dev` tem duas chaves registradas: `positronic-pc`
+(id `163303162`, `SHA256:bslzDzCx02E2DtvHtvjC/Xe89XjRANb+uoH0qli5Qyo`, sem
+chave privada nesta máquina) e `omarchy-main` (id `163908097`, a chave em
+uso). A chave `p-bean-labs` está registrada na conta dona, não na pessoal.
+
+**Decisão e efeito**
+
+Por decisão de Bill em 11/12, os remotes `origin` do produto e da IaC passaram
+a `git@github.com-pblabs:p-bean-labs/percival.git` e
+`git@github.com-pblabs:p-bean-labs/positronic-bean-IaC.git`. O site continua em
+`git@github.com:bill-kopp-ai-dev/pblabs-landing-pages.git`, porque a chave da
+conta dona não tem acesso a esse repositório privado. `git fetch` e
+`git push --dry-run` funcionaram pelos dois novos remotes; nenhum branch de
+prova foi criado e nada foi enviado.
+
+**Lacunas que permanecem**
+
+O `gh` autentica apenas como `bill-kopp-ai-dev`, sem escopo `workflow`, e a
+API de permissões de Actions de `p-bean-labs/percival` responde 403 para essa
+conta. `p-bean-labs/positronic-apps` anuncia `object-format=sha256` e recusa
+push SHA-1. Não há credencial do Docker Hub na máquina. As tarefas
+preparatórias correspondentes estão na [Fase 5](#fase-5--promover-os-artefatos-e-habilitar-a-página).

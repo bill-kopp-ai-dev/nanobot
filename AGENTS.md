@@ -21,9 +21,11 @@ Separate gates only when artifact, candidate, target, risk, or state actually
 changes. A decision or approval does not claim an unperformed test or operation.
 
 Percival is an independent project derived from HKUDS/nanobot. Development
-currently takes place in a private repository; a separate public Percival
-repository is planned after the agreed features and gates are complete. The
-I2 aligned local `nanobot-ai` metadata to 0.1.0 (committed at `0e7ff072`).
+takes place in `p-bean-labs/percival`, the repository formerly
+`bill-kopp-ai-dev/nanobot`, which is public since the account migration; the
+B13 review of the now-public history and the public description remain
+operator pendencies. The I2 aligned local `nanobot-ai` metadata to 0.1.0
+(committed at `0e7ff072`).
 On 2026-12-06 the local distribution became `percival-ai` 0.2.0. That metadata
 does not publish a package. The same request replaces the 2026-12-03 refusal
 of the default state name: the default directory is `~/.percival`, and in the
@@ -39,8 +41,10 @@ by the operator's 2026-10-29 documentation cleanup. The surviving
 [contract handoff](docs/iac-p0-contract-handoff.md) is a historical snapshot, not
 an executable schema or current plan. Use the active [Stage-2 tracker](docs/plans/closed/01-2026-10-27-stage-2-remediation-plan.md)
 for current implementation decisions and verify account/namespace state before any
-external action. The private development remote remains `bill-kopp-ai-dev/nanobot`;
-account migration and public disclosure are separate actions.
+external action. The account migration already happened: the product and IaC
+remotes use the owner account through the SSH alias `github.com-pblabs`, by
+Bill's decision of 2026-12-11. Public disclosure is a separate action and is
+not authorized by this file.
 
 On 2026-10-23 the operator deferred I3; other local work keeps its own authorization.
 Before the first public publication (I3.4), review the recommended owner migration with the operator:
@@ -50,6 +54,31 @@ Docker Hub push credentials belong to the protected release environment; anonymo
 pull needs no local login.
 
 The Python gateway owns agent execution, sessions, tools, memory, and security policy. WebUI and TUI share that runtime; keep execution and policy out of the clients.
+
+## GitHub identities and credentials
+
+Verified on 2026-12-11. The operator machine holds two SSH identities.
+
+| SSH host | Key | GitHub account | Role |
+|---|---|---|---|
+| `github.com` | `~/.ssh/id_ed25519` | `bill-kopp-ai-dev` (id `266513903`) | Push without admin on `p-bean-labs/percival`, `p-bean-labs/positronic-bean-IaC` and `p-bean-labs/percival-osm`; read-only on `p-bean-labs/positronic-apps`. |
+| `github.com-pblabs` | `~/.ssh/id_ed25519_pblabs` | `p-bean-labs` (id `281259585`) | Owner of all four repositories. |
+
+`p-bean-labs` is a user account, not an organization. The product and IaC
+remotes point at `git@github.com-pblabs:p-bean-labs/…` since Bill's decision
+of 2026-12-11; `bill-kopp-ai-dev/pblabs-landing-pages` stays on `github.com`
+because the owner key has no access to it. Git-level write was confirmed by
+`git push --dry-run`; nothing was pushed.
+
+`gh` authenticates only as `bill-kopp-ai-dev`, whose token lacks the
+`workflow` scope, and the Actions permissions API of `p-bean-labs/percival`
+returns 403 for that account. Secrets, protected environments, Actions
+permissions, releases and attestations therefore need an API token for the
+owner account, which only the operator can provide. Docker Hub authenticates
+by token, not by SSH, and the machine has no registry credential.
+`p-bean-labs/positronic-apps` advertises `object-format=sha256`, so its
+content must be initialized with `git init --object-format=sha256`.
+Credentials never appear in flags, logs, plans or commits.
 
 ## Task-specific guidance
 
