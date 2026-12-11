@@ -1,6 +1,6 @@
 # Percival 10 — Implementação da instalação na máquina do usuário
 
-**Data** 2026-12-11 · **Estado** aberto, Fase 0 concluída, Fases 1 a 5 por iniciar
+**Data** 2026-12-11 · **Estado** aberto, Fase 0 concluída, Fase 1 iniciada, Fases 2 a 5 por iniciar
 
 **Revisão técnica** 2026-12-11, a partir dos checkouts locais registrados abaixo
 
@@ -22,6 +22,12 @@ faixa de Python do bootstrap, a recriação do `.venv`, o uso de ShellCheck em
 container e as duas credenciais; as tarefas de credencial ficaram entre as
 Fases 1 e 4 e o registro está no
 [Registro de execução](#registro-de-execução).
+
+**Fase 1** iniciada em 2026-12-11: a candidata `linux/amd64` do gateway foi
+construída numa worktree exclusiva e limpa no SHA `97396ded`, com
+`percival-gateway:0.2.0-97396de` e image ID `sha256:04c5eadf…`. O registro
+está em
+[Registro de execução](#fase-1--candidata-construída--2026-12-11).
 
 **Dono** Bill Kopp · **Fases** P0-A a P0-C, com recuperação do core em P0-H
 
@@ -60,7 +66,7 @@ checkout da distribuição Docker.
 
 | Workspace | Base local da revisão |
 |---|---|
-| Produto | `5513a2a18164aa5aad7e613b4e7b7c7c9e6bc39c` (revisão anterior) mais este commit, cinco commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
+| Produto | `97396ded9b6623379227cb3895c5217d689bee9e` (base da candidata da Fase 1) mais este commit, dez commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
 | IaC | `513ab76a10f37470d2553c35f58de44fe9b677a1`, árvore limpa, três commits à frente de `origin/main` (`10f60d1…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/positronic-bean-IaC.git`. O código de `bootstrap/`, `scripts/`, `compose/` e `tests/` continua o de `6b1b484cc44b2f54dd88b8f97975e41930f3c081`; `513ab76` traz o tema do Obsidian commitado por pedido de Bill. |
 | Site | `5627f12ae03cf637ac4d012da238498763fea223`, árvore limpa. Remote `origin` em `git@github.com:bill-kopp-ai-dev/pblabs-landing-pages.git`, na conta pessoal; a chave da conta dona não tem acesso a esse repositório. |
 
@@ -224,13 +230,18 @@ da verificação das chaves SSH e das contas GitHub.
 
 ## Fase 1 — Qualificar a imagem no produto
 
-- [ ] Construir a candidata `linux/amd64` em checkout limpo e diretório de saída
+- [x] Construir a candidata `linux/amd64` em checkout limpo e diretório de saída
   exclusivo, usando [Dockerfile](../../Dockerfile), `uv.lock`, locks de canais
   e WebUI do mesmo SHA. Passar `VERSION` de `pyproject.toml` e
   `GIT_SHA` completo. Reusar
   [percival-docker-build.py](../../scripts/percival-docker-build.py), que já
   recusa árvore suja e tag existente, fixa as bases por digest, valida os labels
   e devolve o registro com image ID, plataforma e hashes dos locks.
+  **Executado em 11/12.** Worktree exclusiva `.worktrees/97396de` no SHA
+  `97396ded`, com registro em `.worktrees/build-97396de.json` fora do
+  checkout; candidata `percival-gateway:0.2.0-97396de`, image ID
+  `sha256:04c5eadf…`, `linux/amd64`. Evidência no
+  [Registro de execução](#fase-1--candidata-construída--2026-12-11).
 - [ ] Guardar o artefato transportável do build, os labels OCI, a
   plataforma e o image ID. Usar, por exemplo, `docker image save` e
   `docker image load` com SHA-256 do arquivo e conferência do image ID após
@@ -968,3 +979,67 @@ A revisão B13 do histórico tornado público e a descrição pública de
 registro, sem decisão pendente, o Engine que prova cada etapa, o repositório
 do bundle em SHA-256 e a regra de ensaio com mutação só no ambiente
 descartável.
+
+### Fase 1 — Candidata construída — 2026-12-11
+
+**Candidata**
+
+| Campo | Valor |
+|---|---|
+| Tag local | `percival-gateway:0.2.0-97396de` |
+| Image ID | `sha256:04c5eadfdd5b64452c43332685d4eecb9a0492fad7325a02d5eb1774dc159afa` |
+| Plataforma | `linux/amd64` (Engine 29.10.1 do host) |
+| `VERSION` | `0.2.0`, lido de `project.version` em `pyproject.toml` |
+| `GIT_SHA` | `97396ded9b6623379227cb3895c5217d689bee9e`, completo |
+| Bases | quatro `FROM` fixados por digest, sem tag flutuante |
+| Locks | 16 arquivos: `uv.lock`, `webui/package-lock.json`, `channel-locks/manifest.json` e os 13 `channel-locks/*.txt` |
+| Contexto | 22,24 MB |
+| Artefato transportável | ainda não gerado; é o item seguinte da Fase 1 |
+
+**Como foi construída**
+
+A candidata saiu de uma worktree exclusiva e limpa
+(`git worktree add --detach .worktrees/97396de` no SHA `97396ded`), nunca
+da árvore de trabalho. O registro do build foi gravado em
+`.worktrees/build-97396de.json`, fora do checkout, para que o diretório
+exclusivo permaneça com a árvore limpa que o próprio script exige. O comando
+foi `python3 scripts/percival-docker-build.py gateway`, executado dentro da
+worktree: o script leu `project.version`, tomou `git rev-parse HEAD` como
+revisão, recusou a árvore suja e a tag existente, fixou as quatro bases por
+digest, construiu em `linux/amd64`, validou os labels OCI e devolveu o
+registro com image ID, plataforma e hashes dos locks.
+
+A árvore permaneceu limpa durante e depois do build, e a árvore de trabalho do
+produto também. Nenhum arquivo rastreado mudou.
+
+**Verificações independentes**
+
+`docker image inspect` confirma `linux/amd64`, image ID
+`sha256:04c5eadf…`, `org.opencontainers.image.version=0.2.0`,
+`org.opencontainers.image.revision=97396ded9b6623379227cb3895c5217d689bee9e`,
+`source` e `documentation` apontando para `p-bean-labs/percival`, título
+`Percival Gateway`, licença `MIT`, vendor `Positronic Bean Labs`,
+entrypoint `entrypoint.sh`, comando `status` e as portas 18790 e 8765
+expostas. `nanobot --version` na imagem responde `v0.2.0`, igual ao rótulo e
+ao `project.version`.
+
+**Comparação com a candidata da Fase 0**
+
+`Dockerfile`, `uv.lock`, `webui/package-lock.json`, `channel-locks/` e
+`pyproject.toml` são byte a byte idênticos entre `209f3062` e `97396ded`:
+as quatro bases e os 16 hashes de lock coincidem e o contexto também, com
+22,24 MB. O image ID difere (`sha256:6351ebd2…` contra
+`sha256:04c5eadf…`) porque o rótulo `org.opencontainers.image.revision`
+carrega a revisão, que é o que distingue as duas candidatas. O digest
+registrado no `repoDigests` é o digest local da imagem, não o de um manifesto
+publicado.
+
+**O que não foi executado**
+
+Esta entrada cobre apenas a construção da candidata. Não foram gerados o
+artefato transportável (`docker image save`/`load`) nem o manifesto de CI,
+não houve scan de release, não houve smoke no Engine descartável, não houve
+ativação do Compose pelas portas canônicas e não houve push, tag ou
+publicação: o `origin/main` do produto continua em `9fe3ceb6`. A credencial
+do Docker Hub e o token da conta dona continuam ausentes, na
+[Preparação de credenciais do operador](#preparação-de-credenciais-do-operador-entre-as-fases-1-e-4).
