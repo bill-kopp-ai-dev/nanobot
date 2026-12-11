@@ -365,6 +365,13 @@ da verificação das chaves SSH e das contas GitHub.
   build a partir do SHA atual, versão 0.2.1, novo SBOM, novo scan de release,
   novo ensaio de instalação e novo ensaio da WebUI. Só essa candidata pode ser
   submetida ao B13 e promovida na Fase 5.
+  **Parcial em 11/12.** O bump de versão para 0.2.1 e o build das duas imagens
+  foram executados no SHA `fc0fa461`, com os dois manifestos de metadados
+  gerados: `percival-gateway:0.2.1-fc0fa46` e
+  `percival-mcp-broker:0.2.1-fc0fa46`. Faltam, para esta candidata, o SBOM,
+  o scan de release, o artefato transportável, o ensaio de instalação e o
+  ensaio da WebUI. Evidência no
+  [Registro de execução](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11).
 - [ ] Registrar a prova do novo bind do gateway com a candidata escolhida
   e referenciá-la uma vez no gate do Plano 09. O subensaio do perfil
   com broker do Plano 09 segue junto ao
@@ -1841,3 +1848,128 @@ anteriores à correção e do ambiente, não do código tocado aqui: 10 em
 bundle da WebUI estar desatualizado neste checkout, o que faz o comando
 `webui` tentar reconstruir a interface e falhar por falta do `bun`. As 13
 falham igual em `9fe3ceb6`, o `origin/main`, e com a correção revertida.
+
+### Fase 1 — Candidata 0.2.1 reconstruída e manifestos de build — 2026-12-11
+
+**Por que a versão mudou**
+
+A candidata corrigida não pode ostentar a identidade da candidata superada:
+`percival-gateway:0.2.0-97396de` carrega a revisão `97396ded`, que já não
+contém a correção da porta inválida. O metadado local do produto passou
+portanto de 0.2.0 para 0.2.1, no commit `fc0fa461`
+(`chore(release): bump the product metadata to 0.2.1`), que é a revisão
+usada por todo o build registrado abaixo.
+
+**O bump precisou de mais espelhos do que a primeira execução**
+
+A primeira execução do bump trocou só `pyproject.toml`, a entrada do pacote
+raiz no `uv.lock` e 42 cabeçalhos de metadados em `.md`. A verificação
+fez o bump aparecer como incompleto: sobraram 0.2.0 em `Dockerfile`,
+`Dockerfile.mcp-broker`, `docker-compose.yml`, `docker-compose.mcp-broker.yml`,
+`README.md`, `docs/README.md`, `docs/agent-runtime-contract.md`,
+`docs/kg-migration.md`, `docs/kg-release-notes.md`, `docs/percival-governance.md`,
+`AGENTS.md`, `CONTRIBUTING.md`, `nanobot/__init__.py` e nos três scripts de
+ensaio e de smoke da CI.
+
+O achado que não é cosmético está em `nanobot/__init__.py`: o literal de
+fallback de `_resolve_version()`. A imagem do broker não traz a distribuição
+instalada, então `nanobot.__version__` vem desse literal; e o job Docker da
+CI afirma, contra o broker, `nanobot.__version__ == '0.2.0'` e, contra o
+gateway, `nanobot.__version__ == version('percival-ai') == '0.2.0'`. Sem o
+literal corrigido, a candidata 0.2.1 quebraria o próprio job da CI, porque
+o rótulo da imagem já responderia 0.2.1. As três asserções foram atualizadas
+para 0.2.1 e foram reexecutadas contra as imagens construídas.
+
+As duas ocorrências de 0.2.0 que restam no `main` são afirmações
+históricas de 2026-12-06 e foram preservadas com a data; o movimento para
+0.2.1 está datado de 2026-12-11 em `AGENTS.md` e em
+`docs/percival-governance.md`.
+
+**Candidatas construídas**
+
+| Campo | Gateway | Broker MCP |
+|---|---|---|
+| Tag local | `percival-gateway:0.2.1-fc0fa46` | `percival-mcp-broker:0.2.1-fc0fa46` |
+| Image ID | `sha256:1d217843753c42e877a418bf0a6515700caf9c27e0323bafaf240a530130eb99` | `sha256:871ef5ff04f48da6ede4db477a80ca36068a0c2245e3cc16c4d2555b8df726e7` |
+| Plataforma | `linux/amd64` | `linux/amd64` |
+| `VERSION` | `0.2.1` | `0.2.1` |
+| `GIT_SHA` | `fc0fa46116cf42dac48de0349a3cd8c0d0b7354f` | o mesmo |
+| Dockerfile | `Dockerfile` | `Dockerfile.mcp-broker` |
+| Bases | quatro `FROM` fixados por digest | uma base fixada por digest |
+| Locks | 16 (uv, WebUI e canais) | 2 (uv e requisitos do broker) |
+| Contexto | 22,24 MB (transferência do BuildKit) | 11,84 kB |
+
+O build saiu de uma worktree exclusiva e limpa (`.worktrees/fc0fa46`, SHA
+`fc0fa461`), nunca da árvore de trabalho, com
+`python3 scripts/percival-docker-build.py gateway mcp-broker`. O script leu
+`project.version`, tomou `git rev-parse HEAD` como revisão, recusou a árvore
+suja e a tag existente, fixou as bases por digest, construiu em `linux/amd64`
+e validou os rótulos OCI. O registro ficou em `.worktrees/build-fc0fa46.json`
+(SHA-256 `eff46e850…`), fora do checkout, e a worktree permaneceu limpa
+durante e depois do build.
+
+**Auditoria do contexto de build**
+
+`scripts/check_docker_context.py --budget-bytes 41943040` (exit 0) gravou
+`.worktrees/ctx-fc0fa46/core-context.json` (SHA-256 `985ba6de…`): revisão
+`fc0fa461…`, diff de origem vazio, 1209 arquivos, 22 173 082 bytes de
+conteúdo exportado (SHA-256 `adfb9743…`), 19 canários sintéticos e **zero
+canário vazado**, dentro do orçamento de 41 943 040 bytes.
+
+**Manifestos de metadados**
+
+`scripts/write_docker_ci_manifest.py`, com os mesmos argumentos do job
+Docker da CI, aceitou as duas imagens (exit 0):
+
+| Manifesto | SHA-256 | Conteúdo |
+|---|---|---|
+| `.worktrees/manifest-fc0fa46/gateway-build-manifest.json` | `7fbf628c…` | `source_sha` `fc0fa461…`, image ID `sha256:1d217843…`, `linux/amd64`, versão `0.2.1`, quatro bases fixadas, locks `uv.lock` `fa1d04c0…`, `channel-locks` `8c70128d…` e `webui/package-lock.json` `f0e59130…` |
+| `.worktrees/manifest-fc0fa46/broker-build-manifest.json` | `6aeebff0…` | `source_sha` `fc0fa461…`, image ID `sha256:871ef5ff…`, `linux/amd64`, versão `0.2.1`, uma base fixada, lock `docker/mcp-broker-requirements.lock` `3e32e69b…` |
+
+O `repo_digests` que os dois manifestos carregam é o digest local da imagem,
+não o de um manifesto publicado: a promoção da Fase 5 é que produz o digest
+de registry.
+
+**Verificações independentes nas imagens**
+
+`docker image inspect` confirma, nas duas imagens, `linux/amd64`,
+`org.opencontainers.image.version=0.2.1`,
+`org.opencontainers.image.revision=fc0fa46116cf42dac48de0349a3cd8c0d0b7354f`,
+`source` e `documentation` apontando para `p-bean-labs/percival`, licença `MIT`
+e vendor `Positronic Bean Labs`. Dentro do gateway, `nanobot --version`
+responde `v0.2.1`, igual ao rótulo e ao `project.version`; as duas asserções
+de versão do job da CI passam contra as duas imagens; e a correção da porta
+inválida está dentro do artefato: `GatewayConfig`, `ApiConfig` e
+`WebSocketConfig` recusam a porta 70000 e `_tcp_endpoint_reachable(70000)`
+devolve `False` em vez de levantar `ValueError`.
+
+**Gates no SHA da candidata**
+
+`ruff check .` limpo e `basedpyright nanobot` com 0 erros, este último
+executado com o interpretador do venv de ensaio, porque o `.venv` do checkout
+está quebrado e produz 12 738 erros falsos. O `pytest` completo deu 9485
+passed, 49 skipped e 13 failed: são as mesmas 13 falhas ambientais já
+registradas, nenhuma nova. As 10 de `tests/cli/test_session_startup.py`
+dependem da largura do console e passam com `COLUMNS=200` (13 passed no
+arquivo inteiro); as 3 de `tests/cli/test_commands.py` dependem do bundle da
+WebUI, porque o shim `bun` do mise responde `No version is set for shim:
+bun` e o comando `webui` tenta reconstruir a interface.
+
+**Higiene da sequência de build**
+
+A primeira construção saiu de um commit que foi reescrito depois, quando os
+espelhos que faltavam entraram no mesmo commit de bump. As duas imagens
+órfãs (`percival-gateway:0.2.1-4e81408` e
+`percival-mcp-broker:0.2.1-4e81408`) e a worktree correspondente foram
+removidas do daemon e do git, para que não exista candidata sem revisão
+correspondente. Só as imagens do SHA `fc0fa461` permanecem.
+
+**O que não foi executado**
+
+Esta entrada cobre a reconstrução e os manifestos. Não há, para esta
+candidata, SBOM CycloneDX, scan de release, artefato transportável
+(`docker image save`/`load`), ensaio de instalação, ensaio da WebUI, push,
+tag nem publicação: nada foi enviado a nenhum remoto e nenhum digest de
+registry existe. O item da Fase 1 continua aberto por esses motivos, e a
+candidata superada `0.2.0-97396de` e seu tar seguem no daemon e em
+`.worktrees/artifact-97396de/`, como já registrado.
