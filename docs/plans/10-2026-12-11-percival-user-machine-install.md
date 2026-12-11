@@ -28,9 +28,14 @@ construída numa worktree exclusiva e limpa no SHA `97396ded`, com
 `percival-gateway:0.2.0-97396de` e image ID `sha256:04c5eadf…`. O artefato
 transportável foi preservado com SHA-256 de arquivo próprio, e a carga e o
 pull por digest no Engine descartável confirmam o digest da configuração
-`sha256:f2a8fcc674ad…` como identidade estável. Os registros estão em
-[Registro de execução](#fase-1--candidata-construída--2026-12-11) e
-[Fase 1 — Artefato transportável e identidades](#fase-1--artefato-transportável-e-identidades--2026-12-11).
+`sha256:f2a8fcc674ad…` como identidade estável. O job Docker da CI foi
+reproduzido localmente, com manifesto de build, SBOM CycloneDX e os checks da
+candidata, e o scan de release rodou com Trivy 0.77.0 sobre o tar preservado,
+com a triagem registrada. Os registros estão em
+[Registro de execução](#fase-1--candidata-construída--2026-12-11),
+[Fase 1 — Artefato transportável e identidades](#fase-1--artefato-transportável-e-identidades--2026-12-11),
+[Fase 1 — Job Docker da CI, manifesto de build e checks da candidata](#fase-1--job-docker-da-ci-manifesto-de-build-e-checks-da-candidata--2026-12-11) e
+[Fase 1 — Scan de release e triagem](#fase-1--scan-de-release-e-triagem--2026-12-11).
 
 **Dono** Bill Kopp · **Fases** P0-A a P0-C, com recuperação do core em P0-H
 
@@ -69,7 +74,7 @@ checkout da distribuição Docker.
 
 | Workspace | Base local da revisão |
 |---|---|
-| Produto | `97396ded9b6623379227cb3895c5217d689bee9e` (base da candidata da Fase 1) mais este commit, treze commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
+| Produto | `97396ded9b6623379227cb3895c5217d689bee9e` (base da candidata da Fase 1) mais este commit, catorze commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/percival.git`. |
 | IaC | `513ab76a10f37470d2553c35f58de44fe9b677a1`, árvore limpa, três commits à frente de `origin/main` (`10f60d1…`) e sem push. Remote `origin` em `git@github.com-pblabs:p-bean-labs/positronic-bean-IaC.git`. O código de `bootstrap/`, `scripts/`, `compose/` e `tests/` continua o de `6b1b484cc44b2f54dd88b8f97975e41930f3c081`; `513ab76` traz o tema do Obsidian commitado por pedido de Bill. |
 | Site | `5627f12ae03cf637ac4d012da238498763fea223`, árvore limpa. Remote `origin` em `git@github.com:bill-kopp-ai-dev/pblabs-landing-pages.git`, na conta pessoal; a chave da conta dona não tem acesso a esse repositório. |
 
@@ -283,9 +288,18 @@ da verificação das chaves SSH e das contas GitHub.
   SHA da candidata. Evidência no
   [Registro de execução](#fase-1--job-docker-da-ci-manifesto-de-build-e-checks-da-candidata--2026-12-11).
   [CI](../../.github/workflows/ci.yml) · [Manifesto de build](../../scripts/write_docker_ci_manifest.py) · [Gate KG](../../.github/workflows/kg-platform.yml) · [Checklist de release](../releasing.md#prepare-a-candidate)
-- [ ] Fazer o scan de release na imagem exata com versão do scanner, data
+- [x] Fazer o scan de release na imagem exata com versão do scanner, data
   da base e triagem conforme a política vigente. A decisão D-4 mantém a CI
   atual com SBOM.
+  **Executado em 11/12.** Trivy 0.77.0 sobre o tar preservado, em modo
+  `--offline-scan` e sem socket do Docker, com a base de vulnerabilidades
+  `UpdatedAt 2026-12-11T19:05:46Z`: 644 registros de vulnerabilidade, 0
+  segredos e 0 misconfigurations. A triagem separou 261 registros herdados da
+  base fixada de 348 sem correspondência nela, comparou a versão instalada com
+  a versão corrigida de cada achado e apontou 557 registros expostos.
+  D-4 mantém a CI só com SBOM: o scan não reprova o build e não aprova VEX,
+  release ou promoção. Evidência no
+  [Registro de execução](#fase-1--scan-de-release-e-triagem--2026-12-11).
   [Stage-2, decisões do owner](closed/01-2026-10-27-stage-2-remediation-plan.md#83-decisões-registradas-e-ações-do-owner)
 - [ ] Extrair ou reusar no [smoke do produto](../../scripts/percival-i2-runtime-smoke.py)
   as provas do core. Carregar a candidata em Engine descartável e usar
@@ -1332,10 +1346,124 @@ corrigidos.
 
 **O que não foi executado**
 
-Não houve scan de release, smoke no Engine descartável, ativação do Compose
-pelas portas canônicas, push, tag ou publicação: o `origin/main` do produto
-continua em `9fe3ceb6` e nada foi enviado a nenhum remoto. O digest do
-manifesto publicado continua sem valor, porque a promoção é Fase 5 e
-depende do `docker login` do operador, e o token de API da conta dona
-continua ausente. As duas credenciais seguem na
+O scan de release foi executado na entrada seguinte; não houve smoke no
+Engine descartável, ativação do Compose pelas portas canônicas, push, tag ou
+publicação: o `origin/main` do produto continua em `9fe3ceb6` e nada foi
+enviado a nenhum remoto. O digest do manifesto publicado continua sem valor,
+porque a promoção é Fase 5 e depende do `docker login` do operador, e o token
+de API da conta dona continua ausente. As duas credenciais seguem na
 [Preparação de credenciais do operador](#preparação-de-credenciais-do-operador-entre-as-fases-1-e-4).
+
+### Fase 1 — Scan de release e triagem — 2026-12-11
+
+**Scanner, base e alvo**
+
+O scan de release usou o Trivy 0.77.0 nativo (`/usr/bin/trivy`), o scanner
+padrão escolhido em R-11. A base de vulnerabilidades foi atualizada antes da
+execução: `UpdatedAt 2026-12-11T19:05:46.652929043Z`, baixada em
+`2026-12-11T20:49:01Z` de `mirror.gcr.io/aquasec/trivy-db:2`. O bundle de
+checks de misconfiguration é a versão major 2, digest
+`sha256:b591e9190cff4aa4e385b1a25bccfd9ecf178d3c77fd194e1410b7ce7e1df058`,
+baixado em `2026-12-11T17:49:20Z`.
+
+O alvo é a imagem preservada, não o daemon:
+`trivy image --input .worktrees/artifact-97396de/percival-gateway-0.2.0-97396de.tar --offline-scan --scanners vuln,secret,misconfig --format json`,
+com o tar de SHA-256
+`151ef6b40682dad5f73c0f0a9aae3b4861aa97a7786a0dd38d236f6fcd4ffaa2`. O
+próprio relatório identifica a imagem lida como o digest de configuração
+`sha256:f2a8fcc674ad…`, o mesmo da candidata no host, e o SO como Debian
+13.7. Uma segunda passagem, `--scanners license`, cobriu as licenças. O
+scanner não recebeu socket do Docker e nada foi publicado.
+
+**Resultado**
+
+644 registros de vulnerabilidade: 609 no alvo `debian` e 35 em `python-pkg`,
+com 398 identificadores distintos. Nenhum segredo e nenhuma misconfiguration,
+e o Trivy não detectou arquivo de configuração na imagem. As licenças somam
+1056 registros (943 do SO, 113 de Python); como em E16/E18, são registros do
+scanner por pacote e licença, não conclusões legais, e a reconciliação
+continua aberta.
+
+O campo `Status` do Trivy precisa de leitura cuidadosa: para o alvo Debian,
+`affected` e `fix_deferred` significam que a distribuição não publicou
+correção, e `fixed` significa que existe uma versão corrigida — que a imagem
+pode não conter. Por isso a triagem comparou a versão instalada com a versão
+corrigida de cada achado, com comparação de versões Debian:
+
+| Situação | Registros Debian | Registros Python |
+|---|---|---|
+| Sem correção publicada (`affected`, `fix_deferred`) | 359 | 0 |
+| Versão instalada anterior à correção | 163 | 35 |
+| Corrigido na versão instalada | 87 | 0 |
+
+A exposição somada é de 557 registros (1 CRITICAL, 138 HIGH, 192 MEDIUM,
+193 LOW, 33 UNKNOWN); os outros 87 já estão corrigidos na versão instalada.
+
+**Herança da base e exposição introduzida pelo build**
+
+A base fixada `debian:trixie-slim@sha256:f6b08b09…` foi escaneada com a mesma
+base de vulnerabilidades para separar herança de build: a base registra 261
+achados e a candidata 609. Duzentos e sessenta e um registros da candidata
+são herdados da base com a mesma versão instalada; 348 não têm correspondência
+na base, porque o build instala 43 pacotes que a base não tem — `git`,
+`bubblewrap`, `libmagic1t64`, a pilha krb5, a pilha curl, o Perl e o
+`openssh-client` compilado localmente.
+
+O único CRITICAL exposto é `CVE-2026-60002` em `openssh-client
+1:10.6p1-1+local1`, o cliente OpenSSH compilado do upstream 10.6p1 no build:
+o advisory é do upstream e não há correção publicada. Os outros três CRITICAL
+do `openssh-client` (`CVE-2016-1908`, `CVE-2023-28531`, `CVE-2023-38408`) têm
+correção anterior à versão instalada e não são exposição. O VEX aprovado em
+E21 é PURL-scoped e limitado a outros image IDs; ele não se transfere para
+`sha256:f2a8fcc674ad…`.
+
+As 35 dependências Python do produto vêm do `uv.lock`: `filelock 4.2.4`
+(correção em 4.2.12 e 4.3.0), `lxml_html_clean 0.4.5` (0.4.7) e `soupsieve
+2.10` (3.0.2 e 4.0.0), com 2 HIGH (`CVE-2026-126190`, `CVE-2026-126191`), 8
+MEDIUM e 25 LOW. Atualizar esses pinos é mudança de lock, fora do escopo do
+scan.
+
+**A distribuição do produto e o matcher do scanner**
+
+O advisory de `CVE-2026-49138` continua na base do Trivy de 11/12 sob o nome
+da distribuição `nanobot-ai`, e a base não tem entrada para `percival-ai`: a
+candidata instala `percival_ai-0.2.0.dist-info`, então o scanner não reporta
+nada para a distribuição do próprio produto. Por E10, a versão corrigida desse
+advisory é `0.2.1`, e a candidata está em `0.2.0`. O fix upstream `545294c`
+("fix(web): keep safe fetch preflight streaming") é ancestral de `97396ded`,
+então o código da candidata já o contém. Isto é efeito do matcher por nome
+de distribuição, não prova de que o achado sumiu: a disposição é do owner, e
+a triagem documentada não é waiver.
+
+**Política aplicada**
+
+D-4 (2026-11-30) mantém a CI atual com SBOM: não há severidade que reprove
+o build e não há lista de exceções nesta etapa. R-11 mantém o Trivy como
+scanner padrão, com todas as severidades e a base registrada, e diz que o
+scan não aprova VEX, release ou promoção. A-008 exige que CVEs herdados da
+imagem base sigam a postura por herança, sem alterar metadata para ocultar
+achado e sem reaproveitar waiver de outra imagem. O scan de release, como
+registrado aqui, cumpre R-11 e não substitui a disposição do owner sobre
+`CVE-2026-60002`, sobre o advisory da própria distribuição e sobre os pinos
+Python.
+
+**Arquivos de evidência**
+
+| Arquivo | Bytes | SHA-256 |
+|---|---|---|
+| `.worktrees/artifact-97396de/scan/gateway-trivy-vuln-secret-misconfig.json` | 3432218 | `46a8251f0194c7106d84d3c3fddf37ca655ca52e08885914d71b3b95d9e45197` |
+| `.worktrees/artifact-97396de/scan/gateway-trivy-license.json` | 951845 | `c5236231335e8daa688bc593d2f8d77d9406ff420d8096f4090c507251ed761b` |
+| `.worktrees/artifact-97396de/scan/base-debian-trixie-slim-trivy-vuln.json` | 1357812 | `320b4a29ad1bed5d38e2dd68f2392a1154dd1bcda798ee1fbaa0b1a516d10629` |
+| `.worktrees/artifact-97396de/scan/triage-findings.csv` | 134922 | `7849e8697afa87c1af9216f61df6f59f85b00ec0328d45e98f496318258b8432` |
+| `.worktrees/artifact-97396de/scan/triage-summary.json` | 3541 | `00195741664395aeb4c56fd8ea9748a8f395ef788cc229940da03057ad7258bd` |
+
+Os arquivos ficam fora do checkout, em `.worktrees/`, e não entram no commit.
+
+**O que não foi executado**
+
+O scan não aprova VEX, release ou promoção, e não houve smoke no Engine
+descartável, ativação do Compose pelas portas canônicas, push, tag ou
+publicação: o `origin/main` do produto continua em `9fe3ceb6` e nada foi
+enviado a nenhum remoto. A disposição do owner sobre os achados sem correção
+publicada, sobre o advisory da distribuição do produto e sobre os pinos
+Python continua pendente.
