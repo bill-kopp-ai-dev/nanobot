@@ -1,8 +1,12 @@
 # Percival 10 — Implementação da instalação na máquina do usuário
 
-**Data** 2026-12-11 · **Estado** aberto, implementação por iniciar
+**Data** 2026-12-11 · **Estado** aberto, Fase 0 concluída, Fases 1 a 5 por iniciar
 
 **Revisão técnica** 2026-12-11, a partir dos checkouts locais registrados abaixo
+
+**Fase 0** executada em 2026-12-11. Esta revisão incorpora os achados, as
+restrições do ambiente e as decisões ainda abertas observadas nessa execução;
+o registro está no [Registro de execução](#registro-de-execução).
 
 **Dono** Bill Kopp · **Fases** P0-A a P0-C, com recuperação do core em P0-H
 
@@ -41,16 +45,17 @@ checkout da distribuição Docker.
 
 | Workspace | Base local da revisão |
 |---|---|
-| Produto | `9fe3ceb6b29b7aa0bef936a4a7a4d6cd3100c584`, árvore limpa. |
-| IaC | `6b1b484cc44b2f54dd88b8f97975e41930f3c081`, com alterações locais de documentação. O Plano 02 foi lido na árvore de trabalho, incluindo a decisão de 11/12. A árvore de código examinada em `bootstrap/`, `scripts/`, `compose/` e `tests/` coincide com o commit. |
+| Produto | `2b3f7919e07326d862ccd0bd9d00f5390c54953f`, árvore limpa, três commits à frente de `origin/main` (`9fe3ceb6…`) e sem push. |
+| IaC | `0a4b9b43bfaaa91115eca9965fe23759e7b1ebac`, dois commits à frente de `origin/main`, com `.obsidian/themes/Omarchy/theme.css` modificado. O código de `bootstrap/`, `scripts/`, `compose/` e `tests/` continua o de `6b1b484cc44b2f54dd88b8f97975e41930f3c081`; o commit novo traz o Plano 01 e o Plano 02 reescritos. |
 | Site | `5627f12ae03cf637ac4d012da238498763fea223`, árvore limpa. |
 
 | Área | O que o código entrega hoje | Lacuna para este plano |
 |---|---|---|
-| Imagem e Compose | `percival-ai` 0.2.0, módulo e CLI `nanobot`. O `Dockerfile` constrói gateway, WebUI e CLI numa imagem, com `status` como comando padrão. O Compose do checkout constrói localmente, monta `~/.percival` com `create_host_path: false`, usa UID/GID configurável e inclui o perfil opcional `api`. O overlay IaC D-6 acrescenta limites de memória e depende de uma composição base. [Pacote](../../pyproject.toml) · [Caminhos](../../nanobot/product.py) · [Imagem](../../Dockerfile) · [Compose](../../docker-compose.yml) · [Overlay D-6](../../../positronic-bean-IaC/compose/percival.deploy.yml) | Produzir o Compose de distribuição com dois serviços e imagem por digest. Qualificar o novo bind nos bytes candidatos. |
+| Imagem e Compose | `percival-ai` 0.2.0, módulo e CLI `nanobot`. O `Dockerfile` constrói gateway, WebUI e CLI numa imagem, com `status` como comando padrão. Os labels OCI apontam para `p-bean-labs/percival`, e a Fase 0 construiu a candidata local `percival-gateway:0.2.0-209f306` (`sha256:6351ebd2…`, `linux/amd64`) em worktree limpa. O Compose do checkout constrói localmente, monta `~/.percival` com `create_host_path: false`, usa UID/GID configurável e inclui o perfil opcional `api`. O overlay IaC D-6 acrescenta limites de memória e depende de uma composição base. [Pacote](../../pyproject.toml) · [Caminhos](../../nanobot/product.py) · [Imagem](../../Dockerfile) · [Compose](../../docker-compose.yml) · [Overlay D-6](../../../positronic-bean-IaC/compose/percival.deploy.yml) | Produzir o Compose de distribuição com dois serviços e imagem por digest. Qualificar o novo bind nos bytes candidatos. |
 | Saúde e senha | O endpoint da porta `18790` pode devolver 200 com WebSocket desativado ou antes de existir senha. `auth status` termina com 0 nos dois resultados e verifica apenas se `auth/verifier.json` existe. A camada de credenciais já oferece `is_usable()` para verificar a estrutura do arquivo. [Saúde](../../nanobot/cli/gateway_runtime.py) · [CLI de auth](../../nanobot/cli/auth.py) · [Credencial](../../nanobot/access/credential.py) | Disponibilizar ao instalador um resultado estável sobre a credencial e exigir WebSocket ativo no aceite do core. Provar login em ensaio próprio. |
-| CI do produto | O job `docker` constrói gateway e broker `linux/amd64`, executa verificações da imagem e guarda manifestos locais, SBOM e resultados. O smoke I2 exige gateway e broker e usa um Engine descartável com overlays de fixture. [CI](../../.github/workflows/ci.yml) · [Smoke I2](../../scripts/percival-i2-runtime-smoke.py) | Guardar o artefato promovível e testar a composição de distribuição pelo instalador. O checkout não tem workflow de promoção Docker Hub para o core. |
-| Bundle e preflight | `bootstrap/install.sh` exige checkout, invoca `bundle.py` (schema 1, entrada Bash) e delega a `preflight.py`. O preflight lê o Engine do ambiente, valida ou cria o claim antes do writer e remove o writer pelo nome. Fixtures usam dublês de Docker e `gh`. [Bootstrap](../../../positronic-bean-IaC/bootstrap/install.sh) · [Verificador](../../../positronic-bean-IaC/scripts/bundle.py) · [Preflight](../../../positronic-bean-IaC/scripts/preflight.py) · [Fixtures](../../../positronic-bean-IaC/tests/test_preflight.py) | Criar os dois assets autônomos e o empacotador, estender o verificador e adaptar o preflight compartilhado a um Engine fixado e à exclusão comprovada. Definir o registro e a recuperação do core na IaC. |
+| CI do produto | O job `docker` constrói gateway e broker `linux/amd64`, executa verificações da imagem e guarda manifestos locais, SBOM e resultados. O smoke I2 exige gateway e broker e usa um Engine descartável com overlays de fixture. [CI](../../.github/workflows/ci.yml) · [Smoke I2](../../scripts/percival-i2-runtime-smoke.py) | Guardar o artefato promovível e testar a composição de distribuição pelo instalador. O checkout não tem workflow de promoção Docker Hub para o core, e o repositório de publicação `p-bean-labs/positronic-apps` está vazio: falta decidir onde a rotina de promoção vive. |
+| Bundle e preflight | `bootstrap/install.sh` exige checkout, invoca `bundle.py` (schema 1, entrada Bash) e delega a `preflight.py`. O preflight lê o Engine do ambiente, valida ou cria o claim antes do writer e remove o writer pelo nome. Fixtures usam dublês de Docker e `gh`. [Bootstrap](../../../positronic-bean-IaC/bootstrap/install.sh) · [Verificador](../../../positronic-bean-IaC/scripts/bundle.py) · [Preflight](../../../positronic-bean-IaC/scripts/preflight.py) · [Fixtures](../../../positronic-bean-IaC/tests/test_preflight.py) | Criar os dois assets autônomos e o empacotador, estender o verificador e adaptar o preflight compartilhado a um Engine fixado e à exclusão comprovada. Definir o registro e a recuperação do core na IaC. O repositório do bundle está definido e o workflow atestador ainda não existe. |
+| Ambiente de ensaio | `scripts/percival-disposable-env.sh` cria HOME descartável e Engine `docker:27.5.1-dind` fixado por digest, com socket Unix no host e o HOME montado no mesmo caminho dentro do container; `up`, `status` e `down` falam sempre com o daemon externo. [Fixture](../../scripts/percival-disposable-env.sh) | Usar o fixture em todo ensaio com mutação, com verificação fail-fast antes da primeira escrita. O host de ensaio tem um Percival vivo em `127.0.0.1:18790` e `127.0.0.1:8765`, não tem `python3.12`, `shellcheck` nem `pwsh`, e o `.venv` do checkout está quebrado. |
 | Página | `/ptbr` usa `Download.astro` com aviso e contagem regressiva para 15/01/2027. O schema de conteúdo modela a seção de pré-lançamento. [Seção](../../../pblabs-landing-pages/percival/src/components/sections/Download.astro) · [Schema](../../../pblabs-landing-pages/percival/src/lib/content-schema.ts) · [FAQ](../../../pblabs-landing-pages/percival/src/data/percival/faq.ts) | Acrescentar os dados por alvo, a interação de seleção e cópia e os testes de `/ptbr` na etapa autorizada. |
 
 ## Fase 0 — Fixar base e preparar os repositórios
@@ -66,11 +71,14 @@ checkout da distribuição Docker.
   e o nome `percival-gateway` aparece no [AGENTS.md do produto](../../AGENTS.md).
   O Plano 02 usa `percival` no exemplo de pull. Unificar o nome no registro de
   release, Compose, bundle e guia após confirmar o alvo e suas permissões.
-  O [Dockerfile](../../Dockerfile) ainda grava URLs do desenvolvimento privado.
+  Os labels OCI foram resolvidos na Fase 0 e apontam para
+  `p-bean-labs/percival`; a candidata construída usa os valores novos.
   Resolver os labels antes de congelar a candidata, pois alterá-los muda sua
-  identidade. Rever com Bill a recomendação de migração de owner antes da
-  primeira publicação I3.4. Registrar nome e ID do repositório do bundle,
-  workflow, `refs/tags/v<versão>` e onde as credenciais protegidas publicam.
+  identidade. A migração de owner já aconteceu; antes da primeira publicação
+  I3.4 resta a revisão B13 do histórico tornado público. Nome e ID do
+  repositório do bundle, workflow, `refs/tags/v<versão>` e onde as
+  credenciais protegidas publicam estão registrados em
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
   A divulgação de histórico privado segue a governança. A escolha e a
   verificação dos destinos públicos pertencem a P0-A. Fixtures podem usar
   identidades próprias enquanto essa etapa estiver aberta.
@@ -87,12 +95,70 @@ checkout da distribuição Docker.
   documentação de recuperação enquanto os destinos públicos estiverem
   pendentes. Usar HOME e Engine descartáveis para os ensaios com mutação.
 
+## Restrições e decisões abertas observadas na Fase 0
+
+Estas restrições valem para as Fases 1 a 5 e foram medidas no host de ensaio em
+2026-12-11.
+
+- [ ] **Ensaio com mutação só no ambiente descartável.** O host de ensaio roda
+  um Percival vivo: `nanobot-nanobot-gateway-1` publica
+  `127.0.0.1:18790` e `127.0.0.1:8765`, com o broker e seis
+  containers `positronic-mcp-*`, e o estado real está em
+  `~/.percival` e `~/.nanobot`. Todo ensaio que escreve
+  estado, claim, rede ou container usa
+  [percival-disposable-env.sh](../../scripts/percival-disposable-env.sh), e o
+  comando de ensaio confere `HOME`, `DOCKER_HOST` e a versão
+  do Engine antes da primeira escrita, abortando se o ambiente descartável não
+  estiver ativo. Um ensaio que caia no daemon ou no HOME reais é falha de
+  procedimento, não resultado de teste.
+- [ ] **Portas do host ocupadas.** O host de ensaio já ocupa as duas portas do
+  core, e o instalador recusa porta ocupada. Definir se o instalador aceita
+  portas de host alternativas para ensaio, com o Compose e a verificação de
+  saúde apontando para elas, ou se o ensaio de ativação exige um host sem
+  Percival vivo. A recusa por porta ocupada continua obrigatória e pode ser
+  exercitada contra o Percival vivo sem mutação.
+- [ ] **Python do bootstrap.** O host de ensaio tem Python 3.14 e 3.11 e não
+  tem `python3.12`, que o bootstrap da Fase 2 exige. Definir se o
+  bootstrap exige exatamente 3.12 ou aceita a faixa do produto
+  (`requires-python >= 3.11`) e como o ensaio obtém a versão escolhida
+  sem depender do sistema.
+- [ ] **Ferramentas ausentes no host.** Sem `shellcheck` e sem
+  `pwsh`. O ShellCheck entra quando disponível e a matriz Windows
+  continua dependente de runner; registrar a cobertura real de cada alvo na
+  ficha da tag.
+- [ ] **Ambiente Python do checkout.** O `.venv` está quebrado
+  (aponta para `/usr/local/bin/python3`, inexistente, e é root), o que
+  faz `uv run --no-sync` falhar. Decidir entre consertar o
+  `.venv` e rodar os checks locais em ambiente isolado, como o ruff
+  0.16.10 usado nesta fase.
+- [ ] **Engine do host e Engine descartável.** O host usa Engine 29.10.1 e o
+  fixture entrega 27.5.1, a versão do gate do broker. Registrar qual Engine
+  prova cada etapa: build e imagem preservada no host, ensaio com mutação no
+  descartável.
+- [ ] **Credenciais de registry.** Não há credencial do Docker Hub na máquina de
+  ensaio, e o Docker Hub autentica por token, não por SSH. A permissão de push e
+  o nome canônico do repositório da imagem ficam em P0-A, com `docker login`
+  do próprio operador; até lá, os ensaios de pull usam registry descartável
+  com identidade de teste.
+- [ ] **Histórico tornado público.** `p-bean-labs/percival` está
+  público com o histórico inteiro do repositório privado, e a descrição pública
+  ainda é a do upstream. A revisão B13 do histórico e a atualização da descrição
+  são pendências do operador antes da primeira publicação.
+- [ ] **Workflow de promoção.** O repositório de publicação
+  `p-bean-labs/positronic-apps` existe e está vazio. Definir se a
+  rotina protegida de promoção da imagem e o workflow atestador do bundle
+  vivem nele, no produto ou na IaC, e registrar a decisão em
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry).
+
 ## Fase 1 — Qualificar a imagem no produto
 
 - [ ] Construir a candidata `linux/amd64` em checkout limpo e diretório de saída
   exclusivo, usando [Dockerfile](../../Dockerfile), `uv.lock`, locks de canais
   e WebUI do mesmo SHA. Passar `VERSION` de `pyproject.toml` e
-  `GIT_SHA` completo.
+  `GIT_SHA` completo. Reusar
+  [percival-docker-build.py](../../scripts/percival-docker-build.py), que já
+  recusa árvore suja e tag existente, fixa as bases por digest, valida os labels
+  e devolve o registro com image ID, plataforma e hashes dos locks.
 - [ ] Guardar o artefato transportável do build, os labels OCI, a
   plataforma e o image ID. Usar, por exemplo, `docker image save` e
   `docker image load` com SHA-256 do arquivo e conferência do image ID após
@@ -182,7 +248,8 @@ checkout da distribuição Docker.
   tamanho, a lista exata de arquivos, os hashes e a extração de arquivos
   regulares. Acrescentar fixtures para colisões de caixa, nomes reservados
   e nomes alternativos no Windows, além de conteúdo ou identidade
-  divergentes.
+  divergentes. O bundle é publicado em `p-bean-labs/positronic-apps`, e
+  os metadados registram a revisão da IaC e a revisão do produto.
 - [ ] Fazer download sem token e verificar a atestação conforme
   [A-011](../../../positronic-bean-IaC/docs/decisions/2026-10-30-iac-a011-bundle-provenance.md)
   antes de abrir o arquivo. O v1 chama `gh attestation verify` com
@@ -192,7 +259,11 @@ checkout da distribuição Docker.
   asset da tag para o percurso sem conta. Verificar com `--bundle` e
   `--custom-trusted-root`, exigir workflow e ref esperados e comparar o
   ID do repositório extraído do resultado criptograficamente verificado
-  com o ID fixado no bootstrap. Fixar também a raiz ou seu hash no script.
+  com o ID fixado no bootstrap. Os valores de confiança são
+  `--repo p-bean-labs/positronic-apps` (id `1492901350`),
+  `--signer-workflow p-bean-labs/positronic-apps/.github/workflows/<atestador>.yml`
+  e `--source-ref refs/tags/v<versão>`. Fixar também a raiz ou seu hash no
+  script.
   Exercitar uma assinatura real e as recusas de arquivo alterado e de
   identidade incorreta.
   [Referência do `gh`](https://cli.github.com/manual/gh_attestation_verify) · [Verificação local da atestação](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline)
@@ -254,7 +325,10 @@ checkout da distribuição Docker.
   transportes locais comprovados para o host, como socket Unix e named pipe
   do Windows. Recusar endpoint remoto, troca de Engine, conflitos com
   `DOCKER_HOST`/`DOCKER_CONTEXT` e backend Windows containers. Preservar
-  o contexto global.
+  o contexto global. No ensaio, o Engine descartável expõe um socket Unix no
+  host e monta o HOME de ensaio no mesmo caminho dentro do container, para que
+  o bind resolvido pelo Engine interno seja o mesmo diretório que o host
+  enxerga.
 - [ ] Testar os quatro avisos do Plano 02 (CLI ausente, daemon inacessível,
   containers que não são Linux e Compose v2 ausente) em pt-BR, inglês e
   espanhol, incluindo a precedência de `LC_ALL`, `LC_MESSAGES`, `LANG`,
@@ -381,7 +455,7 @@ checkout da distribuição Docker.
 
 | Ambiente | O que executar | Evidência |
 |---|---|---|
-| Linux x86-64 com Engine descartável | `bash -n`, ShellCheck quando disponível, verificação real do bundle, Compose renderizado, concorrência do preflight, instalação guiada e por flags, retomada para a senha, login, restart, reexecução e recuperação. Verificar usuário efetivo, limites e portas no Engine e acesso à WebUI pelo host. | Instalação do core de ponta a ponta. Na promoção, repetir o percurso guiado em conta limpa adquirindo script, bundle e imagem públicos. |
+| Linux x86-64 com Engine descartável | `bash -n`, ShellCheck quando disponível, verificação real do bundle, Compose renderizado, concorrência do preflight, instalação guiada e por flags, retomada para a senha, login, restart, reexecução e recuperação. Verificar usuário efetivo, limites e portas no Engine e acesso à WebUI pelo host, com [percival-disposable-env.sh](../../scripts/percival-disposable-env.sh) e portas de host alternativas, porque o host de ensaio tem um Percival vivo nas portas do core. | Instalação do core de ponta a ponta. Na promoção, repetir o percurso guiado em conta limpa adquirindo script, bundle e imagem públicos. |
 | Runner macOS arm64 | Bash do runner, `shasum -a 256`, Python e `gh`, propagação de argumentos e código de saída, caminhos com espaços, locale e chamadas Docker por fixture. Exercitar falhas de compartilhamento e de execução da plataforma simuladas. Validar os bytes dos assets candidatos. | Script e comportamento do adaptador de host exercitados no runner. |
 | Runner Windows x64 | Parser e execução no PowerShell, `Get-FileHash`, Python e `gh` nativos, perfil com espaços, drives, `\` nos caminhos, código de saída e mensagens com Docker simulado. Validar os bytes dos assets candidatos e a detecção de restrições de política sem alterá-las. | Script e comportamento do adaptador de host exercitados no runner. |
 | Mac Apple Silicon / Windows 11 x64 com Docker Desktop local disponível | Usar os scripts e hashes publicados em conta de usuário. Registrar arquitetura, versão e backend. No Mac, observar execução `linux/amd64` em emulação. No Windows, observar containers Linux e o backend escolhido. Exercitar download com as políticas padrão, bind real, login na WebUI, restart, reexecução e recuperação. | Homologação complementar por host e backend observado. |
@@ -422,6 +496,9 @@ Antes da promoção, conferir as seguintes provas.
 - [ ] Recuperação Linux entre candidatas e instruções de uso, requisitos e
   limites coerentes com a matriz. Reservar texto de instalação pública para
   as plataformas com asset publicado.
+- [ ] Revisão B13 do histórico tornado público, descrição pública do
+  repositório atualizada e `AGENTS.md` corrigido, com a decisão de
+  publicação registrada.
 
 No resumo da execução, relacionar cada falha testada ao ponto em que a
 operação para. Hash, atestação ou dependência divergentes param antes de
@@ -435,7 +512,9 @@ artefato, ambiente, resultado observado e a referência para a prova.
 
 - [ ] Preparar a rotina protegida de publicação, referenciando o artefato da
   execução candidata. Conferir seu hash, recarregar, verificar image ID e
-  aplicar a tag local da imagem sem reconstrução.
+  aplicar a tag local da imagem sem reconstrução. Registrar em
+  [releasing.md](../releasing.md#docker-image-and-installation-bundle-registry)
+  em qual repositório a rotina vive.
 - [ ] Submeter a candidata exata e as evidências aplicáveis ao B13 de Bill
   antes da publicação.
 - [ ] Publicar o build verificado no Docker Hub e obter o digest do manifesto.
@@ -445,9 +524,10 @@ artefato, ambiente, resultado observado e a referência para a prova.
   smoke público falhar, registrar a publicação como pendente de homologação.
 - [ ] Gerar os scripts e o bundle com o digest homologado, a versão e a tag
   explícitas. Depois da autorização para a tag, atestar o bundle no
-  workflow em `refs/tags/v<versão>`, conforme A-011. Conferir que a tag do
-  bundle aponta para a revisão IaC prevista e que os metadados do bundle
-  apontam para a revisão do produto aprovada.
+  workflow em `refs/tags/v<versão>`, conforme A-011, em
+  `p-bean-labs/positronic-apps`. Conferir que os metadados do bundle
+  registram a revisão IaC prevista e a revisão do produto aprovada; a tag
+  identifica os bytes publicados.
 - [ ] Rodar a matriz aplicável antes da publicação com os
   mesmos arquivos do workflow enquanto a release estiver em rascunho.
   Registrar execução, tentativa, ID do artefato e hashes SHA-256.
