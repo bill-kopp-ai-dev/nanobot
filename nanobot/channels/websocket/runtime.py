@@ -267,7 +267,7 @@ class WebSocketConfig(Base):
 
     enabled: bool = True
     host: str = "127.0.0.1"
-    port: int = 8765
+    port: int = Field(default=8765, ge=0, le=65535)
     unix_socket_path: str = ""
     path: str = "/"
     public_ws_url: str = ""

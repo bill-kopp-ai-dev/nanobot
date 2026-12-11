@@ -890,6 +890,12 @@ def test_web_socket_config_path_must_start_with_slash() -> None:
         WebSocketConfig(path="bad")
 
 
+def test_web_socket_config_port_must_be_in_the_valid_range() -> None:
+    """A port above 65535 is refused instead of reaching the listener."""
+    with pytest.raises(ValueError):
+        WebSocketConfig(port=70_000)
+
+
 def test_ssl_context_requires_both_cert_and_key_files() -> None:
     bus = MagicMock()
     channel = WebSocketChannel(

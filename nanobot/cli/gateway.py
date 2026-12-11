@@ -143,7 +143,7 @@ def create_gateway_app(
     @gateway_app.callback(invoke_without_command=True)
     def gateway(  # pyright: ignore[reportUnusedFunction]
         ctx: typer.Context,
-        port: int | None = typer.Option(None, "--port", "-p", help="Gateway port"),
+        port: int | None = typer.Option(None, "--port", "-p", min=1, max=65535, help="Gateway port"),
         workspace: str | None = typer.Option(None, "--workspace", "-w", help="Workspace directory"),
         verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose output"),
         config: str | None = typer.Option(None, "--config", "-c", help="Path to config file"),
@@ -297,7 +297,7 @@ def create_gateway_app(
 
     @gateway_app.command("restart")
     def gateway_restart(  # pyright: ignore[reportUnusedFunction]
-        port: int | None = typer.Option(None, "--port", "-p", help="Gateway port"),
+        port: int | None = typer.Option(None, "--port", "-p", min=1, max=65535, help="Gateway port"),
         workspace: str | None = typer.Option(None, "--workspace", "-w", help="Workspace directory"),
         verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose output"),
         config: str | None = typer.Option(None, "--config", "-c", help="Path to config file"),
@@ -348,7 +348,7 @@ def create_gateway_app(
 
     @gateway_app.command("install-service")
     def gateway_install_service(  # pyright: ignore[reportUnusedFunction]
-        port: int | None = typer.Option(None, "--port", "-p", help="Gateway port"),
+        port: int | None = typer.Option(None, "--port", "-p", min=1, max=65535, help="Gateway port"),
         workspace: str | None = typer.Option(None, "--workspace", "-w", help="Workspace directory"),
         verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose output"),
         config: str | None = typer.Option(None, "--config", "-c", help="Path to config file"),

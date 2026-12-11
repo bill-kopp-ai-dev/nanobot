@@ -14,12 +14,15 @@ from contextlib import suppress
 from nanobot.agent.hook import AgentRunHookContext
 from nanobot.agent.tools.mcp import MCPProvider
 from nanobot.agent.tools.registry import ToolRegistry
+from nanobot.bus.queue import MessageBus
+from nanobot.channels.manager import ChannelManager
 from nanobot.cli.gateway_runtime import (
     _close_gateway_runtime,
     _gateway_readiness_payload,
     _MCPReadinessHook,
     _retry_mcp_readiness,
 )
+from nanobot.config.schema import Config
 
 
 class _FakeAgent:
@@ -94,6 +97,34 @@ def test_gateway_readiness_is_degraded_when_required_websocket_is_unavailable() 
         "process": "alive",
         "ready": False,
         "websocket": "starting",
+    }
+
+
+def test_gateway_survives_an_out_of_range_websocket_port() -> None:
+    """An unusable listener port leaves the WebUI unavailable, not the gateway down.
+
+    The websocket section is validated by the channel model, so the port never
+    reaches the listener and the required WebSocket is reported as failed.
+    """
+    config = Config.model_validate({
+        "channels": {
+            "websocket": {"enabled": True, "host": "127.0.0.1", "port": 70_000},
+        },
+    })
+    manager = ChannelManager(config, MessageBus())
+
+    status = manager.get_status()["websocket"]
+    assert status["running"] is False
+    assert status["state"] == "failed"
+
+    ready, payload = _gateway_readiness_payload(manager)
+
+    assert ready is False
+    assert payload == {
+        "status": "degraded",
+        "process": "alive",
+        "ready": False,
+        "websocket": "failed",
     }
 
 

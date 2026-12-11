@@ -338,7 +338,7 @@ class ApiConfig(Base):
     """OpenAI-compatible API server configuration."""
 
     host: str = "127.0.0.1"  # Safer default: local-only bind.
-    port: int = 8900
+    port: int = Field(default=8900, ge=0, le=65535)
     timeout: float = 120.0  # Per-request timeout in seconds.
     api_key: str = Field(default="", repr=False)
 
@@ -358,7 +358,7 @@ class GatewayConfig(Base):
     """Gateway/server configuration."""
 
     host: str = "127.0.0.1"  # Safer default: local-only bind.
-    port: int = 18790
+    port: int = Field(default=18790, ge=0, le=65535)
     restart_mode: Literal["auto", "exec", "spawn", "exit"] = "auto"
     heartbeat: HeartbeatConfig = Field(default_factory=HeartbeatConfig)
 

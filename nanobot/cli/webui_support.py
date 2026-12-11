@@ -408,7 +408,8 @@ def _tcp_endpoint_reachable(host: str, port: int, *, timeout_s: float = 0.25) ->
     try:
         with socket.create_connection((host, port), timeout=timeout_s):
             return True
-    except OSError:
+    except (OSError, OverflowError):
+        # A port outside the valid range is not an endpoint the caller can reach.
         return False
 
 
@@ -441,9 +442,13 @@ def _webui_endpoint_reachable(url: str, *, timeout_s: float = 0.25) -> bool:
     """Return whether the WebUI URL's TCP endpoint is already listening."""
     from urllib.parse import urlparse
 
-    parsed = urlparse(url)
-    host = parsed.hostname or "127.0.0.1"
-    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        parsed = urlparse(url)
+        host = parsed.hostname or "127.0.0.1"
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError:
+        # A URL whose port is unusable cannot be probed; it is not a listener.
+        return False
     return _tcp_endpoint_reachable(host, port, timeout_s=timeout_s)
 
 

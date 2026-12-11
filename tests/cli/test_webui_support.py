@@ -2,7 +2,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from nanobot.cli.webui_support import _prepare_webui_bundle_for_gateway
+from nanobot.cli.webui_support import (
+    _prepare_webui_bundle_for_gateway,
+    _tcp_endpoint_reachable,
+    _webui_endpoint_reachable,
+)
 from nanobot.config.schema import Config
 
 
@@ -28,3 +32,14 @@ def test_source_checkout_respects_webui_build_mode(monkeypatch, mode) -> None:
     _prepare_webui_bundle_for_gateway(Config(), mode=mode)
 
     assert modes == [mode]
+
+
+def test_reachability_probes_treat_an_unusable_port_as_unreachable() -> None:
+    """A port outside the valid range must not raise while probing.
+
+    The startup probe parses the WebUI URL, and ``urlparse().port`` raises
+    for a port above 65535. The probe has to answer "not reachable" so the
+    gateway starts and reports the listener as unavailable.
+    """
+    assert _webui_endpoint_reachable("ws://127.0.0.1:70000/") is False
+    assert _tcp_endpoint_reachable("127.0.0.1", 70000) is False
