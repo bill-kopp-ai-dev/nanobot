@@ -38,6 +38,16 @@ com a triagem registrada. Os registros estão em
 [Fase 1 — Scan de release e triagem](#fase-1--scan-de-release-e-triagem--2026-12-11) e
 [Fase 1 — Ensaio de instalação no Engine descartável](#fase-1--ensaio-de-instalação-no-engine-descartável--2026-12-11).
 
+**Fase 1 — candidata de lançamento reconstruída em 2026-12-11.** A candidata
+`0.2.0-97396de` foi superada pela correção do defeito de porta inválida. A
+candidata de lançamento é `percival-gateway:0.2.1-fc0fa46`, no SHA
+`fc0fa461`, com a cadeia de evidência da Fase 1 refeita: manifestos de
+build, SBOM CycloneDX, scan de release com triagem, ensaio de instalação e
+ensaio da WebUI. Registros em
+[Candidata 0.2.1 reconstruída](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11),
+[Ensaios de instalação e da WebUI](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11) e
+[SBOM e scan de release](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11).
+
 **Dono** Bill Kopp · **Fases** P0-A a P0-C, com recuperação do core em P0-H
 
 **Escopo** produto, instalador e integração de release do core Docker
@@ -305,8 +315,11 @@ da verificação das chaves SSH e das contas GitHub.
   [Registro de execução](#fase-1--job-docker-da-ci-manifesto-de-build-e-checks-da-candidata--2026-12-11).
   O manifesto de build foi refeito para a candidata 0.2.1 no SHA
   `fc0fa461`, com os dois manifestos gerados; o SBOM CycloneDX citado acima
-  pertence à candidata superada e ainda não foi refeito. Evidência no
-  [Registro de execução](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11).
+  pertence à candidata superada e foi refeito para a 0.2.1, do gateway e do
+  broker. Evidência no
+  [Registro de execução](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11)
+  e no
+  [SBOM e scan de release](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11).
   [CI](../../.github/workflows/ci.yml) · [Manifesto de build](../../scripts/write_docker_ci_manifest.py) · [Gate KG](../../.github/workflows/kg-platform.yml) · [Checklist de release](../releasing.md#prepare-a-candidate)
 - [x] Fazer o scan de release na imagem exata com versão do scanner, data
   da base e triagem conforme a política vigente. A decisão D-4 mantém a CI
@@ -319,9 +332,12 @@ da verificação das chaves SSH e das contas GitHub.
   a versão corrigida de cada achado e apontou 557 registros expostos.
   D-4 mantém a CI só com SBOM: o scan não reprova o build e não aprova VEX,
   release ou promoção. **Este scan cobre a candidata superada
-  `0.2.0-97396de`**; o scan da candidata 0.2.1 (`fc0fa461…`) permanece
-  pendente. Evidência no
-  [Registro de execução](#fase-1--scan-de-release-e-triagem--2026-12-11).
+  `0.2.0-97396de`**; o scan da candidata 0.2.1 (`fc0fa461…`) foi refeito sobre
+  o tar preservado da candidata, com a mesma base de vulnerabilidades, e a
+  exposição resultante saiu byte a byte igual à da candidata superada.
+  Evidência no
+  [Registro de execução](#fase-1--scan-de-release-e-triagem--2026-12-11) e no
+  [SBOM e scan de release](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11).
   [Stage-2, decisões do owner](closed/01-2026-10-27-stage-2-remediation-plan.md#83-decisões-registradas-e-ações-do-owner)
 - [x] Extrair ou reusar no [smoke do produto](../../scripts/percival-i2-runtime-smoke.py)
   as provas do core. Carregar a candidata em Engine descartável e usar
@@ -373,23 +389,26 @@ da verificação das chaves SSH e das contas GitHub.
   empacotados na imagem e core pronto sem configuração de provedor.
   Evidência no
   [Registro de execução](#fase-1--ativação-do-compose-e-webui-pelas-portas-canônicas--2026-12-11).
-- [ ] Reconstruir a candidata depois da correção da porta inválida e refazer a
+- [x] Reconstruir a candidata depois da correção da porta inválida e refazer a
   cadeia de evidência da Fase 1. A candidata `0.2.0-97396de` foi superada pela
   correção do `ValueError` de porta inválida
   ([registro](#fase-1--correção-do-defeito-de-porta-inválida--2026-12-11)): novo
   build a partir do SHA atual, versão 0.2.1, novo SBOM, novo scan de release,
   novo ensaio de instalação e novo ensaio da WebUI. Só essa candidata pode ser
   submetida ao B13 e promovida na Fase 5.
-  **Parcial em 11/12.** O bump de versão para 0.2.1 e o build das duas imagens
-  foram executados no SHA `fc0fa461`, com os dois manifestos de metadados
-  gerados: `percival-gateway:0.2.1-fc0fa46` e
-  `percival-mcp-broker:0.2.1-fc0fa46`. O artefato transportável, o ensaio de
-  instalação e o ensaio da WebUI rodaram sobre o tar preservado
-  (`08c27c23866a9a46…`), no Engine descartável 27.5.1. Faltam, para esta
-  candidata, o SBOM e o scan de release. Evidência no
-  [Registro de execução](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11)
-  e nos
+  **Executado em 11/12.** A cadeia inteira foi refeita sobre a candidata
+  `percival-gateway:0.2.1-fc0fa46`, no SHA `fc0fa461`: bump de versão para
+  0.2.1 com os espelhos completos, build das duas imagens em worktree limpa,
+  os dois manifestos de metadados, o SBOM CycloneDX do gateway e do broker, o
+  scan de release com Trivy 0.77.0 e triagem sobre o tar preservado, o ensaio
+  de instalação e o ensaio da WebUI no Engine descartável 27.5.1. A exposição
+  do scan saiu byte a byte igual à da candidata superada, porque a base
+  fixada e os locks não mudaram. Registros em
+  [Candidata 0.2.1 reconstruída](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11),
+  [SBOM e scan de release](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11) e
   [ensaios de instalação e da WebUI](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11).
+  A promoção, a assinatura e a restauração da instância viva continuam
+  fora deste item.
 - [ ] Registrar a prova do novo bind do gateway com a candidata escolhida
   e referenciá-la uma vez no gate do Plano 09. O subensaio do perfil
   com broker do Plano 09 segue junto ao
@@ -1982,6 +2001,18 @@ espelhos que faltavam entraram no mesmo commit de bump. As duas imagens
 removidas do daemon e do git, para que não exista candidata sem revisão
 correspondente. Só as imagens do SHA `fc0fa461` permanecem.
 
+**O que não foi executado**
+
+Esta entrada cobre a reconstrução e os manifestos. O SBOM CycloneDX, o scan
+de release, o artefato transportável (`docker image save`/`load`), o ensaio de
+instalação e o ensaio da WebUI foram executados depois, nas entradas
+[SBOM e scan de release](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11)
+e
+[ensaios de instalação e da WebUI](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11).
+Push, tag e publicação continuam pendentes: nada foi enviado a nenhum remoto
+e nenhum digest de registry existe. A candidata superada `0.2.0-97396de` e seu
+tar seguem no daemon e em `.worktrees/artifact-97396de/`, como já registrado.
+
 ### Fase 1 — Ensaios de instalação e da WebUI na candidata 0.2.1 — 2026-12-11
 
 **Artefato preservado**
@@ -2087,19 +2118,167 @@ Os arquivos ficam fora do checkout, em `.worktrees/`, e não entram no commit.
 
 **O que não foi executado**
 
-Faltam, para esta candidata, o SBOM CycloneDX e o scan de release, que ainda
-pertencem à candidata superada. Nada foi enviado a nenhum remoto: não houve
-push de imagem, tag nem publicação, e o digest de manifesto publicado não
-existe. A restauração da instância viva continua sendo decisão do operador e
-não foi feita.
+O SBOM CycloneDX e o scan de release desta candidata foram executados depois,
+no [registro](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11).
+Nada foi enviado a nenhum remoto: não houve push de imagem, tag nem
+publicação, e o digest de manifesto publicado não existe. A restauração da
+instância viva continua sendo decisão do operador e não foi feita.
 
+### Fase 1 — SBOM e scan de release da candidata 0.2.1 — 2026-12-11
+
+**SBOM CycloneDX**
+
+Os dois SBOMs foram gerados do artefato preservado, não do daemon, com
+`syft` `anchore/syft@sha256:f65bc0bbd4821ec80e7127ce0eea3861833c29ab38cfe844e5c7adbe5ac7c404`
+(linux/amd64), em container com `--network none`, lendo
+`docker-archive:/scan/artifact.tar`. O job Docker da CI produz os dois
+artefatos — `gateway-sbom.cdx.json` e `broker-sbom.cdx.json` — e os dois
+foram refeitos aqui para a candidata 0.2.1.
+
+| SBOM | Bytes | SHA-256 | Serial | Componentes |
+|---|---|---|---|---|
+| `.worktrees/artifact-fc0fa46/gateway-sbom.cdx.json` | 2044519 | `da0cd68edae4f805…` | `urn:uuid:f588996c-e438-4a98-ad00-d5d1e0265444` | 5125: 255 `library`, 4868 `file`, 1 `application`, 1 `operating-system` |
+| `.worktrees/artifact-fc0fa46/broker-sbom.cdx.json` | 966825 | `7e274a9dc1208f41…` | `urn:uuid:9b46266e-b668-4144-92f9-4e2b0835b2a5` | 2761: 95 `library`, 2664 `file`, 1 `application`, 1 `operating-system` |
+
+Os dois são CycloneDX 1.6 gerados pelo Syft 1.24.0, e os rótulos OCI
+carregados em `metadata.properties` confirmam a identidade da candidata: no
+gateway, `org.opencontainers.image.version=0.2.1` e
+`org.opencontainers.image.revision=fc0fa46116cf42dac48de0349a3cd8c0d0b7354f`,
+com `source` e `documentation` apontando para `p-bean-labs/percival`, licença
+`MIT` e vendor `Positronic Bean Labs`; no broker, os mesmos valores de
+versão e revisão, com a descrição própria do broker.
+
+**Scanner, base e alvo**
+
+O scan de release usou o Trivy 0.77.0 nativo (`/usr/bin/trivy`), o scanner
+padrão escolhido em R-11, em modo `--offline-scan` e com `--input` para o
+arquivo preservado:
+
+```
+trivy image --input .worktrees/artifact-fc0fa46/percival-gateway-0.2.1-fc0fa46.tar \
+  --offline-scan --scanners vuln,secret,misconfig --format json
+```
+
+A base de vulnerabilidades foi atualizada antes do scan
+(`trivy image --download-db-only`, exit 0): o metadado permaneceu
+inalterado, o que mostra que a base local já era a mais recente publicada —
+versão 2, `UpdatedAt 2026-12-11T19:05:46.652929043Z`, próxima atualização
+`2026-12-12T19:05:46.652928652Z`, baixada em `2026-12-11T20:49:01Z` de
+`mirror.gcr.io/aquasec/trivy-db:2`. O bundle de checks de misconfiguration
+é a versão major 2, digest
+`sha256:b591e9190cff4aa4e385b1a25bccfd9ecf178d3c77fd194e1410b7ce7e1df058`,
+baixado em `2026-12-11T17:49:20Z`.
+
+Nenhum scan desta cadeia recebeu socket do Docker: a candidata foi lida do
+tar preservado e a base fixada também, de um tar próprio
+(`.worktrees/artifact-fc0fa46/scan/base-debian-trixie-slim.tar`, SHA-256
+`2c78f25b08966f7f…`), e não do daemon. A base fixada é a mesma da
+candidata: `debian:trixie-slim@sha256:f6b08b09a057…`. O próprio relatório
+identifica a imagem lida e o SO, Debian 13.7, e registra a distribuição do
+produto instalada: `percival-ai 0.2.1`.
+
+**Resultado**
+
+644 registros de vulnerabilidade: 609 no alvo `debian` e 35 em `python-pkg`,
+com 398 identificadores distintos. Nenhum segredo e nenhuma misconfiguration,
+o Trivy não detectou arquivo de configuração na imagem. As licenças somam
+1056 registros (943 do SO, 113 de Python).
+
+O campo `Status` do Trivy precisa de leitura cuidadosa: para o alvo Debian,
+`affected` e `fix_deferred` significam que a distribuição não publicou
+correção, e `fixed` significa que existe uma versão corrigida — que a imagem
+pode não conter. Por isso a triagem comparou a versão instalada com a versão
+corrigida de cada achado, com comparação de versões Debian:
+
+| Situação | Registros Debian | Registros Python |
+|---|---|---|
+| Sem correção publicada (`affected`, `fix_deferred`) | 359 | 0 |
+| Versão instalada anterior à correção | 163 | 35 |
+| Corrigido na versão instalada | 87 | 0 |
+
+A exposição somada é de 557 registros (1 CRITICAL, 138 HIGH, 192 MEDIUM,
+193 LOW, 33 UNKNOWN); os outros 87 já estão corrigidos na versão instalada.
+
+**Herança da base e exposição introduzida pelo build**
+
+A base fixada foi escaneada com a mesma base de vulnerabilidades: 261
+achados, contra 609 da candidata. Duzentos e sessenta e um registros da
+candidata são herdados da base com a mesma versão instalada; 348 não têm
+correspondência na base, porque o build instala 43 pacotes que a base não tem
+— o Trivy contou 121 pacotes na candidata e 78 na base, entre eles `git`,
+`bubblewrap`, `libmagic1t64`, a pilha krb5, a pilha curl, o Perl e o
+`openssh-client` compilado localmente.
+
+O único CRITICAL exposto é `CVE-2026-60002` em `openssh-client
+1:10.6p1-1+local1`, o cliente OpenSSH compilado do upstream 10.6p1 no build:
+o advisory é do upstream e não há correção publicada. Os outros três CRITICAL
+do `openssh-client` (`CVE-2016-1908`, `CVE-2023-28531`, `CVE-2023-38408`)
+têm correção anterior à versão instalada e não são exposição. O VEX aprovado
+em E21 é PURL-scoped e limitado a outros image IDs; ele não se transfere
+para `sha256:5c7c6ecaf1eb…`.
+
+As 35 dependências Python do produto vêm do `uv.lock`: `filelock 4.2.4`
+(correção em 4.2.12 e 4.3.0), `lxml_html_clean 0.4.5` (0.4.7) e `soupsieve
+2.10` (3.0.2 e 4.0.0), com 2 HIGH (`CVE-2026-126190`, `CVE-2026-126191`), 8
+MEDIUM e 25 LOW. Atualizar esses pinos é mudança de lock, fora do escopo do
+scan.
+
+**A distribuição do produto e o matcher do scanner**
+
+O advisory de `CVE-2026-49138` continua na base do Trivy de 11/12 sob o nome
+da distribuição `nanobot-ai`, e a base não tem entrada para `percival-ai`: a
+candidata instala `percival_ai-0.2.1.dist-info`, então o scanner não reporta
+nada para a distribuição do próprio produto. Por E10, a versão corrigida desse
+advisory é `0.2.1`, e a candidata está agora em `0.2.1`; o fix upstream
+`545294c` ("fix(web): keep safe fetch preflight streaming") é ancestral de
+`fc0fa461`. Isto continua a ser efeito do matcher por nome de distribuição,
+não prova de que o achado sumiu: a disposição é do owner, e a triagem
+documentada não é waiver.
+
+**A exposição é a mesma da candidata superada**
+
+A triagem da candidata 0.2.1 produz um CSV byte a byte idêntico ao da
+candidata superada (`7849e8697afa87c1…`, 134922 bytes): a exposição é
+inalterada, porque a base fixada e os locks são os mesmos e a correção do
+defeito de porta inválida não toca dependência nem base. O script de
+triagem foi validado reexecutando-o sobre os dados publicados da candidata
+superada, e o resultado reproduz o CSV publicado byte a byte: a classificação
+é a mesma, e não uma reinterpretação.
+
+**Política aplicada**
+
+D-4 (2026-11-30) mantém a CI atual com SBOM: não há severidade que reprove
+o build e não há lista de exceções nesta etapa. R-11 mantém o Trivy como
+scanner padrão, com todas as severidades e a base registrada, e diz que o
+scan não aprova VEX, release ou promoção. A-008 exige que CVEs herdados da
+imagem base sigam a postura por herança, sem alterar metadata para ocultar
+achado e sem reaproveitar waiver de outra imagem.
+
+**Arquivos de evidência**
+
+| Arquivo | Bytes | SHA-256 |
+|---|---|---|
+| `.worktrees/artifact-fc0fa46/gateway-sbom.cdx.json` | 2044519 | `da0cd68edae4f805…` |
+| `.worktrees/artifact-fc0fa46/broker-sbom.cdx.json` | 966825 | `7e274a9dc1208f41…` |
+| `.worktrees/artifact-fc0fa46/percival-mcp-broker-0.2.1-fc0fa46.tar` | 69527552 | `d930b54bdf18aae6…` |
+| `.worktrees/artifact-fc0fa46/scan/gateway-trivy-vuln-secret-misconfig.json` | 3432162 | `1d881006a03a5405…` |
+| `.worktrees/artifact-fc0fa46/scan/gateway-trivy-license.json` | 951789 | `7312b2849558a731…` |
+| `.worktrees/artifact-fc0fa46/scan/base-debian-trixie-slim.tar` | 31859200 | `2c78f25b08966f7f…` |
+| `.worktrees/artifact-fc0fa46/scan/base-debian-trixie-slim-trivy-vuln.json` | 1357426 | `fef43b9e95283268…` |
+| `.worktrees/artifact-fc0fa46/scan/triage-findings.csv` | 134922 | `7849e8697afa87c1…` |
+| `.worktrees/artifact-fc0fa46/scan/triage-summary.json` | 3221 | `87c4c56575e00054…` |
+| `.worktrees/artifact-fc0fa46/scan/summary-extra.json` | 3146 | `213801b68bb1b58c…` |
+
+Os arquivos ficam fora do checkout, em `.worktrees/`, e não entram no commit.
 
 **O que não foi executado**
 
-Esta entrada cobre a reconstrução e os manifestos. Não há, para esta
-candidata, SBOM CycloneDX, scan de release, artefato transportável
-(`docker image save`/`load`), ensaio de instalação, ensaio da WebUI, push,
-tag nem publicação: nada foi enviado a nenhum remoto e nenhum digest de
-registry existe. O item da Fase 1 continua aberto por esses motivos, e a
-candidata superada `0.2.0-97396de` e seu tar seguem no daemon e em
-`.worktrees/artifact-97396de/`, como já registrado.
+O scan de release cobriu a imagem do gateway, que é a candidata promovível; a
+imagem do broker recebeu SBOM, mas não foi escaneada. Não houve assinatura
+nem atestação — o `cosign` não está instalado no host —, push, tag nem
+publicação: nada foi enviado a nenhum remoto e o digest de manifesto
+publicado não existe. Não há run remoto da CI neste SHA, porque a CI do
+produto não roda desde 11/11. A disposição do owner sobre os achados sem
+correção publicada, sobre o advisory da distribuição do produto e sobre os
+pinos Python continua pendente, e a restauração da instância viva continua
+sendo decisão do operador.
