@@ -1,6 +1,6 @@
 # Percival 10 — Implementação da instalação na máquina do usuário
 
-**Data** 2026-12-11 · **Estado** aberto, Fase 0 concluída, Fase 1 iniciada, Fases 2 a 5 por iniciar
+**Data** 2026-12-11 · **Estado** aberto, Fase 0 e Fase 1 concluídas, Fases 2 a 5 por iniciar
 
 **Revisão técnica** 2026-12-11, a partir dos checkouts locais registrados abaixo
 
@@ -46,7 +46,8 @@ build, SBOM CycloneDX, scan de release com triagem, ensaio de instalação e
 ensaio da WebUI. Registros em
 [Candidata 0.2.1 reconstruída](#fase-1--candidata-021-reconstruída-e-manifestos-de-build--2026-12-11),
 [Ensaios de instalação e da WebUI](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11) e
-[SBOM e scan de release](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11).
+[SBOM e scan de release](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11) e
+[prova do novo bind](#fase-1--prova-do-novo-bind-do-gateway-na-candidata-021--2026-12-11).
 
 **Dono** Bill Kopp · **Fases** P0-A a P0-C, com recuperação do core em P0-H
 
@@ -409,11 +410,22 @@ da verificação das chaves SSH e das contas GitHub.
   [ensaios de instalação e da WebUI](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11).
   A promoção, a assinatura e a restauração da instância viva continuam
   fora deste item.
-- [ ] Registrar a prova do novo bind do gateway com a candidata escolhida
+- [x] Registrar a prova do novo bind do gateway com a candidata escolhida
   e referenciá-la uma vez no gate do Plano 09. O subensaio do perfil
   com broker do Plano 09 segue junto ao
   [Plano 04 da IaC](../../../positronic-bean-IaC/docs/plans/04-percival-mcp-agentico.md).
   O bundle do core contém gateway e CLI.
+  **Executado em 11/12.** A prova do novo bind do gateway foi feita com a
+  candidata `percival-gateway:0.2.1-fc0fa46`, no SHA `fc0fa461`, sobre o tar
+  preservado que o scan e os ensaios já cobriram, no Engine descartável
+  27.5.1: os bytes da candidata resolvem o estado para
+  `/home/nanobot/.percival`, o gateway em execução resolve o próprio config
+  para `/home/nanobot/.percival/config.json`, o container tem um único mount —
+  o bind de estado, sem socket do Docker —, e o estado criado pelo processo
+  chega ao host por esse bind, sem árvore legada ao lado. Onze checks, todos
+  aprovados. O gate do Plano 09 referencia a prova uma vez. O subensaio do
+  perfil com broker não foi executado e segue no Plano 04 da IaC. Evidência no
+  [Registro de execução](#fase-1--prova-do-novo-bind-do-gateway-na-candidata-021--2026-12-11).
 
 ## Preparação de credenciais do operador (entre as Fases 1 e 4)
 
@@ -2282,3 +2294,94 @@ produto não roda desde 11/11. A disposição do owner sobre os achados sem
 correção publicada, sobre o advisory da distribuição do produto e sobre os
 pinos Python continua pendente, e a restauração da instância viva continua
 sendo decisão do operador.
+
+### Fase 1 — Prova do novo bind do gateway na candidata 0.2.1 — 2026-12-11
+
+**O que a prova fecha**
+
+O Plano 09 trocou o diretório de estado da instância de
+`/home/nanobot/.nanobot` para `/home/nanobot/.percival` e deixou a validação
+da imagem pendente no gate dele. Esta prova fecha essa parte com a candidata
+de lançamento, `percival-gateway:0.2.1-fc0fa46`, no SHA `fc0fa461`, sobre o
+mesmo tar preservado que o [scan de release](#fase-1--sbom-e-scan-de-release-da-candidata-021--2026-12-11)
+e o [ensaio de instalação](#fase-1--ensaios-de-instalação-e-da-webui-na-candidata-021--2026-12-11)
+cobriram: `08c27c23866a9a46…`.
+
+**A ferramenta**
+
+O [script novo do produto](../../scripts/percival-bind-proof.py) herda a
+maquinaria do [ensaio de instalação](../../scripts/percival-install-smoke.py) —
+mesmo Engine descartável 27.5.1, mesmo registry descartável, mesmo recipe de
+instalação da Fase 2 — e acrescenta só a prova do bind. A imagem entra pelo
+tar preservado e sai da receita fixada por digest (`sha256:cd180795…`,
+config `sha256:5c7c6eca…`). O recipe renderizado é byte a byte o do ensaio de
+instalação (SHA-256 `53aaad1f…`), porque é a mesma geração de Compose.
+
+**Os bytes da candidata**
+
+A imagem carregada responde pelo próprio código, sem rebuild:
+
+| Constante lida na imagem | Valor |
+|---|---|
+| `nanobot.product.STATE_DIR_NAME` | `.percival` |
+| `nanobot.product.CONTAINER_STATE_DIR` | `/home/nanobot/.percival` |
+| `nanobot.product.IMAGE_ACCOUNT_HOME` | `/home/nanobot` |
+
+O caminho antigo não aparece: `/home/nanobot/.nanobot` não existe na imagem, o
+módulo do produto não contém esse literal, e o `entrypoint.sh` usa
+`$HOME/.percival`, nunca `$HOME/.nanobot`.
+
+**O gateway em execução**
+
+Com o container no ar, o próprio processo responde onde está o estado:
+`Path.home()` é `/home/nanobot`, `nanobot.product.state_dir()` é
+`/home/nanobot/.percival` e `get_config_path()` é
+`/home/nanobot/.percival/config.json`. O caminho antigo não existe no
+container.
+
+O bind é único: o container tem uma só montagem, o bind de estado em
+`/home/nanobot/.percival`, com a origem no diretório de estado do ensaio,
+raiz somente leitura, usuário `1000:1000` e nenhum socket do Docker. O
+`/health` respondeu `{"status": "ok", "process": "alive", "ready": true,
+"websocket": "running"}` e a parada graciosa saiu com código 0, sem SIGKILL.
+
+O estado criado pelo processo chegou ao host por esse bind: o diretório de
+estado do ensaio recebeu `cron/`, `run/` com `gateway.json`, `sessions/`,
+`webui/` e `workspace/`. Nenhuma árvore legada apareceu ao lado — o
+diretório `.nanobot` do home do ensaio não existe.
+
+O `.nanobot` que aparece dentro de `workspace/` é o estado de workspace de um
+projeto, que o Plano 09 preserva com o nome antigo por decisão, e não o
+diretório de instância.
+
+**Os checks**
+
+Onze checks, todos aprovados: Engine `27.5.1` isolado e rootful; tar
+preservado carregado e conferido por rótulo; registry descartável no loopback
+do Engine; candidata publicada sob identidade de teste e fixada por digest;
+Compose de instalação renderizado com a referência por digest; contrato da
+receita (um bind de estado, imagem por digest, não root, raiz somente
+leitura, portas no loopback); bytes da candidata resolvendo o estado para
+`/home/nanobot/.percival`; gateway rodando sem socket do Docker e com um só
+bind; gateway em execução resolvendo o próprio config para
+`/home/nanobot/.percival/config.json`; estado da instância chegando ao bind
+sem árvore legada ao lado; parada graciosa com saída 0 e sem SIGKILL.
+
+**Arquivos de evidência**
+
+| Arquivo | Bytes | SHA-256 |
+|---|---|---|
+| `.worktrees/artifact-fc0fa46/bind/results.json` | 4453 | `06ac5bbee46e9203…` |
+| `.worktrees/artifact-fc0fa46/bind/compose.yml` | 1759 | `53aaad1f6ccfc76a…` |
+| `.worktrees/artifact-fc0fa46/bind/compose.rendered.json` | 2706 | `57157d50342d72e3…` |
+
+Os arquivos ficam fora do checkout, em `.worktrees/`, e não entram no commit.
+
+**O que não foi executado**
+
+O subensaio do perfil com broker — a chamada MCP pelo gestor — não foi
+executado aqui e segue no
+[Plano 04 da IaC](../../../positronic-bean-IaC/docs/plans/04-percival-mcp-agentico.md).
+O bundle do core contém gateway e CLI: o perfil `cli` do ensaio de instalação
+já rodou como serviço pontual não root sobre o mesmo bind de estado. Nada foi
+enviado a nenhum remoto: não houve push de imagem, tag nem publicação.
